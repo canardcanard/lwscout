@@ -33,6 +33,20 @@
  * officiel du duel, celui que l'APK affiche, et il compte des jours qu'on n'a pas captés.
  * Quand le document ne le porte pas encore — semaine en cours — l'écran additionne les
  * jours relevés et **l'écrit**. Un total dont on ignore l'origine ne se vérifie pas.
+ *
+ * ── L'ALLIANCE SE CHOISIT AVANT LA SEMAINE (CANA-79) ────────────────────────────────
+ *
+ * Plusieurs bots publient dans `vs`, donc plusieurs alliances. Sans choix explicite,
+ * l'écran ouvrirait la semaine la plus récente de la COLLECTION — qui peut appartenir à
+ * l'alliance d'en face, sans que rien ne le signale : même forme, même numéro de semaine,
+ * et les mêmes joueurs à l'intérieur, répartis dans l'autre sens.
+ *
+ * L'en-tête porte donc « Ton alliance : <sélecteur> », et ce choix FILTRE TOUT — la liste
+ * des semaines d'abord, l'affichage ensuite. Il est mémorisé par navigateur
+ * (`reglages/allianceVs.ts`), sur la clé `allianceId` et jamais sur le tag.
+ *
+ * Une seule alliance publie ⇒ le sélecteur affiche son nom et reste INACTIF : un menu à
+ * une entrée promet un choix qui n'existe pas.
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -45,17 +59,23 @@ import {
   VS_TOTAL,
   adverseDe,
   alliancesDuReleve,
+  alliancesPubliantes,
+  allianceRetenue,
   classement,
   joursManquants,
+  libelleAlliancePubliante,
   libelleJour,
   libelleSemaine,
   nomJour,
   parSemaineDecroissante,
   releveDe,
   releveVide,
+  semainesDe,
+  type AlliancePubliante,
   type CleJour,
   type OrigineReleve,
 } from '../data/vs'
+import { useAllianceVs } from '../reglages/allianceVs'
 import { BoutonCopier } from '../ui/BoutonCopier'
 import { Avertissement, EnteteVue, Flux, Vide } from '../ui/Briques'
 
@@ -88,10 +108,20 @@ export function VueSuiviVs() {
   // L'âge des relevés vieillit à l'écran, sans agiter les chiffres eux-mêmes.
   const maintenant = useHorloge(30_000)
   const flux = useSemainesVs()
+  const { choisie: allianceMemorisee, memorise: memoriseAlliance } = useAllianceVs()
 
-  const semaines = useMemo(
+  const toutes = useMemo(
     () => [...flux.donnees].sort(parSemaineDecroissante),
     [flux.donnees],
+  )
+
+  // LES ALLIANCES D'ABORD, LES SEMAINES ENSUITE. L'ordre compte : filtrer les semaines sur
+  // l'alliance retenue évite qu'un document d'en face se présente comme « la semaine 50 ».
+  const alliances = useMemo(() => alliancesPubliantes(toutes), [toutes])
+  const alliance = allianceRetenue(alliances, allianceMemorisee)
+  const semaines = useMemo(
+    () => (alliance ? semainesDe(toutes, alliance.cle) : []),
+    [toutes, alliance],
   )
 
   // LA SEMAINE CHOISIE EST UN docId, PAS UN RANG. Un instantané qui ajoute la semaine
@@ -100,8 +130,9 @@ export function VueSuiviVs() {
   const [choisie, setChoisie] = useState<string | null>(null)
   const semaine = semaines.find((s) => s.id === choisie) ?? semaines[0]
 
-  // Une semaine qui disparaît de la base (purge, renommage) ne doit pas figer l'écran sur
-  // un identifiant mort : on retombe sur la plus récente, qui est déjà ce qui s'affiche.
+  // Une semaine qui disparaît de la liste — purge, renommage, ou simple changement
+  // d'alliance — ne doit pas figer l'écran sur un identifiant mort : on retombe sur la
+  // plus récente, qui est déjà ce qui s'affiche.
   useEffect(() => {
     if (choisie && !semaines.some((s) => s.id === choisie)) setChoisie(null)
   }, [choisie, semaines])
@@ -125,31 +156,104 @@ export function VueSuiviVs() {
           'En attendant, repasse en Démo dans les Réglages pour voir l’écran rempli.'
         }
       >
-        {() =>
-          semaine ? (
-            // `key` SUR LE docId : changer de semaine remonte le bloc, donc remet le
-            // sous-onglet et le filtre à leur défaut. Sans ça, on resterait ancré sur
-            // « jeudi » en passant sur une semaine qui n'a que lundi — un onglet grisé
-            // ouvert d'office, et personne pour comprendre pourquoi.
-            <Semaine
-              key={semaine.id}
-              semaine={semaine}
-              semaines={semaines}
-              choisie={semaine.id}
-              surChoix={setChoisie}
-              maintenant={maintenant}
+        {() => (
+          <>
+            {/* L'EN-TÊTE DE L'ÉCRAN : l'alliance qu'on regarde, avant tout le reste. Elle
+                est au-dessus du sélecteur de semaine parce qu'elle le COMMANDE. */}
+            <SelecteurAlliance
+              alliances={alliances}
+              retenue={alliance}
+              surChoix={memoriseAlliance}
             />
-          ) : (
-            // Démo : la liste n'est jamais vide, donc `Flux` ne peint pas son blanc Live.
-            // Ce repli existe pour que l'écran ne puisse pas se rendre sur `undefined`.
-            <Vide
-              titre="Aucune semaine publiée"
-              quoi={'Aucun document de duel n’est disponible pour le moment.'}
-            />
-          )
-        }
+
+            {semaine ? (
+              // `key` SUR LE docId : changer de semaine — ou d'alliance — remonte le bloc,
+              // donc remet le sous-onglet et le filtre à leur défaut. Sans ça, on resterait
+              // ancré sur « jeudi » en passant sur une semaine qui n'a que lundi : un
+              // onglet grisé ouvert d'office, et personne pour comprendre pourquoi.
+              <Semaine
+                key={semaine.id}
+                semaine={semaine}
+                semaines={semaines}
+                choisie={semaine.id}
+                surChoix={setChoisie}
+                maintenant={maintenant}
+              />
+            ) : (
+              // Démo : la liste n'est jamais vide, donc `Flux` ne peint pas son blanc Live.
+              // Ce repli existe pour que l'écran ne puisse pas se rendre sur `undefined`.
+              <Vide
+                titre="Aucune semaine publiée"
+                quoi={'Aucun document de duel n’est disponible pour le moment.'}
+              />
+            )}
+          </>
+        )}
       </Flux>
     </>
+  )
+}
+
+/**
+ * « TON ALLIANCE : … » — l'en-tête du Suivi VS (CANA-79).
+ *
+ * ── TROIS FORMES, POUR TROIS SITUATIONS QUI NE SE RESSEMBLENT PAS ───────────────────
+ *
+ *   • **Plusieurs alliances publient** → un `select`. Le nombre de semaines de chacune
+ *     est écrit à côté : choisir une alliance qui n'a qu'une semaine publiée ne doit pas
+ *     se découvrir APRÈS avoir choisi.
+ *   • **Une seule** → son nom, et le sélecteur reste INACTIF. Un menu à une entrée promet
+ *     un choix qui n'existe pas, et fait chercher les autres.
+ *   • **Aucune** → rien. Le blanc de `Flux` dit déjà que la collection est vide ; un
+ *     sélecteur désert par-dessus ferait croire à un filtre mal réglé.
+ *
+ * Le `select` est un vrai `select` : utilisable au clavier sans rien écrire, de taille
+ * constante quel que soit le nombre d'alliances. Même raison que pour les semaines.
+ */
+function SelecteurAlliance({
+  alliances,
+  retenue,
+  surChoix,
+}: {
+  alliances: AlliancePubliante[]
+  retenue: AlliancePubliante | null
+  surChoix: (cle: string) => void
+}) {
+  if (!retenue) return null
+
+  if (alliances.length === 1) {
+    return (
+      <p className="entete-alliance" style={{ color: 'var(--acc)' }}>
+        Ton alliance : <strong>{libelleAlliancePubliante(retenue)}</strong>
+        <span className="tertiaire">
+          {' '}
+          · seule alliance publiée dans `vs`, rien d’autre à choisir
+        </span>
+      </p>
+    )
+  }
+
+  return (
+    <div className="entete-alliance rangee">
+      <label className="champ" style={{ margin: 0 }}>
+        <span style={{ color: 'var(--acc)', marginRight: 8 }}>Ton alliance :</span>
+        <select
+          value={retenue.cle}
+          onChange={(e) => surChoix(e.target.value)}
+          aria-label="Alliance publiée dans vs"
+        >
+          {alliances.map((a) => (
+            <option key={a.cle} value={a.cle}>
+              {libelleAlliancePubliante(a)} · {a.semaines} semaine(s)
+            </option>
+          ))}
+        </select>
+      </label>
+      <span className="tertiaire" style={{ fontSize: 11.5 }}>
+        {alliances.length} alliances publient dans `vs` — ce choix filtre les semaines
+        proposées et tout l’affichage. Il est mémorisé par ce navigateur.
+      </span>
+    </div>
   )
 }
 
@@ -237,13 +341,17 @@ function Semaine({
         </span>
       </div>
 
-      {/* NOTRE ALLIANCE, NOMMÉE. C'est elle que le liseret vert marque dans la liste ;
-          sans ce rappel, la couleur ne voudrait rien dire. Absente = le document ne dit
-          pas laquelle est la nôtre, et on n'écrit alors AUCUN nom plutôt qu'un nom à
-          moitié vrai. */}
+      {/* CE QUE LE LISERET VERT MARQUE. L'alliance elle-même est nommée dans l'en-tête de
+          l'écran (`SelecteurAlliance`) ; la répéter ici ferait deux sources pour la même
+          information. Ce qui manque à l'en-tête, en revanche, c'est ce que la COULEUR
+          veut dire dans le tableau — et c'est ce qui s'écrit ici.
+
+          Absent = le document ne dit pas laquelle des deux est la nôtre, et on ne marque
+          alors AUCUNE ligne plutôt qu'un camp au hasard. */}
       {camps.notre ? (
         <p style={{ color: 'var(--acc)', fontSize: 12, margin: '0 0 12px' }}>
-          Ton alliance : {camps.notre.nom || '(sans nom)'} [{camps.notre.tag || '—'}]
+          Les lignes de {camps.notre.nom || '(sans nom)'} [{camps.notre.tag || '—'}] sont marquées
+          en vert.
         </p>
       ) : (
         <Avertissement ton="ambre">
@@ -407,9 +515,11 @@ function Semaine({
  *
  * Les semaines s'accumulent : à la dixième, une rangée de boutons déborderait ou se
  * mettrait à défiler horizontalement, ce qui est le pire des deux mondes. Le `select` reste
- * de taille constante, il est utilisable au clavier sans rien écrire, et il affiche
- * l'alliance quand plusieurs en publient — sans quoi deux lignes « semaine 50 » seraient
- * impossibles à distinguer.
+ * de taille constante et il est utilisable au clavier sans rien écrire.
+ *
+ * ⚠️ IL NE PORTE PLUS LE TAG DE L'ALLIANCE, et ce n'est pas un oubli : depuis CANA-79 les
+ * semaines qui lui arrivent appartiennent TOUTES à l'alliance retenue en tête d'écran. Un
+ * rappel du tag sur chaque ligne laisserait croire qu'on peut encore en changer ici.
  */
 function SelecteurSemaine({
   semaines,
@@ -420,15 +530,8 @@ function SelecteurSemaine({
   choisie: string
   surChoix: (id: string) => void
 }) {
-  const plusieursAlliances = new Set(semaines.map((s) => s.allianceId || s.alliance)).size > 1
   if (semaines.length <= 1) {
-    const s = semaines[0]
-    return (
-      <span style={{ fontWeight: 600 }}>
-        {libelleSemaine(s?.semaineIso ?? '')}
-        {plusieursAlliances && s?.tag && ` · ${s.tag}`}
-      </span>
-    )
+    return <span style={{ fontWeight: 600 }}>{libelleSemaine(semaines[0]?.semaineIso ?? '')}</span>
   }
   return (
     <label className="champ" style={{ margin: 0 }}>
@@ -439,7 +542,6 @@ function SelecteurSemaine({
         {semaines.map((s) => (
           <option key={s.id} value={s.id}>
             {libelleSemaine(s.semaineIso)}
-            {plusieursAlliances && s.tag ? ` · ${s.tag}` : ''}
           </option>
         ))}
       </select>

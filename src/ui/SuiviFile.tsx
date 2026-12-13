@@ -19,7 +19,7 @@
 
 import { age, duree } from '../data/format'
 import { useBots, useHorloge } from '../data/hooks'
-import { SEUIL_HORS_LIGNE_MS } from '../data/format'
+import { battementFrais } from '../data/format'
 import { chunksDuLot, lotFini, oublieLot, useLot } from '../moteur/file'
 import type { BilanLot, Lot, TacheEnVol } from '../moteur/file'
 import { Pilule, Vide } from './Briques'
@@ -52,9 +52,7 @@ export function SuiviFile({ vue, sinon = '`players`' }: { vue: string; sinon?: s
   const bots = useBots()
   if (!lot) return null
 
-  const vivants = bots.donnees.filter(
-    (b) => maintenant - b.lastHeartbeat <= SEUIL_HORS_LIGNE_MS,
-  ).length
+  const vivants = bots.donnees.filter((b) => battementFrais(b, maintenant)).length
   const fini = lotFini(lot)
   const lignes = chunksDuLot(lot).reduce((s, c) => s + c.rows.length, 0)
 
@@ -125,7 +123,7 @@ function LigneSuivi({
             <>
               {' — '}
               {botsVivants === 0
-                ? 'aucun bot ne bat depuis moins de 60 s : personne ne peut la prendre. Elle reste en file, elle n’est pas perdue.'
+                ? 'aucun bot n’a battu dans les 10 dernières minutes : personne ne peut la prendre. Elle reste en file, elle n’est pas perdue.'
                 : 'un bot bat, mais aucun ne l’a prise : il est peut-être occupé par une autre tâche.'}
             </>
           )}

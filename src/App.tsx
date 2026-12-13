@@ -20,8 +20,8 @@
  *     les sept écrans — une lecture Firestore permanente pour deux nombres décoratifs.
  *   • **Deux onglets.** « État du bot » et « Réglages » ne sont pas des pages de données :
  *     l'un dit si la machine tourne, l'autre règle la console. Ils passent à droite, en
- *     icônes — une tête de robot dont la COULEUR porte l'état (rouge tout éteint, ambre
- *     partiel, vert tout va bien), et une roue dentée.
+ *     icônes — une tête de robot dont la COULEUR porte l'état (vert tous battent, ambre
+ *     dès qu'il en manque un), et une roue dentée.
  *
  * La tête de robot est le seul endroit de la barre qui s'abonne encore à quelque chose, et
  * c'est assumé : savoir d'un coup d'œil qu'aucun bot ne bat vaut sa lecture.
@@ -32,7 +32,7 @@ import { useModeSource, useSourceActive } from './data'
 import { useAuth } from './data/auth'
 import { emulateurFirestore, projetFirebase } from './data/firebase'
 import { useBots, useHorloge } from './data/hooks'
-import { SEUIL_HORS_LIGNE_MS } from './data/format'
+import { battementFrais, SEUIL_MUET_MS } from './data/format'
 import { IconeRobot, IconeRoue } from './ui/Icones'
 import { Toasts } from './ui/Toast'
 import { ZoneLog } from './ui/ZoneLog'
@@ -170,11 +170,13 @@ export function App() {
 /**
  * LA TÊTE DE ROBOT — l'état des bots, en une couleur, dans la barre.
  *
- * Rouge : personne ne bat, la file n'avancera pas. Ambre : une partie des bots seulement —
- * un bot sur deux, c'est la moitié des royaumes qu'on croit couverts et qui ne le sont
- * pas. Vert : tous battent. La règle de vie est celle du schéma (§1.3) et elle ne se
- * discute pas à l'affichage : **plus de 60 s sans battement = hors-ligne**, quel que soit
- * ce que le champ `status` raconte.
+ * Ambre : personne ne bat, ou une partie des bots seulement — un bot sur deux, c'est la
+ * moitié des royaumes qu'on croit couverts et qui ne le sont pas. Vert : tous battent.
+ *
+ * ⚠️ LE SILENCE EST AMBRE, PAS ROUGE (CANA-79). L'APK bat toutes les 5 mn et on laisse
+ * passer deux périodes (`SEUIL_MUET_MS`) ; au-delà, le fait qu'on détient est « on ne l'a
+ * pas vu depuis X mn », pas « il est mort ». Un rouge affirmerait la panne ; l'icône se
+ * contente de dire qu'on n'a plus de nouvelles, et son infobulle écrit depuis quand.
  *
  * Gris tant que la lecture n'a rien rendu : un rouge pendant le chargement se lirait
  * « tout est mort », ce qui n'est pas la même chose que « on ne sait pas encore ».
@@ -184,23 +186,18 @@ function TeteBot({ actif }: { actif: boolean }) {
   const maintenant = useHorloge(5000)
 
   const liste = bots.statut === 'pret' ? bots.donnees : []
-  const vivants = liste.filter((b) => maintenant - b.lastHeartbeat <= SEUIL_HORS_LIGNE_MS).length
+  const vivants = liste.filter((b) => battementFrais(b, maintenant)).length
   const ton =
-    bots.statut !== 'pret'
-      ? 'inconnu'
-      : vivants === 0
-        ? 'rouge'
-        : vivants === liste.length
-          ? 'vert'
-          : 'ambre'
+    bots.statut !== 'pret' ? 'inconnu' : vivants === liste.length && vivants > 0 ? 'vert' : 'ambre'
 
+  const minutes = SEUIL_MUET_MS / 60_000
   const titre =
     bots.statut !== 'pret'
       ? 'État du bot — lecture en cours.'
       : liste.length === 0
         ? 'État du bot — aucun bot déclaré : personne ne peut prendre une tâche.'
         : vivants === 0
-          ? `État du bot — AUCUN des ${liste.length} bot(s) ne bat depuis moins de 60 s : la file n’avancera pas.`
+          ? `État du bot — aucun des ${liste.length} bot(s) n’a battu depuis ${minutes} mn. On n’a plus de nouvelles ; ce n’est pas la preuve qu’ils sont arrêtés.`
           : vivants === liste.length
             ? `État du bot — ${vivants} bot(s) sur ${liste.length} battent. Tout va bien.`
             : `État du bot — ${vivants} bot(s) sur ${liste.length} battent seulement.`

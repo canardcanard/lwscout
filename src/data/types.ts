@@ -45,6 +45,31 @@ export interface Joueur {
 
 export type StatutBot = 'idle' | 'busy' | 'offline'
 
+/**
+ * LA PHASE DU TUNNEL, telle que l'APK la constate (les trois états de CANA-58).
+ *
+ * `ok` — le tunnel est monté et le trafic passe · `creux` — il est monté mais le jeu ne
+ * répond plus · `absent` — il n'est pas monté. `creux` et `absent` ne se confondent pas :
+ * l'un se répare en relançant la connexion du jeu, l'autre en remontant le `VpnService`.
+ */
+export type PhaseTunnel = 'ok' | 'creux' | 'absent'
+
+/**
+ * `bots/{botId}.tunnel` — le constat de l'appareil sur son propre tunnel (contrat CANA-77).
+ *
+ * ⚠️ UN CHAMP ABSENT N'EST PAS UN CHAMP FAUX. Tant qu'une version d'APK n'écrit pas ce
+ * bloc, le document n'en porte pas, et la lecture rend `null` — pas `{ ok: false }`. Un
+ * `false` inventé afficherait « tunnel à terre » sur un bot dont on ne sait simplement
+ * rien, et enverrait chercher une panne qui n'existe pas.
+ */
+export interface EtatTunnel {
+  ok: boolean
+  /** `null` = le document porte `ok` sans nommer la phase. */
+  phase: PhaseTunnel | null
+  /** Quand le constat a été fait, en **millisecondes** epoch. `null` = non daté. */
+  at: number | null
+}
+
 /** Un bot, son identité et son battement de cœur. Doc id = `botId`. */
 export interface Bot {
   /** Slug stable, immuable. */
@@ -61,11 +86,24 @@ export interface Bot {
   httpPort: number
   status: StatutBot
   currentTask: string | null
-  /** Réécrit toutes les ~15 s. Plus de 60 s sans battement = hors-ligne. */
-  lastHeartbeat: number
+  /**
+   * Le battement de cœur, en ms epoch. **`null` = aucun battement n'a JAMAIS été écrit.**
+   *
+   * L'APK le réécrit toutes les 5 minutes (CANA-77/78) ; au-delà de 2 × la période, le bot
+   * est MUET — c'est de la télémétrie, pas un verdict : « on ne l'a pas vu depuis 12 mn »
+   * et « il est hors ligne » ne sont pas la même phrase, et la seconde serait un pari.
+   * `null` se dit « jamais vu » et ne se confond donc jamais avec un silence.
+   */
+  lastHeartbeat: number | null
   capabilities: string[]
   /** Recopie de `q_status().ok` : connexion vivante ET gabarits présents. */
   daemonOk: boolean
+  /** Le constat de tunnel de l'appareil. `null` = le document ne porte pas le champ. */
+  tunnel: EtatTunnel | null
+  /** La version de l'APK qui bat. `''` = non annoncée. */
+  apkVersion: string
+  /** D'où vient le battement — `apk` pour le battement de CANA-78. `''` = non dit. */
+  source: string
 }
 
 // ──────────────────────────────────────────────────────── tasks (SCHEMA.md §1)

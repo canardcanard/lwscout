@@ -62,8 +62,10 @@ import type {
   Bot,
   ChunkResultat,
   EffetTache,
+  EtatTunnel,
   Joueur,
   JoueurVs,
+  PhaseTunnel,
   ReleveVs,
   SemaineVs,
   StatutBot,
@@ -145,6 +147,7 @@ const listeTxt = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 
 const STATUTS_BOT: StatutBot[] = ['idle', 'busy', 'offline']
+const PHASES_TUNNEL: PhaseTunnel[] = ['ok', 'creux', 'absent']
 const VERBES: VerbeTache[] = ['search', 'tasks', 'hunt']
 
 // ───────────────────────────────────────────────────────────────── les traductions
@@ -172,7 +175,31 @@ export function enJoueur(id: string, d: DocumentData): Joueur {
   }
 }
 
-/** `bots/{botId}` → `Bot`. Doc id = botId (SCHEMA.md §3). */
+/**
+ * `bots/{botId}.tunnel` → `EtatTunnel | null` — le contrat CANA-77, lu tel qu'il est écrit.
+ *
+ * ⚠️ TROIS ABSENCES, TROIS RÉPONSES, ET AUCUNE N'EST `false` :
+ *   • pas de bloc `tunnel` du tout → `null` : cette version d'APK ne le publie pas ;
+ *   • `ok` absent ou d'un autre type → `null` : un bloc sans son booléen ne tranche rien ;
+ *   • `phase` absente ou hors des trois valeurs → `phase: null`, mais `ok` fait foi.
+ *
+ * Inventer `ok: false` pour un champ manquant afficherait « tunnel à terre » sur un bot
+ * dont on ne sait rien — exactement le faux négatif affirmatif que ce ticket vient
+ * corriger.
+ */
+export function enTunnel(brut: unknown): EtatTunnel | null {
+  if (!estObjet(brut)) return null
+  const ok = bool(brut.ok)
+  if (ok === null) return null
+  const phase = txt(brut.phase)
+  return {
+    ok,
+    phase: phase && (PHASES_TUNNEL as string[]).includes(phase) ? (phase as PhaseTunnel) : null,
+    at: enMs(brut.at),
+  }
+}
+
+/** `bots/{botId}` → `Bot`. Doc id = botId (SCHEMA.md §3, champs d'appareil CANA-77). */
 export function enBot(id: string, d: DocumentData): Bot {
   const s = txt(d.status)
   return {
@@ -189,9 +216,15 @@ export function enBot(id: string, d: DocumentData): Bot {
     // battement, qui est le fait le plus dur (SCHEMA.md §1.3).
     status: s && (STATUTS_BOT as string[]).includes(s) ? (s as StatutBot) : 'offline',
     currentTask: txt(d.currentTask),
-    lastHeartbeat: enMs(d.lastHeartbeat) ?? 0,
+    // ⚠️ `null`, PAS `0`. Un `0` se lirait « battu le 1er janvier 1970 », donc muet depuis
+    // 56 ans — alors que le fait est qu'AUCUN battement n'a jamais été écrit. Les deux
+    // situations appellent des gestes différents : relancer un bot, ou le mettre à jour.
+    lastHeartbeat: enMs(d.lastHeartbeat),
     capabilities: listeTxt(d.capabilities),
     daemonOk: bool(d.daemonOk) ?? false,
+    tunnel: enTunnel(d.tunnel),
+    apkVersion: txt(d.apkVersion) ?? '',
+    source: txt(d.source) ?? '',
   }
 }
 

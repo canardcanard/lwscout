@@ -2,6 +2,63 @@
 
 Console web de LWScout — **le Suivi VS**, la semaine du duel lue dans Firestore.
 
+## v4.1 : l'alliance se choisit, et le battement s'interprète (CANA-79)
+
+Deux corrections, et toutes les deux portent sur la même faute : **un écran qui conclut à la
+place de celui qui le lit.**
+
+### 1. « Ton alliance : … », en tête du Suivi VS
+
+Plusieurs bots publient dans `vs`, donc plusieurs alliances. Sans choix explicite, l'écran
+ouvrait la semaine la plus récente de la **collection** — qui peut appartenir à l'alliance d'en
+face. Rien ne l'aurait signalé : même forme, même libellé « semaine 50 », les mêmes joueurs à
+l'intérieur, répartis dans l'autre sens.
+
+- Le sélecteur est en **tête d'écran** parce qu'il **commande** le reste : il filtre d'abord la
+  liste des semaines, puis tout l'affichage.
+- Les choix sont les alliances **distinctes présentes dans `vs`**, dédupliquées sur
+  `allianceId` — **jamais sur le tag**, qui se répète d'un royaume à l'autre.
+- **Une seule alliance publie ⇒ le sélecteur affiche son nom et reste inactif.** Un menu à une
+  entrée promet un choix qui n'existe pas.
+- Le choix est **mémorisé par navigateur** (`localStorage`, `src/reglages/allianceVs.ts`). Une
+  alliance mémorisée qui ne publie plus retombe sur le défaut **sans effacer la mémoire** : elle
+  peut republier demain.
+- Le défaut va à l'alliance dont la **semaine est la plus récente**, puis dont la **publication
+  est la plus fraîche** (`publieAt`) — pas au docId le mieux classé alphabétiquement, qui ferait
+  tomber une fois sur deux sur le camp d'en face.
+
+### 2. L'état d'un bot se lit sur son battement, et ne le dépasse pas
+
+Le constat de Canard : « Guevariño a son tunnel monté, mais ne ressort pas comme actif dans la
+liste des bots. » Deux choses étaient fausses, et aucune n'était dans la donnée.
+
+- **Le seuil.** Il valait 60 s, dérivé d'un écrivain qui battait toutes les 15 s. L'écrivain est
+  maintenant l'APK, qui bat toutes les **5 mn** hors du flux du jeu (contrat CANA-77/78) : un bot
+  sain passait « hors-ligne » 90 % du temps. Le seuil suit la période — `SEUIL_MUET_MS =
+  2 × PERIODE_BATTEMENT_MS`, dans `src/data/format.ts`, un seul endroit.
+- **Le mot.** « Hors-ligne » est un verdict ; une absence de battement est une absence de
+  nouvelles. Un battement est de la **télémétrie** : l'écran écrit « vu il y a X mn », jamais un
+  faux hors-ligne affirmatif. La pilule dit **Muet**, et le bandeau est ambre, pas rouge.
+
+Cinq états, et l'ordre de décision est le sujet :
+
+| état | ce qu'il affirme |
+|---|---|
+| `jamais-vu` | aucun `lastHeartbeat` n'a **jamais** été écrit. Pas une panne. |
+| `muet` | plus de 10 mn sans nouvelles. **On ne sait pas** s'il tourne. |
+| `degrade` | il bat ET rapporte `tunnel.ok: false` — le **seul** état où une panne est constatée. |
+| `daemon-ko` | il bat, le tunnel ne dit rien contre lui, `daemonOk: false`. |
+| `actif` / `disponible` | il bat, et rien ne contredit son travail. |
+
+⚠️ **Un `tunnel` absent ne vaut pas `tunnel.ok: false`** : c'est une version d'APK qui ne publie
+pas encore le bloc. L'écran l'écrit (« non publié par cette version d'APK ») et ne dégrade rien.
+L'âge du battement et la **version d'APK** sont affichés sur chaque carte.
+
+> **Dépendance :** le contrat des champs (`tunnel{ok, phase, at}`, `lastHeartbeat`, `apkVersion`,
+> `source`) vient de **CANA-77**, et ses **règles ne sont pas encore déployées**. Le site ne fait
+> que LIRE ces champs — il n'écrit rien — donc il est sans effet tant qu'aucune APK ne les écrit :
+> les documents actuels tombent proprement sur « jamais vu » ou « tunnel non publié ».
+
 ## v4 : le site ne garde que le Suivi VS (CANA-76)
 
 **Décision produit de Canard (2026-12-13).** Les quatre écrans de scan — Joueurs, Boucliers,
@@ -35,9 +92,9 @@ Un document par alliance et par semaine, docId `<alliance normalisée>_<année>_
 - **Lecture seule.** Le site n'écrit jamais dans `vs` ; la publication est un geste du publieur,
   qui n'envoie aucun octet au jeu.
 - Tri sur `semaineIso` — un champ simple, donc **aucun index composite** n'est requis.
-- Sélecteur de **semaine** (la plus récente par défaut), onglets **Lun…Sam + Total**, filtres
-  **Tous / notre tag / tag adverse** — les deux tags sont **lus dans les données**, jamais codés
-  en dur.
+- Sélecteur d'**alliance** en tête (CANA-79, ci-dessus), puis sélecteur de **semaine** (la plus
+  récente par défaut), onglets **Lun…Sam + Total**, filtres **Tous / notre tag / tag adverse** —
+  les deux tags sont **lus dans les données**, jamais codés en dur.
 - **Le Total a deux origines, et l'écran dit laquelle.** Le jeu publie son propre classement de
   semaine (`jours.total`, `type: 1`), qui compte des jours qu'on n'a pas captés : c'est lui qu'on
   sert, comme l'APK. Quand le document ne le porte pas encore, l'écran additionne les jours
@@ -66,7 +123,8 @@ aucun geste du site ne crée de tâche : rien ne part vers le jeu, et rien ne s'
 
 - **La barre a maigri** : plus de soulignés, plus de compteurs dans les onglets. « État du bot »
   et « Réglages » sont passés à droite en icônes — une **tête de robot** dont la couleur porte
-  l'état (rouge tout éteint, ambre partiel, vert tout va bien) et une **roue dentée**.
+  l'état (vert tous battent, ambre dès qu'il en manque un — voir CANA-79 plus haut) et une
+  **roue dentée**.
 - **Un patron commun aux quatre écrans de recherche** : champ **Serveur à tags** (un numéro,
   Entrée, un tag ; plusieurs royaumes ; joker `X` sur les seules tâches secrètes), **loupe** qui
   lance et tourne pendant l'attente, case **« Forcer la recherche »** (`params.force: true`),

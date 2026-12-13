@@ -1683,3 +1683,30 @@ table.donnees tbody tr.notre .nom {
   border-left-color: var(--err);
   color: var(--err);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════════
+   CANA-79 — l'alliance regardée, en tête du Suivi VS
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+/*
+ * « Ton alliance : … » EST UN EN-TÊTE, PAS UN FILTRE DE PLUS.
+ *
+ * Le trait d'accent à gauche le dit sans un mot : ce qui est ici COMMANDE ce qui suit —
+ * la liste des semaines d'abord, tout l'affichage ensuite. Une rangée de champs ordinaire
+ * l'aurait fait lire comme le troisième filtre de l'écran, au même rang que le jour et le
+ * camp, alors qu'il est au-dessus des deux.
+ */
+.entete-alliance {
+  border-left: 2px solid var(--acc);
+  padding: 2px 0 2px 10px;
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Le `select` d'une rangée garde la hauteur des autres champs de l'écran. */
+.entete-alliance .champ {
+  flex-direction: row;
+  align-items: center;
+}

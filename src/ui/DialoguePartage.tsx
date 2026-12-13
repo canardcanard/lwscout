@@ -49,7 +49,7 @@
 
 import { useEffect, useState } from 'react'
 import type { Bot, LigneTacheSecrete } from '../data'
-import { SEUIL_HORS_LIGNE_MS } from '../data/format'
+import { battementFrais } from '../data/format'
 import { journalise } from '../moteur/journal'
 import { coutLisible, estRefus, requetePartageTache, UID_LONGUEUR } from '../moteur/requetes'
 import type { Canal, Partage, Refus } from '../moteur/requetes'
@@ -58,14 +58,14 @@ import type { Canal, Partage, Refus } from '../moteur/requetes'
  * LE BOT QUI SIGNERAIT, choisi sur des faits et non sur un ordre d'affichage.
  *
  * Il doit être sur le royaume de la dorée (un partage part de la connexion où elle a été
- * vue), battre depuis moins de 60 s, et porter un daemon en état. Le plus frais l'emporte.
+ * vue), avoir battu dans les 10 dernières minutes (`SEUIL_MUET_MS`), et porter un daemon en état. Le plus frais l'emporte.
  * Aucun candidat → `null`, et l'appelant refuse.
  */
 export function choisisExpediteur(bots: Bot[], royaume: number, maintenant: number): Bot | null {
   const vivants = bots
     .filter((b) => b.server === royaume)
-    .filter((b) => maintenant - b.lastHeartbeat <= SEUIL_HORS_LIGNE_MS && b.daemonOk)
-    .sort((a, b) => b.lastHeartbeat - a.lastHeartbeat)
+    .filter((b) => battementFrais(b, maintenant) && b.daemonOk)
+    .sort((a, b) => (b.lastHeartbeat ?? 0) - (a.lastHeartbeat ?? 0))
   return vivants[0] ?? null
 }
 

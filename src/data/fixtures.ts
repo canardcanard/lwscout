@@ -89,6 +89,21 @@ export const JOUEURS: Joueur[] = [
 ]
 
 // ─────────────────────────────────────────────────────────────────────── bots
+//
+// CINQ BOTS, CINQ ÉTATS — parce que les cinq ne se présentent jamais ensemble en vrai.
+// Depuis CANA-79, l'écran distingue `actif`, `degrade`, `muet`, `jamais-vu` et
+// `daemon-ko` ; une fixture qui n'en montrerait que deux rendrait les trois autres
+// invérifiables ailleurs que sur la base réelle, au moment précis où elles tombent.
+
+/** Le constat de tunnel écrit par l'APK (contrat CANA-77). */
+const tunnel = (ok: boolean, phase: 'ok' | 'creux' | 'absent', ageMin: number) => ({
+  ok,
+  phase,
+  at: MS(-ageMin),
+})
+
+/** La version d'APK qui bat — celle de la recette VS du 2026-12-13. */
+const APK = '0.6.37'
 
 export const BOTS: Bot[] = [
   {
@@ -102,11 +117,18 @@ export const BOTS: Bot[] = [
     httpPort: 8779,
     status: 'busy',
     currentTask: 'Rt7bN3pL9xKw2mQa5eYc',
-    lastHeartbeat: MS(-0.12), // ~7 s : bat normalement
+    // 2 mn : moins d'une période de battement, donc parfaitement frais.
+    lastHeartbeat: MS(-2),
     capabilities: ['search', 'tasks', 'hunt'],
     daemonOk: true,
+    tunnel: tunnel(true, 'ok', 2),
+    apkVersion: APK,
+    source: 'apk',
   },
   {
+    // LE BOT DÉGRADÉ — et c'est le cas qui a motivé ce ticket, à l'envers. Il bat, donc
+    // l'APK tourne ; il rapporte lui-même que le jeu ne répond plus derrière un tunnel
+    // pourtant monté (phase `creux`, CANA-58). Ni mort, ni opérationnel.
     botId: 'caneton',
     uid: '2312979772001524',
     name: 'Caneton',
@@ -117,13 +139,17 @@ export const BOTS: Bot[] = [
     httpPort: 8781,
     status: 'idle',
     currentTask: null,
-    lastHeartbeat: MS(-0.2),
+    lastHeartbeat: MS(-4),
     capabilities: ['search', 'hunt'], // pas de gabarit de partage : pas de `tasks`
     daemonOk: true,
+    tunnel: tunnel(false, 'creux', 4),
+    apkVersion: APK,
+    source: 'apk',
   },
   {
-    // LE BOT MUET. Plus de 60 s sans battement : hors-ligne à l'affichage, quel que soit
-    // ce que son champ `status` raconte — c'est le heartbeat qui tranche (SCHEMA.md §1.3).
+    // LE BOT MUET. Plus de 10 mn (2 × la période) sans battement. L'écran écrit « vu il y
+    // a 23 mn » — PAS « hors-ligne » : on ne sait pas s'il tourne, on sait qu'il n'écrit
+    // plus. Son dernier constat de tunnel reste affiché, daté de son dernier battement.
     botId: 'vigie',
     uid: '2093640012001524',
     name: 'Vigie',
@@ -136,7 +162,51 @@ export const BOTS: Bot[] = [
     currentTask: null,
     lastHeartbeat: MS(-23),
     capabilities: ['search', 'tasks', 'hunt'],
-    daemonOk: false, // le daemon est mort : il ne doit pas claimer
+    daemonOk: false,
+    tunnel: tunnel(true, 'ok', 23),
+    apkVersion: '0.6.35',
+    source: 'apk',
+  },
+  {
+    // JAMAIS VU — déclaré dans la base, aucun battement n'a JAMAIS été écrit. Ni `tunnel`,
+    // ni `apkVersion` : une version d'APK antérieure au battement de CANA-78 est dans ce
+    // cas exact, et ce n'est pas une panne.
+    botId: 'phare',
+    uid: '2093641455001524',
+    name: 'Phare',
+    allianceId: WRGS,
+    tag: 'Wrgs',
+    server: 1524,
+    device: '127.0.0.1:5571',
+    httpPort: 8785,
+    status: 'offline',
+    currentTask: null,
+    lastHeartbeat: null,
+    capabilities: ['search'],
+    daemonOk: false,
+    tunnel: null,
+    apkVersion: '',
+    source: '',
+  },
+  {
+    // DAEMON À L'ARRÊT — il bat, son tunnel passe, mais `q_status().ok` est faux :
+    // gabarits absents ou connexion de jeu morte côté daemon. Il ne doit pas claimer.
+    botId: 'orval',
+    uid: '2093639338001524',
+    name: 'Orval',
+    allianceId: WRGS,
+    tag: 'Wrgs',
+    server: 1524,
+    device: '127.0.0.1:5573',
+    httpPort: 8787,
+    status: 'idle',
+    currentTask: null,
+    lastHeartbeat: MS(-6),
+    capabilities: ['search', 'hunt'],
+    daemonOk: false,
+    tunnel: tunnel(true, 'ok', 6),
+    apkVersion: APK,
+    source: 'apk',
   },
 ]
 
@@ -444,5 +514,32 @@ export const SEMAINES_VS: SemaineVs[] = [
     publiePar: 'razor-mumu',
     source: 'apk-archive',
     jours: { '1': S49_LUN, '2': S49_MAR, total: S49_TOTAL },
+  },
+  {
+    // ── LA SEMAINE 50 DE L'AUTRE ALLIANCE ────────────────────────────────────────────
+    //
+    // ⚠️ ELLE PORTE LE MÊME NUMÉRO DE SEMAINE QUE LA PREMIÈRE, et c'est tout le sujet du
+    // sélecteur d'alliance (CANA-79). Un second bot publie dans `vs` depuis le camp d'en
+    // face : son document a la même forme, le même libellé « semaine 50 », et les mêmes
+    // joueurs à l'intérieur — mais son `allianceId` d'en-tête désigne LuCi, donc le
+    // liseret vert, le filtre « notre » et le face-à-face basculent de camp.
+    //
+    // Sans choix d'alliance en tête d'écran, c'est le docId qui départagerait les deux
+    // (`parSemaineDecroissante`) : on croirait lire son duel, on lirait celui des
+    // voisins, et rien à l'écran ne le signalerait. La fixture rend ce piège visible en
+    // Démo, au lieu d'attendre qu'un deuxième bot publie en vrai pour le découvrir.
+    //
+    // Le corps est volontairement recopié de la 50 : les chiffres du DUEL sont les mêmes
+    // vus des deux côtés — c'est l'en-tête qui change, pas les scores.
+    id: 'lux-civitas_2026_50',
+    semaineIso: '2026-W50',
+    royaume: 1524,
+    allianceId: LUCI,
+    alliance: 'Lux Civitas',
+    tag: 'LuCi',
+    publieAt: MS(-19),
+    publiePar: 'caneton-mumu',
+    source: 'apk-archive',
+    jours: { '1': S50_LUN, '2': S50_MAR, '3': S50_MER },
   },
 ]

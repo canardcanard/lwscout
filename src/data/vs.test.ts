@@ -18,16 +18,21 @@ import {
   CLES_JOURS,
   VS_TOTAL,
   adverseDe,
+  allianceRetenue,
   alliancesDuReleve,
+  alliancesPubliantes,
+  cleAlliance,
   classement,
   cumulCalcule,
   joursManquants,
+  libelleAlliancePubliante,
   libelleJour,
   libelleSemaine,
   nomJour,
   parSemaineDecroissante,
   releveDe,
   releveVide,
+  semainesDe,
   sommeScores,
 } from './vs'
 import { enSemaineVs, semaineDuDocId } from './sourceFirestore'
@@ -329,5 +334,208 @@ describe('les libellés', () => {
     expect(libelleSemaine('2026-W07')).toBe('semaine 7 · 2026')
     expect(libelleSemaine('')).toBe('(semaine inconnue)')
     expect(libelleSemaine('n’importe quoi')).toBe('n’importe quoi')
+  })
+})
+
+// ─────────────────── le choix de l'alliance, en tête d'écran (CANA-79)
+//
+// Ce que ces tests protègent n'est pas « le filtre fonctionne », c'est : L'ÉCRAN NE PEUT
+// PAS OUVRIR LE DUEL DES VOISINS EN SE FAISANT PASSER POUR LE NÔTRE. Deux documents de la
+// semaine 50 publiés par deux alliances ont la même forme, le même numéro et les mêmes
+// joueurs à l'intérieur — répartis dans l'autre sens. Rien ne signalerait l'erreur.
+
+describe('alliancesPubliantes — les alliances distinctes de la collection', () => {
+  // AZHO publie plus frais que TsWs : c'est ce qui décide de l'ordre à semaine égale.
+  const azho = (iso: string, id: string) =>
+    semaineVs({
+      id,
+      semaineIso: iso,
+      allianceId: AZHO,
+      alliance: 'Ashbourne Hounds',
+      tag: 'AZHO',
+      publieAt: 1_796_900_000_000,
+    })
+  const tsws = (iso: string, id: string) =>
+    semaineVs({
+      id,
+      semaineIso: iso,
+      allianceId: TSWS,
+      alliance: 'The Silent Warriors',
+      tag: 'TsWs',
+      publieAt: 1_796_000_000_000,
+    })
+
+  it('déduplique sur `allianceId` et compte les semaines de chacune', () => {
+    const a = alliancesPubliantes([
+      azho('2026-W50', 'ashbourne-hounds_2026_50'),
+      azho('2026-W49', 'ashbourne-hounds_2026_49'),
+      tsws('2026-W50', 'the-silent-warriors_2026_50'),
+    ])
+    expect(a.map((x) => x.cle)).toEqual([AZHO, TSWS])
+    expect(a.map((x) => x.semaines)).toEqual([2, 1])
+  })
+
+  it('ordonne par semaine la plus récente, pas par ordre alphabétique', () => {
+    // TsWs publie la 51, AZHO s'arrête à la 50 : c'est TsWs qu'on vient regarder.
+    const a = alliancesPubliantes([
+      azho('2026-W50', 'ashbourne-hounds_2026_50'),
+      tsws('2026-W51', 'the-silent-warriors_2026_51'),
+    ])
+    expect(a[0].cle).toBe(TSWS)
+  })
+
+  it('NE GROUPE JAMAIS SUR LE TAG : deux alliances homonymes restent deux entrées', () => {
+    // Le piège du projet, au niveau de l'écran cette fois : deux royaumes, même tag.
+    const autre = '0f1e2d3c4b5a69788796a5b4c3d2e1f0'
+    const a = alliancesPubliantes([
+      semaineVs({ id: 'azho_8193_2026_50', allianceId: AZHO, alliance: 'Ashbourne Hounds', tag: 'AZHO' }),
+      semaineVs({ id: 'azho_1524_2026_50', allianceId: autre, alliance: 'Ashbourne Hounds', tag: 'AZHO' }),
+    ])
+    expect(a).toHaveLength(2)
+  })
+
+  it('retombe sur le nom quand le document n’a pas d’`allianceId`, sans confondre nom et id', () => {
+    const a = alliancesPubliantes([
+      semaineVs({ id: 'sans-id_2026_50', allianceId: '', alliance: 'Sans Id', tag: 'SIDS' }),
+    ])
+    expect(a[0].cle).toBe('nom:Sans Id')
+    expect(a[0].allianceId).toBe('')
+  })
+
+  it('garde les documents qui ne nomment rien du tout, au lieu de les faire disparaître', () => {
+    const a = alliancesPubliantes([
+      semaineVs({ id: 'anonyme_2026_50', allianceId: '', alliance: '', tag: '' }),
+    ])
+    expect(a).toHaveLength(1)
+    expect(libelleAlliancePubliante(a[0])).toBe('(alliance non nommée)')
+  })
+
+  it('complète le nom et le tag sur la première semaine qui les porte', () => {
+    const a = alliancesPubliantes([
+      azho('2026-W50', 'a_2026_50'),
+      semaineVs({ id: 'a_2026_49', semaineIso: '2026-W49', allianceId: AZHO, alliance: '', tag: '' }),
+    ])
+    expect(a[0].nom).toBe('Ashbourne Hounds')
+    expect(a[0].tag).toBe('AZHO')
+  })
+})
+
+describe('allianceRetenue — le choix mémorisé, confronté à la collection', () => {
+  const liste = () =>
+    alliancesPubliantes([
+      semaineVs({ id: 'azho_2026_51', semaineIso: '2026-W51', allianceId: AZHO }),
+      semaineVs({ id: 'tsws_2026_50', allianceId: TSWS, alliance: 'The Silent Warriors', tag: 'TsWs' }),
+    ])
+
+  it('honore un choix mémorisé qui publie encore', () => {
+    expect(allianceRetenue(liste(), TSWS)?.cle).toBe(TSWS)
+  })
+
+  it('ouvre la plus récemment publiée quand rien n’a encore été choisi', () => {
+    expect(allianceRetenue(liste(), '')?.cle).toBe(AZHO)
+  })
+
+  it('retombe sur le défaut quand l’alliance mémorisée ne publie plus — sans planter', () => {
+    expect(allianceRetenue(liste(), 'une-alliance-qui-a-disparu')?.cle).toBe(AZHO)
+  })
+
+  it('rend `null` sur une collection vide : il n’y a rien à retenir', () => {
+    expect(allianceRetenue([], AZHO)).toBeNull()
+  })
+})
+
+describe('semainesDe — le choix d’alliance filtre bien les semaines proposées', () => {
+  const toutes = [
+    semaineVs({ id: 'azho_2026_50', semaineIso: '2026-W50', allianceId: AZHO }),
+    semaineVs({ id: 'azho_2026_49', semaineIso: '2026-W49', allianceId: AZHO }),
+    semaineVs({ id: 'tsws_2026_50', semaineIso: '2026-W50', allianceId: TSWS, alliance: 'The Silent Warriors', tag: 'TsWs' }),
+  ]
+
+  it('ne garde que les documents de l’alliance retenue, les plus récents d’abord', () => {
+    expect(semainesDe(toutes, AZHO).map((s) => s.id)).toEqual(['azho_2026_50', 'azho_2026_49'])
+    expect(semainesDe(toutes, TSWS).map((s) => s.id)).toEqual(['tsws_2026_50'])
+  })
+
+  it('DEUX « semaine 50 » NE SE MÉLANGENT PAS — c’est tout l’objet du sélecteur', () => {
+    // Sans filtre, le `.sort()` départagerait sur le docId et ouvrirait `azho_2026_50`
+    // même pour qui regarde TsWs : même libellé à l'écran, l'autre camp dans le tableau.
+    const retenues = semainesDe(toutes, TSWS)
+    expect(retenues).toHaveLength(1)
+    expect(retenues[0].allianceId).toBe(TSWS)
+  })
+
+  it('rend une liste vide pour une clé inconnue, pas la collection entière', () => {
+    expect(semainesDe(toutes, 'inconnue')).toEqual([])
+  })
+})
+
+describe('cleAlliance — ce sur quoi le choix est mémorisé', () => {
+  it('préfère toujours l’`allianceId`, même quand le nom est présent', () => {
+    expect(cleAlliance(semaineVs({ allianceId: AZHO, alliance: 'Ashbourne Hounds' }))).toBe(AZHO)
+  })
+
+  it('préfixe le nom pour qu’il ne puisse jamais passer pour un identifiant', () => {
+    expect(cleAlliance(semaineVs({ allianceId: '', alliance: 'Ashbourne Hounds' }))).toBe(
+      'nom:Ashbourne Hounds',
+    )
+  })
+
+  it('rend une chaîne vide quand le document ne nomme rien — une absence, pas une invention', () => {
+    expect(cleAlliance(semaineVs({ allianceId: '', alliance: '' }))).toBe('')
+  })
+})
+
+describe('l’ordre des alliances décide du défaut — et le défaut n’est pas un pari', () => {
+  it('DEUX ALLIANCES SUR LA MÊME SEMAINE : la publication la plus FRAÎCHE passe devant, pas le docId', () => {
+    // `parSemaineDecroissante` départagerait sur le docId : `aaa_…` ouvrirait d'office.
+    // Qui ouvre le site tomberait une fois sur deux sur le camp d'en face.
+    const vieille = semaineVs({
+      id: 'aaa-alliance_2026_50',
+      allianceId: 'aaa',
+      alliance: 'Aaa Alliance',
+      tag: 'AAAA',
+      publieAt: 1_796_000_000_000,
+    })
+    const fraiche = semaineVs({
+      id: 'zzz-alliance_2026_50',
+      allianceId: 'zzz',
+      alliance: 'Zzz Alliance',
+      tag: 'ZZZZ',
+      publieAt: 1_796_900_000_000,
+    })
+    expect(alliancesPubliantes([vieille, fraiche]).map((a) => a.cle)).toEqual(['zzz', 'aaa'])
+  })
+
+  it('la semaine passe quand même AVANT la fraîcheur de publication', () => {
+    // Republier une vieille semaine ne fait pas passer son alliance devant celle qui
+    // publie la semaine en cours.
+    const republiee = semaineVs({
+      id: 'aaa_2026_49',
+      semaineIso: '2026-W49',
+      allianceId: 'aaa',
+      publieAt: 1_796_900_000_000,
+    })
+    const courante = semaineVs({
+      id: 'zzz_2026_50',
+      semaineIso: '2026-W50',
+      allianceId: 'zzz',
+      publieAt: 1_796_000_000_000,
+    })
+    expect(alliancesPubliantes([republiee, courante])[0].cle).toBe('zzz')
+  })
+
+  it('reste stable quand tout est à égalité — sinon le défaut changerait à chaque instantané', () => {
+    const a = semaineVs({ id: 'a_2026_50', allianceId: 'aaa', publieAt: null })
+    const b = semaineVs({ id: 'b_2026_50', allianceId: 'bbb', publieAt: null })
+    expect(alliancesPubliantes([a, b]).map((x) => x.cle)).toEqual(['aaa', 'bbb'])
+    expect(alliancesPubliantes([b, a]).map((x) => x.cle)).toEqual(['aaa', 'bbb'])
+  })
+
+  it('retient la semaine la plus récente de chaque alliance, pas la première rencontrée', () => {
+    const a = alliancesPubliantes([
+      semaineVs({ id: 'azho_2026_49', semaineIso: '2026-W49', allianceId: AZHO }),
+      semaineVs({ id: 'azho_2026_51', semaineIso: '2026-W51', allianceId: AZHO }),
+    ])
+    expect(a[0].derniereSemaine).toBe('2026-W51')
   })
 })

@@ -6,10 +6,29 @@
  * Un même objet n'a qu'un seul nom à l'écran.
  */
 
-import type { Bot, Joueur } from './types'
+import type { Bot, Joueur, PhaseTunnel } from './types'
 
-/** Plus de 60 s sans battement = hors-ligne (SCHEMA.md §1.3). */
-export const SEUIL_HORS_LIGNE_MS = 60_000
+/**
+ * LA PÉRIODE DU BATTEMENT, telle que l'APK l'écrit — 5 minutes (contrat CANA-77/78).
+ *
+ * Elle n'est pas affichée pour décorer : c'est elle qui JUSTIFIE le seuil ci-dessous. Le
+ * jour où l'APK bat à une autre cadence, c'est cette ligne qu'on change, et le seuil suit.
+ */
+export const PERIODE_BATTEMENT_MS = 300_000
+
+/**
+ * LE SEUIL DU SILENCE — 2 × la période, soit 10 minutes.
+ *
+ * ⚠️ IL VALAIT 60 s, ET CE N'EST PAS UN ASSOUPLISSEMENT. L'ancien seuil dérivait d'un
+ * écrivain qui battait toutes les 15 s (le worker PC, SCHEMA.md §1.3) ; l'écrivain est
+ * maintenant l'APK, qui bat toutes les 5 mn hors du flux du jeu. Garder 60 s afficherait
+ * MUET un bot parfaitement vivant 90 % du temps — c'est précisément le constat de Canard
+ * (« Guevariño a son tunnel monté, mais ne ressort pas comme actif »).
+ *
+ * Deux périodes laissent passer un battement manqué sans crier ; au-delà, on ne dit
+ * toujours pas « hors ligne » — on dit **quand on l'a vu pour la dernière fois**.
+ */
+export const SEUIL_MUET_MS = 2 * PERIODE_BATTEMENT_MS
 
 const NOMBRE = new Intl.NumberFormat('fr-FR')
 
@@ -99,16 +118,48 @@ export const LIBELLE_BOUCLIER: Record<EtatBouclier, string> = {
 }
 
 /**
- * L'ÉTAT D'UN BOT, et c'est le HEARTBEAT qui tranche.
+ * L'ÂGE DU BATTEMENT, en millisecondes. `null` = aucun battement n'a jamais été écrit.
  *
- * Un bot dont le champ `status` dit « idle » mais qui n'a pas battu depuis plus de 60 s
- * est hors-ligne, point. Croire le champ plutôt que le battement, c'est afficher en vert
- * un bot mort — la panne muette que le schéma décrit (§1.3).
+ * Le `null` se PROPAGE au lieu de devenir un grand nombre : « jamais vu » et « vu il y a
+ * très longtemps » n'appellent pas le même geste, et une soustraction les confondrait.
  */
-export type EtatBot = 'actif' | 'disponible' | 'muet' | 'daemon-ko'
+export const ageBattement = (b: Bot, maintenant: number): number | null =>
+  b.lastHeartbeat === null ? null : Math.max(0, maintenant - b.lastHeartbeat)
+
+/** Vrai quand le bot a battu dans les 10 dernières minutes. Jamais vu ⇒ faux. */
+export function battementFrais(b: Bot, maintenant: number): boolean {
+  const age = ageBattement(b, maintenant)
+  return age !== null && age <= SEUIL_MUET_MS
+}
+
+/**
+ * L'ÉTAT D'UN BOT — et un battement reste de la TÉLÉMÉTRIE, pas un verdict.
+ *
+ * ── CE QUE CHAQUE ÉTAT AFFIRME, ET CE QU'IL N'AFFIRME PAS (CANA-79) ─────────────────
+ *
+ *   • `jamais-vu`  — le document n'a AUCUN `lastHeartbeat`. On ne dit rien de plus : un
+ *     bot déclaré par une version d'APK qui ne bat pas encore est dans ce cas, et il
+ *     n'est pas en panne.
+ *   • `muet`       — plus de 10 mn (2 × la période) sans battement. **Ce n'est pas
+ *     « hors ligne ».** L'écran écrit « vu il y a X mn » : c'est le seul fait qu'on
+ *     possède. Affirmer la mort d'un bot sur une absence de nouvelles, c'est le pari que
+ *     ce ticket refuse.
+ *   • `degrade`    — il bat, et il DIT que son tunnel ne passe pas (`tunnel.ok` faux,
+ *     phase `creux` ou `absent`). C'est le seul état où une panne est CONSTATÉE, parce
+ *     que l'appareil la rapporte lui-même.
+ *   • `daemon-ko`  — il bat, le tunnel ne dit rien contre lui, mais `daemonOk` est faux.
+ *   • `actif` / `disponible` — il bat, et rien ne contredit son travail.
+ *
+ * ⚠️ UN `tunnel` ABSENT NE VAUT PAS `tunnel.ok: false`. Une version d'APK qui ne publie
+ * pas encore le bloc laisse le champ `null` ; dégrader le bot sur cette absence
+ * afficherait en ambre toute une flotte saine. On ne dégrade que sur un `false` ÉCRIT.
+ */
+export type EtatBot = 'actif' | 'disponible' | 'degrade' | 'muet' | 'jamais-vu' | 'daemon-ko'
 
 export function etatBot(b: Bot, maintenant: number): EtatBot {
-  if (maintenant - b.lastHeartbeat > SEUIL_HORS_LIGNE_MS) return 'muet'
+  if (b.lastHeartbeat === null) return 'jamais-vu'
+  if (!battementFrais(b, maintenant)) return 'muet'
+  if (b.tunnel && !b.tunnel.ok) return 'degrade'
   if (!b.daemonOk) return 'daemon-ko'
   return b.status === 'busy' ? 'actif' : 'disponible'
 }
@@ -116,8 +167,33 @@ export function etatBot(b: Bot, maintenant: number): EtatBot {
 export const LIBELLE_BOT: Record<EtatBot, string> = {
   actif: 'En tâche',
   disponible: 'Disponible',
-  muet: 'Hors-ligne',
+  degrade: 'Tunnel à terre',
+  // « Muet », et PAS « Hors-ligne » : le premier décrit ce qu'on observe, le second
+  // conclut à sa place.
+  muet: 'Muet',
+  'jamais-vu': 'Jamais vu',
   'daemon-ko': 'Daemon à l’arrêt',
+}
+
+/** La phase du tunnel, en mots. `null` = le document ne la nomme pas. */
+export const LIBELLE_PHASE_TUNNEL: Record<PhaseTunnel, string> = {
+  ok: 'monté, le trafic passe',
+  creux: 'monté, mais le jeu ne répond plus',
+  absent: 'pas monté',
+}
+
+/**
+ * CE QUE LE SITE SAIT DU TUNNEL D'UN BOT, en une phrase — y compris quand il ne sait rien.
+ *
+ * Trois sorties distinctes, et la troisième est la plus importante : un bot dont le
+ * document ne porte pas de bloc `tunnel` n'a pas un tunnel à terre, il a une version
+ * d'APK qui ne le publie pas encore. Le dire évite d'aller chercher une panne.
+ */
+export function ditTunnel(b: Bot): string {
+  if (!b.tunnel) return 'non publié par cette version d’APK'
+  const phase = b.tunnel.phase ? LIBELLE_PHASE_TUNNEL[b.tunnel.phase] : null
+  if (phase) return phase
+  return b.tunnel.ok ? 'monté, le trafic passe' : 'ne passe pas (phase non précisée)'
 }
 
 /** Le statut d'une tâche, en mots du projet. */

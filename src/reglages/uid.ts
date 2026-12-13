@@ -20,7 +20,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import type { Bot, Joueur } from '../data'
-import { SEUIL_HORS_LIGNE_MS } from '../data/format'
+import { ageBattement, battementFrais } from '../data/format'
 import { UID_LONGUEUR, uidValide } from '../moteur/requetes'
 
 const CLE = 'lwscout.uid'
@@ -93,10 +93,10 @@ export interface BotDeLAlliance {
   botId: string
   nom: string
   tag: string
-  /** Vrai si le battement a moins de 60 s. L'appartenance est un fait ; le battement, un autre. */
+  /** Vrai si le battement a moins de 10 mn. L'appartenance est un fait ; le battement, un autre. */
   vivant: boolean
-  /** Âge du dernier battement, en ms. */
-  silence: number
+  /** Âge du dernier battement, en ms. `null` = aucun battement n'a jamais été écrit. */
+  silence: number | null
 }
 
 export type Indicateur =
@@ -137,9 +137,8 @@ export function indicateurAlliance(
 
   // Plusieurs bots dans la même alliance : celui qui bat encore passe devant. Annoncer un
   // bot muet comme le porteur du partage ferait attendre un message qui ne partira pas.
-  const trie = [...candidats].sort((a, b) => b.lastHeartbeat - a.lastHeartbeat)
+  const trie = [...candidats].sort((a, b) => (b.lastHeartbeat ?? 0) - (a.lastHeartbeat ?? 0))
   const b = trie[0]
-  const silence = maintenant - b.lastHeartbeat
   return {
     etat: 'dans-alliance',
     joueur,
@@ -147,8 +146,9 @@ export function indicateurAlliance(
       botId: b.botId,
       nom: b.name,
       tag: b.tag,
-      vivant: silence <= SEUIL_HORS_LIGNE_MS,
-      silence,
+      vivant: battementFrais(b, maintenant),
+      // `null` = jamais vu, et ça ne se confond pas avec un silence mesurable.
+      silence: ageBattement(b, maintenant),
     },
   }
 }

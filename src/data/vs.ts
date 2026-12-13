@@ -180,3 +180,123 @@ export function libelleSemaine(iso: string): string {
   const m = /^(\d{4})-W(\d{1,2})$/.exec(iso)
   return m ? `semaine ${Number(m[2])} · ${m[1]}` : iso || '(semaine inconnue)'
 }
+
+// ──────────────────────────────────────────── QUELLE ALLIANCE ON REGARDE (CANA-79)
+//
+// Plusieurs bots publient dans `vs`, donc plusieurs alliances. Un écran qui empile les
+// semaines de deux alliances dans le même sélecteur affiche « semaine 50 » deux fois, et
+// les ouvre dans l'ordre du docId : on croit lire son duel, on lit celui des voisins.
+// Le choix de l'alliance est donc PREMIER — il filtre les semaines, pas l'inverse.
+
+/**
+ * Une alliance qui publie dans `vs`, telle que les documents la nomment.
+ *
+ * `cle` est ce sur quoi on compare et ce qu'on mémorise. C'est l'`allianceId` dès qu'il
+ * existe — **jamais le tag**, qui se répète d'un royaume à l'autre et se change en une
+ * minute. Un document sans `allianceId` retombe sur son nom d'alliance, préfixé pour
+ * qu'un nom ne puisse jamais être confondu avec un identifiant.
+ */
+export interface AlliancePubliante {
+  cle: string
+  allianceId: string
+  nom: string
+  tag: string
+  /** Combien de semaines cette alliance a publié — ce qui se trouve derrière le choix. */
+  semaines: number
+  /** La semaine ISO la plus récente qu'elle porte. Premier critère d'ordre. */
+  derniereSemaine: string
+  /** Quand son document le plus frais a été ÉCRIT, en ms. Départage les ex æquo. */
+  dernierePublication: number
+}
+
+/** La clé d'un document : son `allianceId`, sinon son nom, sinon rien. */
+export function cleAlliance(s: SemaineVs): string {
+  if (s.allianceId) return s.allianceId
+  if (s.alliance) return `nom:${s.alliance}`
+  return ''
+}
+
+/**
+ * LES ALLIANCES DISTINCTES PRÉSENTES DANS LA COLLECTION, dans l'ordre où on vient les voir.
+ *
+ * ── L'ORDRE VIENT DES DONNÉES, ET IL DÉCIDE DU DÉFAUT ───────────────────────────────
+ *
+ * Trois critères, et le deuxième n'est pas un détail :
+ *
+ *   1. **la semaine la plus récente publiée** — on vient regarder le duel en cours ;
+ *   2. **la publication la plus fraîche** (`publieAt`) — DEUX ALLIANCES PUBLIENT LA MÊME
+ *      SEMAINE, c'est le cas normal d'un duel vu des deux côtés. Départager sur le docId
+ *      reviendrait à ouvrir l'alliance dont le nom commence par la bonne lettre : qui
+ *      ouvre le site pour la première fois tomberait une fois sur deux sur le camp d'en
+ *      face. Le document le plus frais est celui que LE BOT DE CE POSTE vient d'écrire ;
+ *   3. **la clé**, pour que l'ordre ne bouge plus quand tout le reste est à égalité. Un
+ *      ordre instable ferait changer l'alliance par défaut à chaque instantané, sous les
+ *      yeux de qui lit.
+ *
+ * ⚠️ Ce n'est qu'un DÉFAUT, et il n'est pas une déduction : le site ne sait pas quelle
+ * alliance est la tienne tant que tu ne l'as pas dit. Dès que le choix est fait, il est
+ * mémorisé et c'est lui qui vaut.
+ *
+ * Les documents sans alliance nommée du tout (ni id, ni nom) sont regroupés sous une
+ * entrée explicite plutôt qu'écartés : les écarter ferait disparaître des semaines de
+ * l'écran sans que rien ne le dise.
+ */
+export function alliancesPubliantes(semaines: SemaineVs[]): AlliancePubliante[] {
+  const out = new Map<string, AlliancePubliante>()
+  for (const s of [...semaines].sort(parSemaineDecroissante)) {
+    const cle = cleAlliance(s)
+    const vue = out.get(cle)
+    if (vue) {
+      vue.semaines += 1
+      // Le nom et le tag se complètent sur la première semaine qui les porte : une
+      // publication ancienne sans tag ne doit pas effacer celui d'une publication fraîche.
+      if (!vue.nom && s.alliance) vue.nom = s.alliance
+      if (!vue.tag && s.tag) vue.tag = s.tag
+      vue.dernierePublication = Math.max(vue.dernierePublication, s.publieAt ?? 0)
+      continue
+    }
+    out.set(cle, {
+      cle,
+      allianceId: s.allianceId,
+      nom: s.alliance,
+      tag: s.tag,
+      semaines: 1,
+      // La boucle parcourt les semaines de la plus récente à la plus ancienne : la
+      // PREMIÈRE vue d'une alliance est donc sa plus récente.
+      derniereSemaine: s.semaineIso,
+      dernierePublication: s.publieAt ?? 0,
+    })
+  }
+  return [...out.values()].sort(
+    (a, b) =>
+      b.derniereSemaine.localeCompare(a.derniereSemaine) ||
+      b.dernierePublication - a.dernierePublication ||
+      a.cle.localeCompare(b.cle),
+  )
+}
+
+/** Le libellé d'une alliance dans le sélecteur : le nom, et le tag entre crochets. */
+export function libelleAlliancePubliante(a: AlliancePubliante): string {
+  if (a.nom && a.tag) return `${a.nom} [${a.tag}]`
+  if (a.nom) return a.nom
+  if (a.tag) return `[${a.tag}]`
+  return a.allianceId ? `alliance ${a.allianceId.slice(0, 8)}…` : '(alliance non nommée)'
+}
+
+/**
+ * L'ALLIANCE EFFECTIVEMENT REGARDÉE, confrontée à ce que la collection porte VRAIMENT.
+ *
+ * Un choix mémorisé par le navigateur peut désigner une alliance qui ne publie plus — une
+ * purge, un bot débranché. On retombe alors sur la plus récente, SANS effacer la mémoire :
+ * l'alliance peut republier demain, et un réglage effacé ne se retrouve pas tout seul.
+ */
+export function allianceRetenue(
+  alliances: AlliancePubliante[],
+  memorisee: string,
+): AlliancePubliante | null {
+  return alliances.find((a) => a.cle === memorisee) ?? alliances[0] ?? null
+}
+
+/** Les semaines d'une alliance, dans l'ordre d'affichage. */
+export const semainesDe = (semaines: SemaineVs[], cle: string): SemaineVs[] =>
+  semaines.filter((s) => cleAlliance(s) === cle).sort(parSemaineDecroissante)

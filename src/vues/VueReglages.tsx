@@ -544,9 +544,13 @@ function IndicateurAlliance({
       </p>
       {!b.vivant && (
         <p style={{ color: 'var(--warn)' }}>
-          ⚠️ Ce bot ne bat plus depuis {duree(b.silence)} : il est dans ton alliance, mais il
-          ne posterait rien en l’état. L’appartenance est un fait ; le battement en est un
-          autre, et ils ne se remplacent pas.
+          ⚠️{' '}
+          {b.silence === null
+            ? 'Ce bot n’a jamais écrit de battement'
+            : `Ce bot n’a pas battu depuis ${duree(b.silence)}`}{' '}
+          : il est dans ton alliance, mais on ne peut pas dire qu’il posterait quoi que ce soit
+          en l’état. L’appartenance est un fait ; le battement en est un autre, et ils ne se
+          remplacent pas.
         </p>
       )}
       <p className="tertiaire">

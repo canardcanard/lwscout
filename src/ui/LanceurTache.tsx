@@ -31,7 +31,7 @@ import { useEffect, useState } from 'react'
 import { useBots, useHorloge } from '../data/hooks'
 import { useAuth } from '../data/auth'
 import { useModeSource } from '../data'
-import { SEUIL_HORS_LIGNE_MS } from '../data/format'
+import { battementFrais } from '../data/format'
 import type { Bot, VerbeTache } from '../data'
 import { construisTache, RefusDeFile } from '../data/fileAttente'
 import type { DocumentTache } from '../data/fileAttente'
@@ -45,7 +45,7 @@ import type { Forge } from '../moteur/requetes'
 export function botsCapables(bots: Bot[], verbe: VerbeTache, maintenant: number): Bot[] {
   return bots.filter(
     (b) =>
-      maintenant - b.lastHeartbeat <= SEUIL_HORS_LIGNE_MS &&
+      battementFrais(b, maintenant) &&
       b.daemonOk &&
       // `capabilities` vide = un bot qui n'annonce rien. On ne l'exclut pas : le schéma
       // en fait une déclaration du bot, pas une autorisation, et un bot d'avant ce champ
@@ -487,7 +487,7 @@ function DisponibiliteBots({
   return (
     <div className="avertissement ambre">
       <strong>Aucun bot ne peut l’exécuter en ce moment.</strong> Sur {total} bot(s) connu(s),
-      aucun ne bat depuis moins de 60 s avec un daemon en état et la capacité{' '}
+      aucun n’a battu dans les 10 dernières minutes avec un daemon en état et la capacité{' '}
       <code>{verbe}</code>. La tâche sera bien créée et restera <strong>en file</strong>{' '}
       jusqu’à ce qu’un bot se réveille — rien ne se perd, mais rien ne revient non plus tant
       que c’est le cas.
