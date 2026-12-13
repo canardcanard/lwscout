@@ -43,7 +43,17 @@ const HEURE = new Intl.DateTimeFormat('fr-FR', {
 
 export function ZoneLog() {
   const lignes = useJournal()
-  const [ouvert, setOuvert] = useState(true)
+  // ── REPLIÉ À L'OUVERTURE DEPUIS CANA-76, et c'est la mise en sommeil qui l'impose.
+  //
+  // Déplié était le bon défaut tant que cinq écrans forgeaient une requête à chaque
+  // geste : le journal répondait alors à une question qu'on se posait en manipulant. Le
+  // site n'a plus qu'un écran, qui ne forge rien — le panneau n'y porte que la trace des
+  // abonnements Firestore, et déplié il mangeait la moitié de la hauteur en poussant le
+  // classement des joueurs sous la ligne de flottaison.
+  //
+  // Il reste collé en bas, jamais fermable, avec son compteur et l'aperçu de sa dernière
+  // ligne : on voit qu'il s'est passé quelque chose, et il est à un clic.
+  const [ouvert, setOuvert] = useState(false)
   const derniere = lignes[0]
 
   return (
@@ -80,12 +90,15 @@ export function ZoneLog() {
       {ouvert && (
         <div className="zone-log-corps">
           {lignes.length === 0 ? (
+            // LE TEXTE D'ATTENTE DIT CE QUE CE SITE-LÀ PEUT ÉCRIRE ICI, pas ce qu'une
+            // version précédente écrivait. Depuis CANA-76, les écrans de scan sont en
+            // sommeil (`pages.ts`) : promettre « change un filtre, ouvre un partage »
+            // enverrait chercher des boutons qui ne sont plus dans la barre.
             <p className="zone-log-attente">
-              Rien pour l’instant. Change un filtre, ouvre un partage ou enregistre ton UID :
-              la requête qui serait forgée s’écrira ici, au format du contrat moteur réel
-              (`/search`, `/tasks`, `/hunt`), avec son coût en requêtes de jeu. Une ligne{' '}
-              <code>[FILE]</code>, elle, est une tâche RÉELLEMENT créée — elle se met à jour
-              jusqu’à son résultat.
+              Rien pour l’instant. Passe en Live dans les Réglages : les abonnements
+              Firestore s’écrivent ici — ce qui est écouté, ce qui arrive, et ce qui est
+              coupé quand tu quittes l’écran. Les pages de scan sont en sommeil, donc
+              aucune requête de jeu n’est forgée depuis ce site.
             </p>
           ) : (
             <ol className="zone-log-liste">

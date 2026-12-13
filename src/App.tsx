@@ -1,9 +1,9 @@
 /**
- * L'OSSATURE : sept vues, une barre, et un bandeau qui ne ment pas sur la provenance.
+ * L'OSSATURE : les vues ACTIVES, une barre, et un bandeau qui ne ment pas sur la provenance.
  *
  * ── LA NAVIGATION TIENT EN VINGT LIGNES, ET C'EST VOULU ─────────────────────────────
  *
- * Pas de routeur. Un `hash` (`#joueurs`, `#vs`, …) suffit pour que chaque vue ait son
+ * Pas de routeur. Un `hash` (`#vs`, `#bot`, …) suffit pour que chaque vue ait son
  * adresse, qu'on puisse l'envoyer à quelqu'un et que le bouton « précédent » du
  * navigateur fonctionne. Une dépendance de plus pour sept écrans serait de
  * l'architecture pour l'architecture — et il faudra encore la mettre à jour dans six mois.
@@ -36,47 +36,52 @@ import { SEUIL_HORS_LIGNE_MS } from './data/format'
 import { IconeRobot, IconeRoue } from './ui/Icones'
 import { Toasts } from './ui/Toast'
 import { ZoneLog } from './ui/ZoneLog'
-import { VueBoucliers } from './vues/VueBoucliers'
-import { VueBots } from './vues/VueBots'
-import { VueChasse } from './vues/VueChasse'
-import { VueJoueurs } from './vues/VueJoueurs'
-import { VueReglages } from './vues/VueReglages'
-import { VueSuiviVs } from './vues/VueSuiviVs'
-import { VueTachesSecretes } from './vues/VueTachesSecretes'
+import {
+  PAGE_DEFAUT,
+  estActive,
+  pagesDeLaBarre,
+  renduDe,
+  titreDe,
+  type CleVue,
+} from './pages'
 
-const VUES = [
-  { cle: 'bot', titre: 'État du bot', rendu: VueBots },
-  { cle: 'joueurs', titre: 'Joueurs', rendu: VueJoueurs },
-  { cle: 'boucliers', titre: 'Boucliers', rendu: VueBoucliers },
-  { cle: 'chasse', titre: 'Chasse', rendu: VueChasse },
-  { cle: 'taches', titre: 'Tâches secrètes', rendu: VueTachesSecretes },
-  { cle: 'vs', titre: 'Suivi VS', rendu: VueSuiviVs },
-  { cle: 'reglages', titre: 'Réglages', rendu: VueReglages },
-] as const
-
-type Cle = (typeof VUES)[number]['cle']
-
-/** Les pages de données, dans l'ordre de la barre. Le bot et les réglages sont à droite. */
-const PAGES: readonly Cle[] = ['joueurs', 'boucliers', 'chasse', 'taches', 'vs']
-
-function cleDuHash(): Cle {
+/**
+ * L'ADRESSE D'UNE PAGE ÉTEINTE NE MÈNE PLUS NULLE PART — elle ramène au Suivi VS.
+ *
+ * Un `#joueurs` gardé dans un favori, ou dans un lien envoyé la semaine dernière, doit
+ * aboutir quelque part. Il aboutit sur la page qui reste, et l'URL est RÉÉCRITE
+ * (`replaceState`, pas une nouvelle entrée d'historique) : une adresse `#joueurs` qui
+ * afficherait le Suivi VS serait un lien qu'on renverrait en croyant partager autre chose,
+ * et le bouton « précédent » rejouerait la redirection en boucle.
+ */
+function cleDuHash(): CleVue {
   const h = window.location.hash.replace('#', '')
-  return (VUES.find((v) => v.cle === h)?.cle ?? 'joueurs') as Cle
+  return estActive(h) ? h : PAGE_DEFAUT
 }
 
-const titreDe = (cle: Cle) => VUES.find((v) => v.cle === cle)!.titre
+function redirigeSiEteinte(): void {
+  const h = window.location.hash.replace('#', '')
+  if (h === PAGE_DEFAUT || estActive(h)) return
+  window.history.replaceState(null, '', `#${PAGE_DEFAUT}`)
+}
 
 export function App() {
-  const [cle, setCle] = useState<Cle>(cleDuHash)
+  const [cle, setCle] = useState<CleVue>(cleDuHash)
   const mode = useModeSource()
 
   useEffect(() => {
-    const surHash = () => setCle(cleDuHash())
+    // Au montage ET à chaque changement d'adresse : une page éteinte ne doit pas rester
+    // dans la barre d'adresse une seule seconde.
+    redirigeSiEteinte()
+    const surHash = () => {
+      redirigeSiEteinte()
+      setCle(cleDuHash())
+    }
     window.addEventListener('hashchange', surHash)
     return () => window.removeEventListener('hashchange', surHash)
   }, [])
 
-  const Vue = VUES.find((v) => v.cle === cle)!.rendu
+  const Vue = renduDe(cle)
 
   return (
     <div className="appli">
@@ -125,7 +130,7 @@ export function App() {
           </div>
           <BadgeSource mode={mode} />
           <nav className="nav">
-            {PAGES.map((c) => (
+            {pagesDeLaBarre().map((c) => (
               <a key={c} href={`#${c}`} className="onglet" aria-current={c === cle ? 'page' : undefined}>
                 {titreDe(c)}
               </a>
@@ -214,7 +219,7 @@ function TeteBot({ actif }: { actif: boolean }) {
 }
 
 /**
- * LE BADGE DÉMO / LIVE — collé à la marque, visible sur les sept écrans.
+ * LE BADGE DÉMO / LIVE — collé à la marque, visible sur tous les écrans.
  *
  * Il est à GAUCHE, contre le logo, et pas perdu au bout de la barre : la question « est-ce
  * que je regarde le terrain ou une démonstration ? » se pose au premier coup d'œil, avant

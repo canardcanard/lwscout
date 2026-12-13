@@ -1,23 +1,68 @@
 # LWScout Web
 
-Console web de LWScout — l'affichage des données du bot (joueurs, boucliers, tâches secrètes,
-scores VS).
+Console web de LWScout — **le Suivi VS**, la semaine du duel lue dans Firestore.
 
-**État v3 : deux sources, au choix, dans les Réglages.** La console sait désormais lire
-Firestore pour de vrai (`onSnapshot`), mais elle **s'ouvre toujours sur la démonstration** : une
-base branchée mais vide donne cinq écrans blancs, ce qui montre moins qu'un jeu de fixtures. La
-bascule **Démo / Live** est dans les Réglages, l'en-tête porte un badge **DÉMO** ou **LIVE**, et
-le journal du bas note chaque abonnement.
+## v4 : le site ne garde que le Suivi VS (CANA-76)
+
+**Décision produit de Canard (2026-12-13).** Les quatre écrans de scan — Joueurs, Boucliers,
+Chasse, Tâches secrètes — sont **désactivés, pas supprimés**. Leur chemin de données passe par un
+scan en jeu, et le contrôle de débit serveur (CANA-73/74) rend ce chemin coûteux à exposer. Le
+Suivi VS, lui, se lit dans une collection Firestore alimentée en amont : **deux requêtes ciblées
+dans le jeu, zéro scan.**
+
+Ce que « désactivée » veut dire, exactement :
+
+- l'onglet disparaît de la barre ;
+- la route n'est plus servie : `#joueurs` renvoie sur le Suivi VS **et l'adresse est réécrite**
+  (`replaceState`), pour qu'une URL ne promette pas un écran qu'elle n'affiche pas ;
+- le site s'ouvre directement sur le Suivi VS.
+
+**Le code reste.** Un seul endroit décide : `src/pages.ts`, `PAGES_ACTIVES`. Rallumer une page,
+c'est passer son `false` à `true` — rien d'autre. Effacer `VueJoueurs.tsx` aurait fait perdre,
+avec le fichier, tous les arbitrages écrits dedans.
+
+« État du bot » et « Réglages » restent allumés : ce ne sont pas des pages de données, et les
+éteindre enfermerait la console dans le mode mémorisé par le navigateur, sans moyen d'en sortir.
+
+### Le Suivi VS lit la collection `vs`
+
+Un document par alliance et par semaine, docId `<alliance normalisée>_<année>_<semaine>`
+(ex. `ehpad-wrgs_2026_50`), publié par le publieur PC de CANA-75. Contrat : `SCHEMA.md` §4 quater.
+
+- **Abonnement `onSnapshot`**, plafonné à **12 semaines** — ce n'est pas un choix de confort :
+  `firestore.rules` écrit `allow list: … request.query.limit <= 12` sur `vs`, et au-delà la
+  requête n'est pas tronquée, elle est **refusée**.
+- **Lecture seule.** Le site n'écrit jamais dans `vs` ; la publication est un geste du publieur,
+  qui n'envoie aucun octet au jeu.
+- Tri sur `semaineIso` — un champ simple, donc **aucun index composite** n'est requis.
+- Sélecteur de **semaine** (la plus récente par défaut), onglets **Lun…Sam + Total**, filtres
+  **Tous / notre tag / tag adverse** — les deux tags sont **lus dans les données**, jamais codés
+  en dur.
+- **Le Total a deux origines, et l'écran dit laquelle.** Le jeu publie son propre classement de
+  semaine (`jours.total`, `type: 1`), qui compte des jours qu'on n'a pas captés : c'est lui qu'on
+  sert, comme l'APK. Quand le document ne le porte pas encore, l'écran additionne les jours
+  relevés **et l'écrit**.
+- **Les blancs sont nommés** : collection vide → « aucune semaine publiée » ; semaine partielle →
+  les jours manquants sont listés ; jour non joué → le relevé existe, 197 joueurs, tous les scores
+  à zéro, et c'est dit. Jamais une colonne muette.
+
+**État : deux sources, au choix, dans les Réglages.** La console lit Firestore pour de vrai
+(`onSnapshot`), mais elle **s'ouvre toujours sur la démonstration** : une base branchée mais vide
+donne un écran blanc, ce qui montre moins qu'un jeu de fixtures. La bascule **Démo / Live** est
+dans les Réglages, l'en-tête porte un badge **DÉMO** ou **LIVE**, et le journal du bas note chaque
+abonnement.
 
 Les fixtures restent MOULÉES sur le contrat Firestore du projet principal
 (`lwscout-api/firebase/SCHEMA.md`, source unique) : les deux sources rendent exactement les mêmes
 types, et c'est vérifié par le même jeu de tests.
 
-**La console est en LECTURE SEULE dans les deux modes.** Écrire dans `tasks` déclenche une action
-réelle dans le jeu ; tant que les règles de sécurité Firestore ne sont pas déployées et validées,
-rien ne s'écrit.
+**La console est en LECTURE SEULE dans les deux modes.** Avec les écrans de scan en sommeil, plus
+aucun geste du site ne crée de tâche : rien ne part vers le jeu, et rien ne s'écrit dans `vs`.
 
-### Ce qui change avec la v3 d'interface (CANA-67)
+### Ce que les écrans en sommeil savaient faire (v3, CANA-67)
+
+> Gardé ici parce que leur code l'est aussi : ces écrans redeviennent ceux-là le jour où
+> `PAGES_ACTIVES` les rallume.
 
 - **La barre a maigri** : plus de soulignés, plus de compteurs dans les onglets. « État du bot »
   et « Réglages » sont passés à droite en icônes — une **tête de robot** dont la couleur porte
@@ -103,16 +148,18 @@ que la commande renvoie, pas forcément 5173.
 ```
 src/
   data/           ← LA COUCHE SOURCE. C'est elle, et elle seule, que le chantier Firebase remplace.
-    types.ts        les types, moulés sur SCHEMA.md (+ le contrat `scores_vs` du Suivi VS)
+    types.ts        les types, moulés sur SCHEMA.md (dont `vs`, §4 quater — le Suivi VS)
     source.ts       l'interface `SourceDonnees` — des abonnements, pas des promesses
     fixtures.ts     le jeu de données v1, conforme au contrat (seul fichier à valeurs en dur)
     sourceFixtures.ts  l'implémentation Démo
     firebase.ts     la config (hors dépôt) et l'init paresseuse du SDK
     sourceFirestore.ts  l'implémentation Live : `onSnapshot`, un seul par flux, N abonnés
     source.test.ts  le MÊME contrat joué sur les deux implémentations
+    vs.ts           TOUS les calculs du Suivi VS : alliances, cumul, filtre, libellés
+    vs.test.ts      éprouvés sur la forme RÉELLE de l archive APK (royaume 8193, semaine 50)
     choixSource.ts  LA BASCULE Démo/Live — `MODE_DEFAUT` tient en une ligne
     index.ts        le baril d'exports de la couche
-    hooks.ts        `useJoueurs`, `useBots`, `useTaches`, `useSuiviVs`, `useHorloge`
+    hooks.ts        `useJoueurs`, `useBots`, `useTaches`, `useSemainesVs`, `useHorloge`
     format.ts       les formats d'affichage et les états sémantiques
   moteur/         LA FORGE. Ce qu'un geste d'écran déclencherait sur le daemon — rien n'est envoyé.
     requetes.ts     `/search`, `/tasks`, `/hunt` et le partage, paramètre pour paramètre,
@@ -131,7 +178,9 @@ src/
     BoutonsLigne.tsx   les gestes d'une ligne : UID, et le partage non branché
     Toast.tsx       les accusés de réception — ils se superposent, ils ne poussent rien
     DialoguePartage.tsx  ⚠️ PARQUÉ : plus aucun écran ne l'ouvre, il garde la table CANA-40
-  vues/           les sept écrans
+  pages.ts        LE DRAPEAU `PAGES_ACTIVES` — quelles vues le site sert, et le défaut
+  pages.test.ts   la mise en sommeil, vérifiée : barre, routes, et le code encore là
+  vues/           les sept écrans — quatre en sommeil, leur code intact
   theme.css       la charte — palette reprise telle quelle de l'APK
 ```
 
@@ -157,29 +206,34 @@ passage, et rien d'autre : les `Timestamp` deviennent des **millisecondes**, `sh
 reste absente de l'objet — `sideEffectStartedAt` dit « un message est peut-être parti » par sa
 seule présence.
 
-Un `onSnapshot` par flux, quel que soit le nombre d'écrans : les sept onglets affichent un
-compteur, sans mutualisation le même `players` serait écouté quinze fois. Le dernier abonné qui
-part ferme l'écoute, et le journal le note.
+Un `onSnapshot` par flux, quel que soit le nombre d'abonnés : le dernier abonné qui part ferme
+l'écoute, et le journal le note. La mutualisation avait été écrite quand sept onglets lisaient
+`players` et `bots` en même temps ; elle reste vraie et utile avec un seul écran.
 
 Aucun fichier de `src/vues/` ni de `src/ui/` ne connaît la source : la bascule n'a changé aucun
 écran.
 
-> ⚠️ **Dépendances bloquantes avant toute exposition.**
-> 1. **Les règles de sécurité Firestore ne sont pas déployées.** En mode Live, la lecture est
->    refusée (`permission-denied`) et l'écran le dit tel quel, avec le code. On ne contourne pas
->    la question en ouvrant largement les permissions pour débloquer le développement.
-> 2. **Il n'y a pas d'authentification côté client.** Les règles écrites dans
->    `lwscout-api/firebase/firestore.rules` exigent `request.auth != null` sur TOUTES les
->    lectures : même déployées, la console ne lira rien tant que Firebase Auth n'est pas branché.
+> ⚠️ **Dépendances avant toute exposition.**
+> 1. **Les règles de `vs` doivent être DÉPLOYÉES, pas seulement écrites.** Elles existent dans
+>    `lwscout-api/firebase/firestore.rules` (CANA-75) et le site est vérifié contre elles sur
+>    l'émulateur ; leur déploiement sur le projet réel appartient à CANA-75. D'ici là, le mode
+>    Live répond `permission-denied`, et l'écran le dit tel quel, avec le code. On ne contourne
+>    pas la question en ouvrant largement les permissions pour débloquer le développement.
+> 2. **La lecture exige un jeton.** Les règles demandent `request.auth != null` sur TOUTES les
+>    lectures ; la connexion anonyme de `data/auth.ts` est une CONDITION de chaque abonnement,
+>    pas une étape parallèle. Fournisseur anonyme désactivé = l'écran le nomme.
+> 3. **Toute mise en ligne passe par une validation explicite d'Anthony.**
 
 ---
 
 ## Ce que le site ne fait pas, et pourquoi
 
-- **Il n'écrit QUE des tâches de lecture.** `construisTache` refuse tout le reste à la source :
-  `effect: "read"`, `sendIntent: false`, et `send` / `dest` / `from` / `only` sont rejetés avec un
-  motif lisible. Le drapeau `force` passe, lui : il ne poste rien et ne s'appuie sur aucune
-  mémoire de processus daemon.
+- **Il n'écrit plus rien du tout.** Depuis CANA-76, les écrans qui créaient des tâches sont en
+  sommeil : le seul écran servi lit `vs`, et `sourceFirestore.ts` n'importe ni `setDoc`, ni
+  `addDoc`, ni `updateDoc` — sa liste d'imports est la preuve, et elle se relit en trois secondes.
+  La création de tâches de lecture reste écrite dans `data/fileAttente.ts`, prête pour le jour
+  où une page de scan se rallume (`construisTache` y refuse tout ce qui n'est pas
+  `effect: "read"`, avec un motif lisible).
 - **« Partager » ne part pas, et le bouton le dit.** Depuis la v3 il est INERTE et porte
   l'étiquette « Beta · non branché » : poster dans le chat du jeu est à effet de bord, et ce
   chemin attend son chantier. Le parcours en deux temps écrit pour CANA-40 reste au chaud dans

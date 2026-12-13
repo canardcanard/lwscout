@@ -122,10 +122,10 @@ function espion<T>(): { etats: Etat<T>[]; ecoute: Ecoute<T> } {
 
 type Flux = keyof Pick<
   SourceDonnees,
-  'joueurs' | 'bots' | 'taches' | 'dernierResultatTaches' | 'suiviVs'
+  'joueurs' | 'bots' | 'taches' | 'dernierResultatTaches' | 'semainesVs'
 >
 
-const FLUX: Flux[] = ['joueurs', 'bots', 'taches', 'dernierResultatTaches', 'suiviVs']
+const FLUX: Flux[] = ['joueurs', 'bots', 'taches', 'dernierResultatTaches', 'semainesVs']
 
 /**
  * CE QUE TOUTE SOURCE DOIT TENIR, quelle que soit son implémentation.
@@ -210,21 +210,16 @@ contratDeSource('fixtures', sourceFixtures, async () => {
 })
 
 // ── Firestore : rien n'arrive tant qu'on n'a pas poussé un instantané
-const CHEMINS: Record<Flux, string | null> = {
+const CHEMINS: Record<Flux, string> = {
   joueurs: 'players',
   bots: 'bots',
   taches: 'tasks',
   dernierResultatTaches: 'tasks',
-  suiviVs: null,
+  semainesVs: 'vs',
 }
 
 contratDeSource('firestore', sourceFirestore, async (flux) => {
   const chemin = CHEMINS[flux]
-  if (chemin === null) {
-    // Le Suivi VS ne lit aucune collection : il rend `pret` + `null` au micro-report.
-    await attendre(10)
-    return
-  }
   await attendre(0)
   emet(chemin, [])
   await attendre(10)

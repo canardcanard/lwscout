@@ -149,90 +149,91 @@ export interface LigneTacheSecrete {
   abbr: string | null
 }
 
-// ─────────────────────────────────────────────── Suivi VS (contrat `scores_vs`)
+// ──────────────────────────────────────────────────── Suivi VS (collection `vs`)
 //
-// ⚠️ CE BLOC N'EST PAS DANS SCHEMA.md — et c'est signalé, pas contourné.
+// Depuis CANA-76, le Suivi VS lit une VRAIE collection Firestore : `vs`, un document par
+// alliance et par semaine, écrit par le publieur du ticket frère CANA-75.
 //
-// Le Suivi VS ne vient d'AUCUNE collection Firestore : c'est le contrat moteur
-// `scores_vs` du daemon (`lwbridge.py::_vs_contrat`, vérifié par
-// `interceptor/tests/test_ecran_vs.py::CLES_CONTRAT`), celui que l'APK consomme déjà
-// (CANA-44/48/54/55). Les types ci-dessous le recopient CLÉ POUR CLÉ pour que l'écran
-// web dise exactement la même chose que l'écran Android.
+//   docId  = `<alliance normalisée>_<année>_<semaine>` — ex. `ehpad-wrgs_2026_50`
+//   corps  = le JSON COMPLET de la semaine, tel que l'archive de l'APK le garde
+//            (`files/vs_semaines.json`), plus un en-tête de métadonnées.
 //
-// Tant que le schéma Firestore ne porte pas ces scores, la source réelle de cet écran
-// reste ouverte — c'est la question posée dans le rapport de CANA-56. Ce qui est
-// certain : on n'invente pas de champ hors contrat, ni ici ni là-bas.
+// LE CORPS EST RECOPIÉ, PAS REMODELÉ. Les clés sont celles de l'archive — `jours`,
+// `quand`, `somme`, `type`, `joueurs[]`, et dans chaque joueur `rang / uid / nom / score /
+// tag / alliance / alliance_id / serveur`. Le site ne renomme rien : le jour où l'APK et
+// le web afficheraient deux noms pour le même champ, l'un des deux serait faux.
+//
+// ⚠️ `quand` est en **secondes** epoch (c'est `time.time()` du moteur), là où `publieAt`
+// est un `Timestamp` Firestore traduit en **millisecondes**. Les deux ne mesurent pas la
+// même chose : `quand` date le RELEVÉ dans le jeu, `publieAt` date sa PUBLICATION dans la
+// base. Un relevé frais publié tard, et un vieux relevé republié, se distinguent par là.
 
-/** Une alliance du duel, telle que le contrat la rend. */
-export interface AllianceVs {
-  /** Ce qui IDENTIFIE. Jamais le tag — il se répète d'un royaume à l'autre. */
-  alliance_id: string
-  /** Affichage seulement. */
-  tag: string
-  nom: string
-  effectif: number
-  total: number
-  source_uid?: string | null
-}
-
+/** Un joueur dans un classement VS — les huit clés de l'archive, sans ajout. */
 export interface JoueurVs {
   rang: number
   uid: string
   nom: string
   score: number
+  /** Affichage. Deux alliances de royaumes différents peuvent porter le même. */
   tag: string
   alliance: string
+  /** Ce qui IDENTIFIE une alliance. Jamais le tag. */
   alliance_id: string
   serveur: number
-  /** true / false / **null** — et null n'est pas false : « on ne sait pas ». */
-  notre: boolean | null
 }
 
-export type SourceReleve = 'jeu' | 'archive' | ''
-
-/** Le relevé d'un jour, ou le cumul de la semaine. */
+/**
+ * Le relevé d'un jour (`jours.1` … `jours.6`) ou le cumul de la semaine (`jours.total`).
+ *
+ * `somme` est porté par le document et c'est le DISCRIMINANT du jour sans relevé : le
+ * serveur répond à un jour non joué par un classement COMPLET dont tous les scores sont à
+ * zéro (étalon relevé en vol le 2026-12-07, `core/vs.py::jour_sans_donnees`). Tester
+ * « liste vide » laisserait donc passer un jour vide pour un jour joué.
+ */
 export interface ReleveVs {
   /** 1..6 pour lundi→samedi, `null` sur le cumul. */
   jour: number | null
-  nom: string
-  source: SourceReleve
-  /** Vrai = aucun relevé, tout à 0. Un jour vide n'est PAS un échec. */
-  vide: boolean
-  somme: number
-  effectif: number
-  /** Horodatage du relevé, en secondes epoch. */
+  /** `type` du protocole : 0 = classement d'un jour, 1 = classement de la semaine. */
+  type: number | null
+  /** Horodatage du relevé, en **secondes** epoch. `null` = le document ne le dit pas. */
   quand: number | null
-  /** Âge du relevé en secondes. `null` = inconnu. */
-  age: number | null
-  alliances: AllianceVs[]
+  somme: number
   joueurs: JoueurVs[]
 }
 
-export interface CoutVs {
-  requetes: number
-  octets: number
-  duree: number
-  archive: number
-  ignores: number
+/** Une alliance du duel — CALCULÉE à partir d'un relevé, jamais stockée. */
+export interface AllianceVs {
+  alliance_id: string
+  tag: string
+  nom: string
+  effectif: number
+  total: number
 }
 
-/** Le contrat `scores_vs` complet (clés de `CLES_CONTRAT`). */
-export interface ContratVs {
-  semaine: string
-  annee_iso: number
-  numero_semaine: number
+/**
+ * Un document de la collection `vs` : une alliance, une semaine.
+ *
+ * `allianceId` de l'en-tête dit laquelle des deux alliances du duel est LA NÔTRE — c'est
+ * ce que l'APK devait deviner en cherchant son propre uid dans les classements, et que la
+ * publication rend explicite. Vide = on ne sait pas, et on ne marque alors AUCUNE ligne
+ * plutôt qu'un camp au hasard.
+ */
+export interface SemaineVs {
+  /** Le docId, gardé tel quel : c'est lui qui rend chaque semaine adressable. */
+  id: string
+  /** La semaine ISO, « 2026-W50 ». */
+  semaineIso: string
   royaume: number
-  /** Le jour du duel selon l'heure du SERVEUR, jamais l'horloge du client. 1..6. */
-  aujourdhui: number
-  /** Notre alliance, ou `null` = le contrat ne sait pas laquelle est la nôtre. */
-  alliance: AllianceVs | null
-  /** Toujours six entrées : lundi → samedi. */
-  jours: ReleveVs[]
-  total: ReleveVs
-  cout: CoutVs
-  /** Ce qui n'a PAS été demandé, écrit noir sur blanc. */
-  journal: string[]
-  avertissement: string
-  /** Non vide = RIEN n'a pu être servi, ni le jeu ni l'archive. */
-  erreur: string
+  /** Notre alliance. `''` = l'en-tête ne la dit pas. */
+  allianceId: string
+  alliance: string
+  tag: string
+  /** Quand le doc a été publié dans Firestore, en **millisecondes** epoch. */
+  publieAt: number | null
+  /** Le `botId` qui a publié. Signature de l'écriture, imposée par les règles. */
+  publiePar: string
+  /** D'où vient le corps — `apk-archive` pour le publieur de CANA-75. */
+  source: string
+  /** Clés `'1'`…`'6'` et `'total'`. Une clé absente = ce jour n'a jamais été relevé. */
+  jours: Record<string, ReleveVs>
 }

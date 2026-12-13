@@ -61,9 +61,11 @@ import type { Desabonnement, Ecoute, Etat, SourceDonnees } from './source'
 import type {
   Bot,
   ChunkResultat,
-  ContratVs,
   EffetTache,
   Joueur,
+  JoueurVs,
+  ReleveVs,
+  SemaineVs,
   StatutBot,
   StatutTache,
   Tache,
@@ -95,6 +97,24 @@ export const PLAFOND_JOUEURS = 500
 export const PLAFOND_TACHES = 200
 /** Combien de tâches terminées on examine pour trouver la dernière `verb: "tasks"`. */
 export const FENETRE_DERNIER_RESULTAT = 25
+
+/**
+ * LES SEMAINES VS LUES D'UN COUP.
+ *
+ * ⚠️ 12 N'EST PAS UN CHOIX DE CONFORT : c'est le plafond que les RÈGLES imposent.
+ * `firestore.rules` écrit `allow list: if connecte() && request.query.limit <= 12` sur
+ * `vs` — une requête qui demande davantage n'est pas tronquée, elle est REFUSÉE
+ * (`permission-denied`), et le message d'erreur ne dirait pas pourquoi. Changer ce nombre
+ * sans changer la règle casse l'écran entier.
+ *
+ * La raison du plafond est le VOLUME, pas la confidentialité : un document de semaine pèse
+ * ~152 Kio (137 joueurs × 7 relevés, mesuré le 2026-12-13), et l'archive de l'APK dont il
+ * est tiré n'en garde de toute façon que 4 par royaume.
+ *
+ * Le tri se fait sur `semaineIso`, un champ SIMPLE : aucun index composite n'est requis,
+ * donc cet écran ne dépend d'aucune déclaration dans `firestore.indexes.json`.
+ */
+export const PLAFOND_SEMAINES_VS = 12
 
 // ────────────────────────────────────────────────── la lecture défensive des champs
 
@@ -233,6 +253,82 @@ export function enChunk(taskId: string, id: string, d: DocumentData): ChunkResul
     count: nb(d.count) ?? rows.length,
     createdAt: enMs(d.createdAt) ?? 0,
   }
+}
+
+/**
+ * `vs/{docId}` → `SemaineVs`. Un document = une alliance, une semaine (CANA-75).
+ *
+ * ── CE QUI EST TRADUIT, ET CE QUI NE L'EST PAS ──────────────────────────────────────
+ *
+ * Le corps est RECOPIÉ : `jours`, `quand`, `somme`, `type`, et les huit clés de chaque
+ * joueur gardent leur nom d'archive. Seul l'en-tête est normalisé — `publieAt` passe en
+ * millisecondes comme tout `Timestamp` (`types.ts`), tandis que `quand` reste en
+ * SECONDES : c'est le `time.time()` du moteur, et le convertir le rendrait différent de
+ * ce que l'APK affiche pour le même relevé.
+ *
+ * ── LE docId EST UN SECOURS, PAS LA SOURCE ──────────────────────────────────────────
+ *
+ * `semaineIso` vient du champ. S'il manque, on le dérive du docId
+ * (`<alliance>_<année>_<semaine>`) plutôt que de laisser une chaîne vide : une entrée sans
+ * libellé dans le sélecteur de semaine est une entrée qu'on n'ose plus choisir. La
+ * dérivation ne touche à aucun chiffre.
+ */
+export function enSemaineVs(id: string, d: DocumentData): SemaineVs {
+  const jours: Record<string, ReleveVs> = {}
+  if (estObjet(d.jours)) {
+    for (const [cle, brut] of Object.entries(d.jours)) {
+      if (!estObjet(brut)) continue
+      const joueurs = enJoueursVs(brut.joueurs)
+      jours[cle] = {
+        // `jour` manquant se déduit de la CLÉ : « 3 » → 3, « total » → null. C'est la clé
+        // qui place le sous-onglet ; le champ n'en est que la copie.
+        jour: nb(brut.jour) ?? (cle === 'total' ? null : Number(cle) || null),
+        type: nb(brut.type),
+        // SECONDES, volontairement : horodatage du relevé dans le jeu.
+        quand: nb(brut.quand),
+        // LA SOMME DU DOCUMENT FAIT FOI — c'est celle que le moteur a calculée sur le
+        // classement COMPLET, et c'est le discriminant d'un jour non joué (tous les
+        // scores à zéro). On ne retombe sur l'addition locale que si elle manque.
+        somme: nb(brut.somme) ?? joueurs.reduce((t, j) => t + j.score, 0),
+        joueurs,
+      }
+    }
+  }
+  return {
+    id,
+    semaineIso: txt(d.semaineIso) ?? semaineDuDocId(id),
+    royaume: nb(d.royaume) ?? 0,
+    // L'en-tête dit laquelle des deux alliances du duel est LA NÔTRE. Vide = on ne sait
+    // pas, et l'écran ne marque alors aucun camp plutôt que d'en désigner un au hasard.
+    allianceId: txt(d.allianceId) ?? '',
+    alliance: txt(d.alliance) ?? '',
+    tag: txt(d.tag) ?? '',
+    publieAt: enMs(d.publieAt),
+    publiePar: txt(d.publiePar) ?? '',
+    source: txt(d.source) ?? '',
+    jours,
+  }
+}
+
+/** Les huit clés d'un joueur de classement, recopiées sans retouche ni ajout. */
+function enJoueursVs(brut: unknown): JoueurVs[] {
+  if (!Array.isArray(brut)) return []
+  return brut.filter(estObjet).map((j) => ({
+    rang: nb(j.rang) ?? 0,
+    uid: txt(j.uid) ?? '',
+    nom: txt(j.nom) ?? '(sans nom)',
+    score: nb(j.score) ?? 0,
+    tag: txt(j.tag) ?? '',
+    alliance: txt(j.alliance) ?? '',
+    alliance_id: txt(j.alliance_id) ?? '',
+    serveur: nb(j.serveur) ?? 0,
+  }))
+}
+
+/** `ehpad-wrgs_2026_50` → `2026-W50`. Rend `''` si le docId ne suit pas le format. */
+export function semaineDuDocId(id: string): string {
+  const m = /_(\d{4})_(\d{1,2})$/.exec(id)
+  return m ? `${m[1]}-W${m[2].padStart(2, '0')}` : ''
 }
 
 // ──────────────────────────────────────────────────────── les erreurs, dites en clair
@@ -551,27 +647,33 @@ const dernierResultat = partage<ChunkResultat[] | null>({
 })
 
 /**
- * LE SUIVI VS N'EST PAS DANS FIRESTORE, ET ON NE L'INVENTE PAS.
+ * LES SEMAINES DU DUEL — le flux que le Suivi VS attendait depuis sa première version.
  *
- * `scores_vs` est un contrat MOTEUR du daemon (`lwbridge.py::_vs_contrat`), pas une
- * collection : aucune lecture ne peut le servir aujourd'hui. On rend donc `pret` + `null`
- * — « la source a répondu, elle n'a rien » — et l'écran explique pourquoi. `erreur` serait
- * faux : rien n'a échoué. Le jour où le schéma portera ces scores, c'est ici que ça
- * s'abonne, et nulle part ailleurs.
+ * Jusqu'à CANA-76, cet écran lisait un contrat MOTEUR du daemon (`scores_vs`) qui n'avait
+ * aucun chemin pour arriver jusqu'au navigateur : la source rendait `pret` + `null`, et
+ * l'écran expliquait son vide. Le publieur de CANA-75 a tranché la question — les semaines
+ * sont dans Firestore, et cet abonnement les lit.
+ *
+ * `orderBy('semaineIso', 'desc')` porte sur un champ SIMPLE : l'index est automatique, et
+ * cet écran ne dépend d'aucune déclaration dans `firestore.indexes.json`. Le tri fin — la
+ * semaine ouverte par défaut, les égalités entre deux alliances — est refait côté écran
+ * sur le docId (`parSemaineDecroissante`, dans `vs.ts`).
  */
-const suiviVs = (ecoute: Ecoute<ContratVs | null>): Desabonnement => {
-  let vivant = true
-  ecoute({ statut: 'chargement', donnees: null })
-  // Micro-report : un état synchrone dans le corps d'un `useEffect` serait écrasé par
-  // l'initialisation du `useState` qui le suit.
-  const t = setTimeout(() => {
-    if (vivant) ecoute({ statut: 'pret', donnees: null, recuA: Date.now() })
-  }, 0)
-  return () => {
-    vivant = false
-    clearTimeout(t)
-  }
-}
+const semainesVs = partage<SemaineVs[]>({
+  nom: 'vs',
+  vide: [],
+  notes: [
+    `plafond : les ${PLAFOND_SEMAINES_VS} semaines les plus récentes (orderBy semaineIso desc)`,
+    'lecture seule : le site n’écrit jamais dans cette collection — la publication est le ' +
+      'travail du publieur PC (CANA-75)',
+  ],
+  ouvre: ecouteCollection(
+    'vs',
+    () =>
+      query(collection(firestore(), 'vs'), orderBy('semaineIso', 'desc'), limit(PLAFOND_SEMAINES_VS)),
+    (d) => enSemaineVs(d.id, d.data()),
+  ),
+})
 
 export const sourceFirestore: SourceDonnees = {
   nom: 'firestore',
@@ -586,5 +688,5 @@ export const sourceFirestore: SourceDonnees = {
   bots,
   taches,
   dernierResultatTaches: dernierResultat,
-  suiviVs,
+  semainesVs,
 }

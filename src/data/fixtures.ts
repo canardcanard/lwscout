@@ -14,7 +14,7 @@
  * verrait jamais un compte à rebours fonctionner. Les décalages, eux, sont fixes.
  */
 
-import type { Bot, ChunkResultat, ContratVs, Joueur, LigneTacheSecrete, Tache } from './types'
+import type { Bot, ChunkResultat, Joueur, LigneTacheSecrete, SemaineVs, Tache } from './types'
 
 /** Instant de référence, figé à l'import pour que toute la page soit cohérente. */
 const MAINTENANT = Date.now()
@@ -290,63 +290,85 @@ export const RESULTAT_TACHES: ChunkResultat[] = [
   },
 ]
 
-// ──────────────────────────────────────────────────── Suivi VS (`scores_vs`)
+// ────────────────────────────────────────── Suivi VS (collection `vs`, CANA-75/76)
+//
+// Deux semaines, comme en vrai : une semaine en cours (partielle, pas de cumul publié) et
+// la semaine précédente (complète, avec son `jours.total`). C'est ce qui rend vérifiables
+// en Démo les deux états que la base réelle ne montre pas en même temps — le sélecteur de
+// semaine, et le Total CALCULÉ face au Total PUBLIÉ.
 
-const AL_WRGS = { alliance_id: WRGS, tag: 'Wrgs', nom: 'War Rogues', effectif: 41, total: 0 }
-const AL_LUCI = { alliance_id: LUCI, tag: 'LuCi', nom: 'Lux Civitas', effectif: 44, total: 0 }
+const AL_WRGS = { tag: 'Wrgs', nom: 'War Rogues', aid: WRGS }
+const AL_LUCI = { tag: 'LuCi', nom: 'Lux Civitas', aid: LUCI }
 
-/** Un joueur du classement, avec `notre` tranché sur l'`alliance_id` — jamais le tag. */
-function jv(rang: number, uid: string, nom: string, score: number, cote: 'nous' | 'eux'): import('./types').JoueurVs {
+/** Un joueur de classement : les huit clés de l'archive, et rien d'autre. */
+function jv(
+  rang: number,
+  uid: string,
+  nom: string,
+  score: number,
+  cote: 'nous' | 'eux',
+): import('./types').JoueurVs {
   const a = cote === 'nous' ? AL_WRGS : AL_LUCI
-  return {
-    rang,
-    uid,
-    nom,
-    score,
-    tag: a.tag,
-    alliance: a.nom,
-    alliance_id: a.alliance_id,
-    serveur: 1524,
-    notre: cote === 'nous',
-  }
+  return { rang, uid, nom, score, tag: a.tag, alliance: a.nom, alliance_id: a.aid, serveur: 1524 }
 }
 
-/** Les scores d'un jour. Le classement est trié par score, tous camps confondus. */
+/** Un relevé de jour, trié par score — la forme exacte de `jours.{n}` dans le document. */
 function releve(
   jour: number | null,
-  nom: string,
-  source: 'jeu' | 'archive',
+  type: number,
   ageS: number,
   lignes: [string, string, number, 'nous' | 'eux'][],
 ): import('./types').ReleveVs {
   const joueurs = [...lignes]
     .sort((a, b) => b[2] - a[2])
     .map((l, i) => jv(i + 1, l[0], l[1], l[2], l[3]))
-  const somme = joueurs.reduce((t, j) => t + j.score, 0)
-  const parAlliance = (aid: string) => joueurs.filter((j) => j.alliance_id === aid)
   return {
     jour,
-    nom,
-    source,
-    vide: somme <= 0,
-    somme,
-    effectif: joueurs.length,
+    type,
+    // SECONDES epoch, comme le moteur l'écrit — pas des millisecondes.
     quand: Math.floor(MAINTENANT / 1000) - ageS,
-    age: ageS,
-    alliances: [
-      { ...AL_WRGS, effectif: parAlliance(WRGS).length, total: parAlliance(WRGS).reduce((t, j) => t + j.score, 0) },
-      { ...AL_LUCI, effectif: parAlliance(LUCI).length, total: parAlliance(LUCI).reduce((t, j) => t + j.score, 0) },
-    ],
+    somme: joueurs.reduce((t, j) => t + j.score, 0),
     joueurs,
   }
 }
 
-/** Un jour jamais relevé : tout à 0, et ce n'est PAS un échec (décision du 2026-12-07). */
-function releveVide(jour: number | null, nom: string): import('./types').ReleveVs {
-  return { jour, nom, source: '', vide: true, somme: 0, effectif: 0, quand: null, age: null, alliances: [], joueurs: [] }
-}
+const S49_LUN = releve(1, 0, 601_200, [
+  ['2093638339001524', 'Razor351', 5_118_400, 'nous'],
+  ['2093638401001524', 'Krommel', 3_204_900, 'nous'],
+  ['2093638712001524', 'Fenrir', 2_880_100, 'nous'],
+  ['2312980113001524', 'Sylvar', 4_902_700, 'eux'],
+  ['2312979772001524', 'Caneton', 3_118_600, 'eux'],
+  ['2312980447001524', 'Ildris', 1_774_000, 'eux'],
+])
 
-const LUNDI = releve(1, 'lundi', 'archive', 183_600, [
+const S49_MAR = releve(2, 0, 514_800, [
+  ['2093638339001524', 'Razor351', 4_402_100, 'nous'],
+  ['2093638712001524', 'Fenrir', 3_019_800, 'nous'],
+  ['2093639338001524', 'Orval', 1_660_300, 'nous'],
+  ['2312980113001524', 'Sylvar', 3_880_400, 'eux'],
+  ['2312979772001524', 'Caneton', 2_204_900, 'eux'],
+])
+
+/**
+ * LE CUMUL PUBLIÉ PAR LE JEU — et il ne vaut PAS la somme des deux jours ci-dessus.
+ *
+ * C'est le point : le classement de semaine est un relevé À PART (`type: 1`), qui compte
+ * les jours qu'on n'a pas captés. « Pernelle » y figure sans apparaître dans aucun jour —
+ * exactement ce qu'on voit en vol. Un écran qui recalculerait le total par-dessus
+ * effacerait cette information, et afficherait un chiffre plus petit que le vrai.
+ */
+const S49_TOTAL = releve(null, 1, 512_000, [
+  ['2093638339001524', 'Razor351', 9_520_500, 'nous'],
+  ['2093638401001524', 'Krommel', 3_204_900, 'nous'],
+  ['2093638712001524', 'Fenrir', 5_899_900, 'nous'],
+  ['2093639338001524', 'Orval', 1_660_300, 'nous'],
+  ['2312980113001524', 'Sylvar', 8_783_100, 'eux'],
+  ['2312979772001524', 'Caneton', 5_323_500, 'eux'],
+  ['2312980447001524', 'Ildris', 1_774_000, 'eux'],
+  ['2312980889001524', 'Pernelle', 1_402_800, 'eux'],
+])
+
+const S50_LUN = releve(1, 0, 183_600, [
   ['2093638339001524', 'Razor351', 4_812_000, 'nous'],
   ['2093638401001524', 'Krommel', 3_940_500, 'nous'],
   ['2093638712001524', 'Fenrir', 2_118_000, 'nous'],
@@ -357,7 +379,7 @@ const LUNDI = releve(1, 'lundi', 'archive', 183_600, [
   ['2312980889001524', 'Pernelle', 1_219_400, 'eux'],
 ])
 
-const MARDI = releve(2, 'mardi', 'archive', 97_200, [
+const S50_MAR = releve(2, 0, 97_200, [
   ['2093638339001524', 'Razor351', 6_402_300, 'nous'],
   ['2093638401001524', 'Krommel', 2_877_100, 'nous'],
   ['2093638712001524', 'Fenrir', 2_655_800, 'nous'],
@@ -368,7 +390,7 @@ const MARDI = releve(2, 'mardi', 'archive', 97_200, [
   ['2312980447001524', 'Ildris', 1_477_200, 'eux'],
 ])
 
-const MERCREDI = releve(3, 'mercredi', 'jeu', 420, [
+const S50_MER = releve(3, 0, 420, [
   ['2093638339001524', 'Razor351', 3_204_700, 'nous'],
   ['2093638401001524', 'Krommel', 2_011_300, 'nous'],
   ['2093638712001524', 'Fenrir', 1_566_900, 'nous'],
@@ -378,51 +400,49 @@ const MERCREDI = releve(3, 'mercredi', 'jeu', 420, [
   ['2312981204001524', 'Toulec', 622_700, 'eux'],
 ])
 
-/** Le cumul de la semaine, lui aussi un relevé — avec sa propre fraîcheur. */
-function cumul(): import('./types').ReleveVs {
-  const parUid = new Map<string, import('./types').JoueurVs>()
-  for (const r of [LUNDI, MARDI, MERCREDI]) {
-    for (const j of r.joueurs) {
-      const vu = parUid.get(j.uid)
-      if (vu) vu.score += j.score
-      else parUid.set(j.uid, { ...j })
-    }
-  }
-  const joueurs = [...parUid.values()].sort((a, b) => b.score - a.score).map((j, i) => ({ ...j, rang: i + 1 }))
-  const parAlliance = (aid: string) => joueurs.filter((j) => j.alliance_id === aid)
-  return {
-    jour: null,
-    nom: 'total',
-    source: 'jeu',
-    vide: false,
-    somme: joueurs.reduce((t, j) => t + j.score, 0),
-    effectif: joueurs.length,
-    quand: Math.floor(MAINTENANT / 1000) - 420,
-    age: 420,
-    alliances: [
-      { ...AL_WRGS, effectif: parAlliance(WRGS).length, total: parAlliance(WRGS).reduce((t, j) => t + j.score, 0) },
-      { ...AL_LUCI, effectif: parAlliance(LUCI).length, total: parAlliance(LUCI).reduce((t, j) => t + j.score, 0) },
-    ],
-    joueurs,
-  }
+/**
+ * UN JOUR NON JOUÉ N'EST PAS UN JOUR ABSENT — étalon relevé en vol le 2026-12-07.
+ *
+ * Le serveur répond à un jeudi demandé depuis un mercredi par un classement COMPLET —
+ * mêmes uid, mêmes champs — dont tous les scores valent zéro. La fixture le reproduit
+ * pour que l'écran soit vérifiable sur ce cas-là : c'est la SOMME qui doit le trancher,
+ * pas la longueur de la liste.
+ */
+const S50_JEU: import('./types').ReleveVs = {
+  jour: 4,
+  type: 0,
+  quand: Math.floor(MAINTENANT / 1000) - 300,
+  somme: 0,
+  joueurs: S50_MER.joueurs.map((j) => ({ ...j, score: 0 })),
 }
 
-export const SUIVI_VS: ContratVs = {
-  semaine: '2026-W50',
-  annee_iso: 2026,
-  numero_semaine: 50,
-  royaume: 1524,
-  // Mercredi : jeudi, vendredi et samedi n'ont pas été joués. Les jours À VENIR ne sont
-  // JAMAIS demandés au jeu — leurs sous-onglets s'ouvrent quand même et expliquent le blanc.
-  aujourdhui: 3,
-  alliance: { ...AL_WRGS, total: 0 },
-  jours: [LUNDI, MARDI, MERCREDI, releveVide(4, 'jeudi'), releveVide(5, 'vendredi'), releveVide(6, 'samedi')],
-  total: cumul(),
-  cout: { requetes: 4, octets: 118_432, duree: 2.7, archive: 2, ignores: 3 },
-  journal: [
-    'jours à venir non demandés : jeudi, vendredi, samedi',
-    'lundi et mardi relus depuis l’archive locale — zéro requête',
-  ],
-  avertissement: '',
-  erreur: '',
-}
+export const SEMAINES_VS: SemaineVs[] = [
+  {
+    // La semaine EN COURS : mercredi relevé, jeudi non joué, vendredi et samedi absents,
+    // et AUCUN `jours.total` — le cumul de semaine n'a pas encore été publié. L'écran
+    // doit alors additionner ce qu'il a, et DIRE qu'il l'a additionné.
+    id: 'war-rogues_2026_50',
+    semaineIso: '2026-W50',
+    royaume: 1524,
+    allianceId: WRGS,
+    alliance: 'War Rogues',
+    tag: 'Wrgs',
+    publieAt: MS(-7),
+    publiePar: 'razor-mumu',
+    source: 'apk-archive',
+    jours: { '1': S50_LUN, '2': S50_MAR, '3': S50_MER, '4': S50_JEU },
+  },
+  {
+    // La semaine PRÉCÉDENTE : deux jours relevés, et le cumul publié par le jeu.
+    id: 'war-rogues_2026_49',
+    semaineIso: '2026-W49',
+    royaume: 1524,
+    allianceId: WRGS,
+    alliance: 'War Rogues',
+    tag: 'Wrgs',
+    publieAt: MS(-8_500),
+    publiePar: 'razor-mumu',
+    source: 'apk-archive',
+    jours: { '1': S49_LUN, '2': S49_MAR, total: S49_TOTAL },
+  },
+]

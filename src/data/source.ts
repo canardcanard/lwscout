@@ -23,7 +23,7 @@
  * en deux temps — chercher, récapituler, envoyer — jamais un simple bouton.
  */
 
-import type { Bot, ChunkResultat, ContratVs, Joueur, Tache } from './types'
+import type { Bot, ChunkResultat, Joueur, SemaineVs, Tache } from './types'
 
 /** À appeler pour couper l'abonnement. Même contrat que le retour d'`onSnapshot`. */
 export type Desabonnement = () => void
@@ -50,8 +50,8 @@ export type Ecoute<T> = (etat: Etat<T>) => void
 /**
  * CE QUE LA CONSOLE SAIT LIRE.
  *
- * Un flux par collection du schéma, plus un pour le contrat VS qui, lui, n'est pas
- * dans Firestore (voir le bloc d'avertissement dans `types.ts`).
+ * Un flux par collection lue : les trois du schéma (`players`, `bots`, `tasks`), les
+ * chunks de résultat d'une tâche, et `vs` — les semaines du duel publiées (CANA-75/76).
  */
 export interface SourceDonnees {
   /** Nom de l'implémentation, affiché tel quel dans le bandeau. */
@@ -80,9 +80,11 @@ export interface SourceDonnees {
   dernierResultatTaches(ecoute: Ecoute<ChunkResultat[] | null>): Desabonnement
 
   /**
-   * Le contrat `scores_vs`. `null` = aucun relevé.
+   * `vs` — un document par alliance et par semaine, du plus récent au plus ancien.
    *
-   * ⚠️ Hors schéma Firestore — sa source réelle reste à trancher (voir `types.ts`).
+   * Tableau VIDE = la collection ne porte encore aucune semaine ; ce n'est pas une erreur,
+   * et l'écran le dit en toutes lettres (« aucune semaine publiée »). Le site n'écrit
+   * JAMAIS dans `vs` : la publication est le travail du publieur PC (CANA-75).
    */
-  suiviVs(ecoute: Ecoute<ContratVs | null>): Desabonnement
+  semainesVs(ecoute: Ecoute<SemaineVs[]>): Desabonnement
 }

@@ -1,0 +1,182 @@
+/**
+ * LA LECTURE D'UNE SEMAINE VS — tous les calculs de l'écran, ici et nulle part ailleurs.
+ *
+ * L'écran peint ; ce fichier compte. La séparation n'est pas décorative : chaque fonction
+ * ci-dessous a un étalon côté moteur (`interceptor/core/vs.py`), et le jour où l'APK et le
+ * web n'affichent plus le même total, c'est ici qu'on compare — pas dans un `useMemo`
+ * enfoui au milieu d'un JSX.
+ *
+ * ── LES RÈGLES REPRISES DU MOTEUR, TELLES QUELLES ───────────────────────────────────
+ *
+ * 1. **On groupe par `alliance_id`, JAMAIS par tag** (`core/vs.py::alliances_du_rang`).
+ *    Les tags se répètent d'un royaume à l'autre ; deux alliances homonymes fusionneraient
+ *    en silence, et le face-à-face d'un duel afficherait trois chiffres au lieu de deux.
+ * 2. **Le discriminant d'un jour vide est la SOMME, pas la liste**
+ *    (`core/vs.py::jour_sans_donnees`). Un jour non joué revient du serveur avec un
+ *    classement COMPLET — mêmes uid, mêmes champs — et tous les scores à zéro. Tester
+ *    « zéro joueur » le prendrait pour un jour joué.
+ * 3. **`notre` se déduit de l'en-tête du document**, pas d'un tag ni d'une majorité. Le
+ *    publieur écrit `allianceId` ; sans lui on ne marque rien.
+ */
+
+import type { AllianceVs, JoueurVs, ReleveVs, SemaineVs } from './types'
+
+/** Six jours, puis le cumul. L'ordre de la barre de sous-onglets. */
+export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'] as const
+export const NOMS_JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'] as const
+export const VS_JOURS = 6
+/** La clé du cumul dans `jours`, côté archive comme côté document. */
+export const VS_TOTAL = 'total'
+
+/** La clé d'un sous-onglet : `'1'`…`'6'`, ou `'total'`. */
+export type CleJour = string
+
+/** Les sept clés dans l'ordre d'affichage. */
+export const CLES_JOURS: CleJour[] = ['1', '2', '3', '4', '5', '6', VS_TOTAL]
+
+export const libelleJour = (cle: CleJour): string =>
+  cle === VS_TOTAL ? 'Total' : (JOURS_COURTS[Number(cle) - 1] ?? cle)
+
+export const nomJour = (cle: CleJour): string =>
+  cle === VS_TOTAL ? 'total de la semaine' : (NOMS_JOURS[Number(cle) - 1] ?? `jour ${cle}`)
+
+/** La somme des scores d'un classement — l'étalon de `core/vs.py::somme_scores`. */
+export const sommeScores = (joueurs: JoueurVs[]): number =>
+  joueurs.reduce((t, j) => t + (j.score || 0), 0)
+
+/**
+ * Vrai quand ce relevé ne porte RIEN — règle 2 ci-dessus.
+ *
+ * Un relevé absent du document (jour jamais relevé) et un relevé tout à zéro (jour non
+ * joué) se lisent pareil à l'écran : « pas de score ». Ce qui les distingue — le fait
+ * qu'on ait demandé, ou pas — se dit dans le texte du blanc, pas dans ce booléen.
+ */
+export const releveVide = (r: ReleveVs | undefined): boolean => !r || (r.somme || 0) <= 0
+
+/**
+ * LES ALLIANCES PRÉSENTES DANS UN RELEVÉ, avec leur effectif et leur total.
+ *
+ * Trié par total décroissant, puis par tag — même ordre que `alliances_du_rang`, pour que
+ * le face-à-face ne saute pas d'un jour à l'autre quand deux totaux sont proches.
+ */
+export function alliancesDuReleve(r: ReleveVs | undefined): AllianceVs[] {
+  const out = new Map<string, AllianceVs>()
+  for (const j of r?.joueurs ?? []) {
+    const aid = j.alliance_id || ''
+    let e = out.get(aid)
+    if (!e) {
+      e = { alliance_id: aid, tag: j.tag || '', nom: j.alliance || '', effectif: 0, total: 0 }
+      out.set(aid, e)
+    }
+    e.effectif += 1
+    e.total += j.score || 0
+  }
+  return [...out.values()].sort((a, b) => b.total - a.total || a.tag.localeCompare(b.tag))
+}
+
+/**
+ * L'ALLIANCE ADVERSE — celle qui n'est pas la nôtre, CONSTATÉE sur `alliance_id`.
+ *
+ * On balaie le cumul d'abord puis les jours : le cumul porte les deux alliances dès qu'un
+ * seul jour a été joué, ce qui donne au segment de filtre un libellé stable quand on passe
+ * d'un sous-onglet à l'autre — y compris sur un jour vide, qui n'a aucune alliance à
+ * offrir. Sans notre alliance, pas d'adverse : « l'autre » n'a pas de sens tant qu'on ne
+ * sait pas laquelle est la nôtre, et on rend `null` plutôt qu'un pari.
+ */
+export function adverseDe(semaine: SemaineVs, notreAid: string): AllianceVs | null {
+  if (!notreAid) return null
+  const ordre = [semaine.jours[VS_TOTAL], ...CLES_JOURS.slice(0, VS_JOURS).map((c) => semaine.jours[c])]
+  for (const r of ordre) {
+    for (const a of alliancesDuReleve(r)) {
+      if (a.alliance_id && a.alliance_id !== notreAid) return a
+    }
+  }
+  return null
+}
+
+/** Les clés `'1'`…`'6'` que ce document porte vraiment, dans l'ordre. */
+export const joursReleves = (semaine: SemaineVs): CleJour[] =>
+  CLES_JOURS.slice(0, VS_JOURS).filter((c) => !releveVide(semaine.jours[c]))
+
+/** Les jours de la semaine qu'AUCUN relevé ne couvre. C'est ce qu'il faut dire à l'écran. */
+export const joursManquants = (semaine: SemaineVs): CleJour[] =>
+  CLES_JOURS.slice(0, VS_JOURS).filter((c) => releveVide(semaine.jours[c]))
+
+/**
+ * LE CUMUL CALCULÉ — la somme des jours relevés, joueur par joueur.
+ *
+ * ⚠️ CE N'EST PAS LA PREMIÈRE SOURCE DU TOTAL, ET C'EST VOULU. Le jeu publie SON PROPRE
+ * classement de semaine (`jours.total`, `type: 1`), que l'APK affiche tel quel
+ * (`lwbridge.py::_vs_contrat`) ; c'est le chiffre officiel du duel, et il ne vaut pas
+ * toujours la somme de nos relevés — un joueur qui a marqué un jour qu'on n'a pas capté y
+ * figure, chez nous non. Recalculer par-dessus ferait diverger le web de l'Android sur le
+ * seul écran qu'ils ont en commun.
+ *
+ * Cette fonction sert donc de REPLI, quand le document n'a pas de `jours.total` (une
+ * semaine en cours, publiée avant que le cumul n'ait été relevé). L'écran dit laquelle des
+ * deux il montre — un total dont on ignore l'origine ne se vérifie pas.
+ */
+export function cumulCalcule(semaine: SemaineVs): ReleveVs {
+  const parUid = new Map<string, JoueurVs>()
+  let quand: number | null = null
+  for (const cle of CLES_JOURS.slice(0, VS_JOURS)) {
+    const r = semaine.jours[cle]
+    if (releveVide(r)) continue
+    if (r.quand !== null && (quand === null || r.quand > quand)) quand = r.quand
+    for (const j of r.joueurs) {
+      const vu = parUid.get(j.uid)
+      if (vu) vu.score += j.score || 0
+      else parUid.set(j.uid, { ...j })
+    }
+  }
+  const joueurs = [...parUid.values()]
+    .sort((a, b) => b.score - a.score)
+    .map((j, i) => ({ ...j, rang: i + 1 }))
+  return { jour: null, type: null, quand, somme: sommeScores(joueurs), joueurs }
+}
+
+/**
+ * Le relevé à peindre pour une clé de sous-onglet, et D'OÙ IL VIENT.
+ *
+ * `origine` n'est pas un détail d'implémentation : sur le Total, elle distingue le
+ * classement que le JEU publie de celui qu'on a additionné nous-mêmes. Les deux sont
+ * justes, ils ne répondent pas à la même question.
+ */
+export type OrigineReleve = 'document' | 'calcule' | 'absent'
+
+export function releveDe(
+  semaine: SemaineVs,
+  cle: CleJour,
+): { releve: ReleveVs | undefined; origine: OrigineReleve } {
+  const direct = semaine.jours[cle]
+  if (!releveVide(direct)) return { releve: direct, origine: 'document' }
+  if (cle !== VS_TOTAL) return { releve: direct, origine: direct ? 'document' : 'absent' }
+  const calcule = cumulCalcule(semaine)
+  return releveVide(calcule)
+    ? { releve: direct, origine: direct ? 'document' : 'absent' }
+    : { releve: calcule, origine: 'calcule' }
+}
+
+/** Le classement d'un relevé, trié par score et filtré sur une alliance s'il y en a une. */
+export function classement(r: ReleveVs | undefined, aid: string): JoueurVs[] {
+  const joueurs = [...(r?.joueurs ?? [])].sort((a, b) => b.score - a.score || a.rang - b.rang)
+  return aid ? joueurs.filter((j) => j.alliance_id === aid) : joueurs
+}
+
+/**
+ * LA SEMAINE LA PLUS RÉCENTE D'UNE LISTE.
+ *
+ * Le tri se fait sur `semaineIso` (« 2026-W50 »), qui se compare comme une chaîne tant que
+ * le numéro est sur deux chiffres — ce que la normalisation du publieur garantit. Le docId
+ * sert d'arbitre quand deux documents portent la même semaine (deux alliances publient en
+ * même temps) : un ordre instable ferait changer la semaine par défaut à chaque
+ * instantané, sous les yeux de qui lit.
+ */
+export const parSemaineDecroissante = (a: SemaineVs, b: SemaineVs): number =>
+  b.semaineIso.localeCompare(a.semaineIso) || a.id.localeCompare(b.id)
+
+/** « 2026-W50 » → « semaine 50 · 2026 ». Le libellé du sélecteur. */
+export function libelleSemaine(iso: string): string {
+  const m = /^(\d{4})-W(\d{1,2})$/.exec(iso)
+  return m ? `semaine ${Number(m[2])} · ${m[1]}` : iso || '(semaine inconnue)'
+}
