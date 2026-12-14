@@ -23,6 +23,15 @@
  * ⚠️ Un `tunnel` absent du document ne vaut pas `tunnel.ok: false` : c'est une version
  * d'APK qui ne le publie pas encore. On le dit ainsi, et on ne dégrade rien.
  *
+ * ── ET LE DAEMON NE TEINTE PLUS LA PASTILLE (CANA-81) ───────────────────────────────
+ *
+ * Deuxième retour de recette de Canard : « le trafic passe, mais la pastille reste au
+ * mauvais état — daemon pas up, c'est ce qu'on a coupé. » Le daemon PC est ARRÊTÉ EXPRÈS
+ * sur ce poste ; un bot qui bat avec son tunnel monté y sortait pourtant en ambre, comme
+ * une panne. La pastille suit maintenant le battement et le tunnel, et le daemon se lit
+ * à côté, comme un fait distinct : **Tunnel ok · Daemon à l'arrêt**. Deux faits, deux
+ * phrases — fondre les deux en un seul mot d'état était l'erreur.
+ *
  * Les âges se recalculent chaque seconde (`useHorloge`). Sans ça, un bot qui cesse de
  * battre pendant qu'on regarde l'écran y resterait vert indéfiniment.
  *
@@ -42,6 +51,7 @@ import {
   LIBELLE_STATUT_TACHE,
   nombre,
   PERIODE_BATTEMENT_MS,
+  resumeBot,
   SEUIL_MUET_MS,
 } from '../data/format'
 import { useBots, useHorloge, useTaches } from '../data/hooks'
@@ -65,7 +75,6 @@ const TON: Record<EtatBot, Ton> = {
   degrade: 'rouge',
   muet: 'ambre',
   'jamais-vu': 'gris',
-  'daemon-ko': 'ambre',
 }
 
 /** Ce que l'état veut dire, en une phrase. Une pilule seule ne dit pas quoi faire. */
@@ -82,9 +91,32 @@ const EXPLICATION: Record<EtatBot, string> = {
   'jamais-vu':
     'Ce bot est déclaré dans la base, mais aucun battement n’a jamais été écrit pour lui — ' +
     'APK pas encore à jour, ou jamais démarrée. Ce n’est pas une panne.',
-  'daemon-ko':
-    'Il bat, et rien ne dit que son tunnel est à terre, mais son daemon ne répond pas ' +
-    '(`daemonOk: false`) — connexion morte ou gabarits absents. Il ne doit pas prendre de tâche.',
+}
+
+/**
+ * LA PHRASE QUI S'AJOUTE QUAND LE DAEMON EST À L'ARRÊT — et qui ne crie pas.
+ *
+ * Elle existe pour une seule raison : la pastille verte dit « disponible », et le daemon
+ * arrêté change ce qu'on peut LUI DEMANDER sans rien changer à ce qu'il EST. Le taire
+ * laisserait chercher pourquoi ce bot vert n'apparaît pas dans la liste du lanceur ; en
+ * faire un état ambre ferait chercher une panne qui n'existe pas.
+ */
+const DAEMON_ARRETE =
+  'Son daemon PC est à l’arrêt : la file de commandes passe par lui, donc ce bot n’est pas ' +
+  'proposé pour prendre une tâche. Ce n’est pas une panne — c’est un daemon qu’on n’a pas ' +
+  'démarré.'
+
+/**
+ * L'ÉTAT EN UNE PHRASE, suivi du fait du daemon quand il change quelque chose.
+ *
+ * Un cas demande d'écrire autrement, pas d'ajouter : `disponible` promet « il peut
+ * prendre une tâche », et cette promesse est fausse daemon arrêté. On la retire plutôt
+ * que de la contredire deux lignes plus bas.
+ */
+function explique(bot: Bot, etat: EtatBot): string {
+  if (bot.daemonOk || etat === 'jamais-vu' || etat === 'muet') return EXPLICATION[etat]
+  const debut = etat === 'disponible' ? 'Il bat, et son tunnel passe.' : EXPLICATION[etat]
+  return `${debut} ${DAEMON_ARRETE}`
 }
 
 /**
@@ -129,11 +161,24 @@ function CarteBot({ bot, maintenant, taches }: { bot: Bot; maintenant: number; t
             botId <code className="num" style={{ fontSize: 11 }}>{bot.botId}</code>
           </div>
         </div>
-        <Pilule ton={TON[etat]}>{LIBELLE_BOT[etat]}</Pilule>
+        {/*
+          LA PASTILLE, PUIS LES DEUX FAITS QUI LA SOUTIENNENT (CANA-81).
+
+          « Tunnel ok · Daemon à l'arrêt » : deux constats distincts, écrits séparément
+          sous la pastille. La pastille dit ce qu'on peut attendre du bot ; cette ligne
+          dit sur quoi elle s'appuie — et c'est elle qui permet de voir qu'un vert tient
+          malgré un daemon coupé, sans aller ouvrir la fiche.
+        */}
+        <div style={{ textAlign: 'right' }}>
+          <Pilule ton={TON[etat]}>{LIBELLE_BOT[etat]}</Pilule>
+          <div className="tertiaire" style={{ fontSize: 11, marginTop: 4 }}>
+            {resumeBot(bot)}
+          </div>
+        </div>
       </div>
 
       <p className="secondaire" style={{ margin: '0 0 12px', fontSize: 11.5 }}>
-        {EXPLICATION[etat]}
+        {explique(bot, etat)}
       </p>
 
       <dl className="defs">
@@ -210,9 +255,23 @@ function CarteBot({ bot, maintenant, taches }: { bot: Bot; maintenant: number; t
           {bot.capabilities.length ? bot.capabilities.join(', ') : <span className="tertiaire">rien d’annoncé</span>}
         </dd>
 
+        {/* LE DAEMON SE LIT, ET NE CONCLUT PLUS (CANA-81). Il était en ambre d'alerte ;
+            arrêté volontairement, il n'a rien d'une alerte. Il garde sa conséquence
+            écrite à côté — la file de commandes — parce que c'est la seule chose que son
+            arrêt change réellement. */}
         <dt>Daemon</dt>
-        <dd className="texte" style={{ color: bot.daemonOk ? 'var(--acc)' : 'var(--warn)' }}>
-          {bot.daemonOk ? 'connexion vivante, gabarits présents' : 'à l’arrêt'}
+        <dd className="texte" style={{ color: bot.daemonOk ? 'var(--acc)' : undefined }}>
+          {bot.daemonOk ? (
+            'connexion vivante, gabarits présents'
+          ) : (
+            <>
+              à l’arrêt
+              <span className="tertiaire">
+                {' '}
+                — n’empêche ni le battement ni le tunnel ; seule la file de commandes en dépend
+              </span>
+            </>
+          )}
         </dd>
 
         <dt>Où regarder</dt>

@@ -47,12 +47,27 @@ Cinq états, et l'ordre de décision est le sujet :
 | `jamais-vu` | aucun `lastHeartbeat` n'a **jamais** été écrit. Pas une panne. |
 | `muet` | plus de 10 mn sans nouvelles. **On ne sait pas** s'il tourne. |
 | `degrade` | il bat ET rapporte `tunnel.ok: false` — le **seul** état où une panne est constatée. |
-| `daemon-ko` | il bat, le tunnel ne dit rien contre lui, `daemonOk: false`. |
 | `actif` / `disponible` | il bat, et rien ne contredit son travail. |
 
 ⚠️ **Un `tunnel` absent ne vaut pas `tunnel.ok: false`** : c'est une version d'APK qui ne publie
 pas encore le bloc. L'écran l'écrit (« non publié par cette version d'APK ») et ne dégrade rien.
 L'âge du battement et la **version d'APK** sont affichés sur chaque carte.
+
+#### Le daemon se lit à côté de la pastille, il ne la colore pas (CANA-81)
+
+Il y avait un sixième état, `daemon-ko`, et il mentait. Le daemon PC est **volontairement à
+l'arrêt** sur le poste de Canard : un bot qui bat avec son tunnel monté y sortait pourtant en
+ambre, comme une panne. Un daemon arrêté est un **état normal** tant que personne n'a dit qu'il
+devait tourner.
+
+- La pastille suit le **battement** et le **tunnel**, et rien d'autre. Battement frais +
+  `tunnel.ok` ⇒ **vert**, `daemonOk: false` ou pas.
+- Les deux faits sont écrits **séparément** sous la pastille : **« Tunnel ok · Daemon à l'arrêt »**
+  (`resumeBot()` dans `src/data/format.ts`). Les fondre en un seul mot d'état était l'erreur.
+- La seule conséquence réelle d'un daemon arrêté reste écrite sur la carte : **la file de commandes
+  passe par lui**, donc ce bot n'est pas proposé pour prendre une tâche (`botsCapables`,
+  `choisisExpediteur` continuent de filtrer sur `daemonOk` — et c'est juste).
+- Un test vérifie que couper le daemon laisse **les cinq états identiques**.
 
 > **Dépendance :** le contrat des champs (`tunnel{ok, phase, at}`, `lastHeartbeat`, `apkVersion`,
 > `source`) vient de **CANA-77**, et ses **règles ne sont pas encore déployées**. Le site ne fait

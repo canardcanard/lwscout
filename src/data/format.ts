@@ -147,20 +147,27 @@ export function battementFrais(b: Bot, maintenant: number): boolean {
  *   • `degrade`    — il bat, et il DIT que son tunnel ne passe pas (`tunnel.ok` faux,
  *     phase `creux` ou `absent`). C'est le seul état où une panne est CONSTATÉE, parce
  *     que l'appareil la rapporte lui-même.
- *   • `daemon-ko`  — il bat, le tunnel ne dit rien contre lui, mais `daemonOk` est faux.
  *   • `actif` / `disponible` — il bat, et rien ne contredit son travail.
  *
  * ⚠️ UN `tunnel` ABSENT NE VAUT PAS `tunnel.ok: false`. Une version d'APK qui ne publie
  * pas encore le bloc laisse le champ `null` ; dégrader le bot sur cette absence
  * afficherait en ambre toute une flotte saine. On ne dégrade que sur un `false` ÉCRIT.
+ *
+ * ⚠️ `daemonOk: false` NE TEINTE PLUS LA PASTILLE (CANA-81). Il y avait un sixième état,
+ * `daemon-ko`, et il mentait : le daemon PC est **volontairement à l'arrêt** sur le poste
+ * de Canard, et un bot qui bat avec son tunnel monté y sortait en ambre comme s'il était
+ * en panne. Un daemon arrêté est un état NORMAL tant que personne n'a dit qu'il devait
+ * tourner. Le fait reste affiché — `resumeBot()` le dit à côté du tunnel, et la carte le
+ * détaille — mais il ne décide plus de la couleur. Ce qui continue d'en dépendre, et c'est
+ * juste, c'est la capacité à PRENDRE une tâche (`botsCapables`, `choisisExpediteur`) :
+ * cette file-là passe par le daemon, lui.
  */
-export type EtatBot = 'actif' | 'disponible' | 'degrade' | 'muet' | 'jamais-vu' | 'daemon-ko'
+export type EtatBot = 'actif' | 'disponible' | 'degrade' | 'muet' | 'jamais-vu'
 
 export function etatBot(b: Bot, maintenant: number): EtatBot {
   if (b.lastHeartbeat === null) return 'jamais-vu'
   if (!battementFrais(b, maintenant)) return 'muet'
   if (b.tunnel && !b.tunnel.ok) return 'degrade'
-  if (!b.daemonOk) return 'daemon-ko'
   return b.status === 'busy' ? 'actif' : 'disponible'
 }
 
@@ -172,7 +179,6 @@ export const LIBELLE_BOT: Record<EtatBot, string> = {
   // conclut à sa place.
   muet: 'Muet',
   'jamais-vu': 'Jamais vu',
-  'daemon-ko': 'Daemon à l’arrêt',
 }
 
 /** La phase du tunnel, en mots. `null` = le document ne la nomme pas. */
@@ -195,6 +201,31 @@ export function ditTunnel(b: Bot): string {
   if (phase) return phase
   return b.tunnel.ok ? 'monté, le trafic passe' : 'ne passe pas (phase non précisée)'
 }
+
+/**
+ * LE TUNNEL EN DEUX MOTS, pour la ligne de faits qui accompagne la pastille.
+ *
+ * `ditTunnel()` est une phrase, faite pour la fiche ; celle-ci est une étiquette, faite
+ * pour être lue d'un coup d'œil à côté de l'état. Les deux disent la même chose, et un
+ * champ absent reste une absence — pas un tunnel à terre.
+ */
+export function tunnelCourt(b: Bot): string {
+  if (!b.tunnel) return 'Tunnel non publié'
+  return b.tunnel.ok ? 'Tunnel ok' : 'Tunnel à terre'
+}
+
+/** Le daemon PC en deux mots. Arrêté n'est pas cassé : c'est un état, pas un verdict. */
+export const daemonCourt = (b: Bot): string => (b.daemonOk ? 'Daemon vivant' : 'Daemon à l’arrêt')
+
+/**
+ * LES DEUX FAITS DE L'APPAREIL, CÔTE À CÔTE ET SÉPARÉS — « Tunnel ok · Daemon à l'arrêt ».
+ *
+ * Demande de Canard (CANA-81), et c'est une règle de lecture, pas une décoration : le
+ * tunnel et le daemon sont deux choses distinctes, et les fondre en un seul mot d'état
+ * faisait passer un bot joignable pour un bot en panne. La pastille dit ce que le bot
+ * peut faire ; cette ligne dit sur quoi elle s'appuie, fait par fait.
+ */
+export const resumeBot = (b: Bot): string => `${tunnelCourt(b)} · ${daemonCourt(b)}`
 
 /** Le statut d'une tâche, en mots du projet. */
 export const LIBELLE_STATUT_TACHE = ['En attente', 'En cours', 'Terminée', 'En erreur'] as const

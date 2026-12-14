@@ -17,6 +17,10 @@
  *      d'APK qui ne le publie pas, PAS un tunnel à terre.
  *   4. **Confondre « jamais vu » et « vu il y a longtemps ».** Un `lastHeartbeat` à 0 les
  *      écraserait l'un sur l'autre, et les deux n'appellent pas le même geste.
+ *   5. **Teindre la pastille sur un daemon arrêté.** CANA-81 : le daemon PC est coupé
+ *      EXPRÈS sur le poste de Canard. Un bot qui bat avec son tunnel monté y sortait en
+ *      ambre comme une panne. Un daemon arrêté est un fait, pas un verdict — il s'écrit
+ *      à côté de la pastille, il ne la colore plus.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -24,11 +28,14 @@ import { enBot, enTunnel } from './sourceFirestore'
 import {
   ageBattement,
   battementFrais,
+  daemonCourt,
   ditTunnel,
   etatBot,
   LIBELLE_BOT,
   PERIODE_BATTEMENT_MS,
+  resumeBot,
   SEUIL_MUET_MS,
+  tunnelCourt,
 } from './format'
 import type { Bot } from './types'
 
@@ -105,8 +112,11 @@ describe('etatBot — les cinq états, et ce que chacun affirme', () => {
     expect(etatBot(bot({ lastHeartbeat: null, tunnel: null }), MAINTENANT)).toBe('jamais-vu')
   })
 
-  it('daemon-ko : il bat, rien ne dit que le tunnel est à terre, mais le daemon ne répond pas', () => {
-    expect(etatBot(bot({ daemonOk: false }), MAINTENANT)).toBe('daemon-ko')
+  it('LE DAEMON NE FAIT PLUS D’ÉTAT : il bat, son tunnel passe, daemon coupé ⇒ disponible', () => {
+    // CANA-81, le cas exact du poste de Canard : le daemon est à l'arrêt EXPRÈS. Un bot
+    // joignable ne doit pas s'afficher comme une panne pour autant.
+    expect(etatBot(bot({ daemonOk: false }), MAINTENANT)).toBe('disponible')
+    expect(etatBot(bot({ daemonOk: false, status: 'busy' }), MAINTENANT)).toBe('actif')
   })
 })
 
@@ -134,9 +144,58 @@ describe('etatBot — l’ordre de décision, qui est tout le sujet', () => {
     expect(etatBot(bot({ tunnel: null, status: 'busy' }), MAINTENANT)).toBe('actif')
   })
 
-  it('le tunnel passe avant le daemon : la panne CONSTATÉE prime sur la panne déduite', () => {
+  it('le tunnel décide seul : un daemon arrêté n’ajoute ni ne retire rien à un tunnel à terre', () => {
     const b = bot({ daemonOk: false, tunnel: { ok: false, phase: 'creux', at: MAINTENANT } })
     expect(etatBot(b, MAINTENANT)).toBe('degrade')
+  })
+
+  it('UN DAEMON ARRÊTÉ NE CHANGE AUCUN ÉTAT — il est lu à côté, jamais dans la couleur', () => {
+    // La preuve par les cinq : pour chaque situation, couper le daemon laisse l'état
+    // identique. C'est exactement ce que la carte promet en l'écrivant à part.
+    const situations = [
+      bot(),
+      bot({ status: 'busy' }),
+      bot({ tunnel: { ok: false, phase: 'absent', at: MAINTENANT } }),
+      bot({ lastHeartbeat: MAINTENANT - 30 * 60_000 }),
+      bot({ lastHeartbeat: null, tunnel: null }),
+    ]
+    for (const b of situations) {
+      expect(etatBot({ ...b, daemonOk: false }, MAINTENANT)).toBe(
+        etatBot({ ...b, daemonOk: true }, MAINTENANT),
+      )
+    }
+  })
+})
+
+// ───────────────────────────────────── les deux faits de l'appareil, séparés
+
+describe('resumeBot — « Tunnel ok · Daemon à l’arrêt », deux faits et pas un verdict', () => {
+  it('écrit la ligne demandée par CANA-81, mot pour mot', () => {
+    expect(resumeBot(bot({ daemonOk: false }))).toBe('Tunnel ok · Daemon à l’arrêt')
+  })
+
+  it('dit le daemon vivant quand il l’est, sans rien promettre de plus', () => {
+    expect(resumeBot(bot())).toBe('Tunnel ok · Daemon vivant')
+  })
+
+  it('garde les deux faits SÉPARÉS : l’un ne se déduit jamais de l’autre', () => {
+    expect(resumeBot(bot({ tunnel: { ok: false, phase: 'absent', at: null } }))).toBe(
+      'Tunnel à terre · Daemon vivant',
+    )
+    expect(
+      resumeBot(bot({ daemonOk: false, tunnel: { ok: false, phase: 'creux', at: null } })),
+    ).toBe('Tunnel à terre · Daemon à l’arrêt')
+  })
+
+  it('un bloc `tunnel` absent reste une absence, même dans l’étiquette courte', () => {
+    expect(tunnelCourt(bot({ tunnel: null }))).toBe('Tunnel non publié')
+    expect(tunnelCourt(bot({ tunnel: null })).toLowerCase()).not.toContain('terre')
+  })
+
+  it('ne conclut pas sur le bot : « à l’arrêt », jamais « hors-ligne » ni « KO »', () => {
+    const dit = `${daemonCourt(bot({ daemonOk: false }))} ${daemonCourt(bot())}`.toLowerCase()
+    expect(dit).not.toContain('hors')
+    expect(dit).not.toContain('ko')
   })
 })
 

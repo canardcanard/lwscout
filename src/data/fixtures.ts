@@ -90,10 +90,12 @@ export const JOUEURS: Joueur[] = [
 
 // ─────────────────────────────────────────────────────────────────────── bots
 //
-// CINQ BOTS, CINQ ÉTATS — parce que les cinq ne se présentent jamais ensemble en vrai.
-// Depuis CANA-79, l'écran distingue `actif`, `degrade`, `muet`, `jamais-vu` et
-// `daemon-ko` ; une fixture qui n'en montrerait que deux rendrait les trois autres
-// invérifiables ailleurs que sur la base réelle, au moment précis où elles tombent.
+// CINQ BOTS, CINQ SITUATIONS — parce que les cinq ne se présentent jamais ensemble en
+// vrai. L'écran distingue `actif`, `degrade`, `muet` et `jamais-vu` (CANA-79) ; le
+// cinquième bot porte la situation de CANA-81 — il bat, son tunnel passe, et son daemon
+// est coupé : il doit sortir VERT, avec « Tunnel ok · Daemon à l'arrêt » à côté. Une
+// fixture qui n'en montrerait que deux rendrait les autres invérifiables ailleurs que sur
+// la base réelle, au moment précis où elles tombent.
 
 /** Le constat de tunnel écrit par l'APK (contrat CANA-77). */
 const tunnel = (ok: boolean, phase: 'ok' | 'creux' | 'absent', ageMin: number) => ({
@@ -189,8 +191,11 @@ export const BOTS: Bot[] = [
     source: '',
   },
   {
-    // DAEMON À L'ARRÊT — il bat, son tunnel passe, mais `q_status().ok` est faux :
-    // gabarits absents ou connexion de jeu morte côté daemon. Il ne doit pas claimer.
+    // DAEMON À L'ARRÊT, ET POURTANT VERT — c'est le cas de CANA-81, celui du poste de
+    // Canard : il bat, son tunnel passe, et `daemonOk` est faux parce que le daemon PC a
+    // été coupé exprès. La pastille est VERTE (Disponible), la ligne de faits dit
+    // « Tunnel ok · Daemon à l'arrêt », et la seule conséquence réelle reste qu'il n'est
+    // pas proposé pour prendre une tâche — la file passe par le daemon.
     botId: 'orval',
     uid: '2093639338001524',
     name: 'Orval',
