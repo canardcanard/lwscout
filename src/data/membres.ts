@@ -7,18 +7,15 @@
  *
  * ── LES RÈGLES ──────────────────────────────────────────────────────────────────────
  *
- * 1. **Le Daily est celui du JOUR DE JEU**, pas de la date civile. La bascule est SUPPOSÉE
+ * 1. **Un jour de dons est un JOUR DE JEU**, pas de la date civile. La bascule est SUPPOSÉE
  *    vers 03:00 heure de Paris (SCHEMA.md §4 quinquies) : à 01:30 un mardi, le jeu compte
  *    encore lundi. On retranche donc `BASCULE_JEU_H` à l'horloge avant de lire le jour.
- * 2. **Une semaine qui n'est pas la semaine courante n'a pas de « jour courant »** : le
- *    Daily affiché est alors celui du DERNIER jour présent dans le document, et l'écran le
- *    nomme. Même repli si le jour courant n'a pas encore été relevé.
- * 3. **Un membre absent d'un jour relevé vaut 0** (il n'a pas donné) ; un jour absent du
- *    document ne vaut rien (`null`, « — ») — ne pas savoir n'est pas « zéro ».
- * 4. **Un dernier don à 0 n'est pas le 1er janvier 1970** : c'est « aucun don constaté ».
- * 5. **L'évolution sur 7 jours compare à un relevé ANTÉRIEUR au relevé courant**, le plus
- *    proche d'il y a 7 jours. Sans relevé antérieur : « — », jamais un 0 qui se lirait
- *    « n'a pas progressé ».
+ * 2. **Un membre absent d'un jour relevé vaut 0** (il n'a pas donné) ; un jour absent du
+ *    document vaut « — » : on ne sait pas.
+ * 3. **`weeklyDonateTime` à 0 n'est pas une date.** C'est « aucun don constaté ».
+ * 4. **L'évolution compare deux SEMAINES** : celle affichée, et la dernière semaine de la
+ *    ligue précédente (`ligue.ts::referenceDe`). Pas de relevé cette semaine-là : « — »,
+ *    jamais un 0 qui se lirait « n'a pas progressé ».
  */
 
 import type { MembreDons, PuissanceAlliance, SemaineDons } from './types'
@@ -30,7 +27,6 @@ const JOUR_MS = 86_400_000
 
 /** Les sept jours de la semaine de dons, lundi = `'1'`. */
 export const CLES_JOURS_DONS = ['1', '2', '3', '4', '5', '6', '7'] as const
-export const JOURS_DONS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'] as const
 const NOMS_JOURS_DONS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 
 export const nomJourDons = (cle: string): string => NOMS_JOURS_DONS[Number(cle) - 1] ?? `jour ${cle}`
@@ -58,22 +54,15 @@ export function jourDeJeu(ms: number): { semaineIso: string; jour: string } {
 export const joursPresents = (s: SemaineDons): string[] =>
   CLES_JOURS_DONS.filter((c) => Boolean(s.jours[c]))
 
-/**
- * QUEL JOUR LA COLONNE « DAILY » MONTRE, et pourquoi (règle 2).
- *
- * `aujourdhui` est vrai seulement si c'est le jour de jeu courant ET qu'il est relevé.
- * `cle` vaut `null` quand le document ne porte aucun jour du tout.
- */
-export function jourDaily(
-  s: SemaineDons,
-  maintenant: number,
-): { cle: string | null; aujourdhui: boolean } {
+/** Les jours déjà passés que le document ne porte pas : ceux qu'il faut nommer à l'écran. */
+export function joursDonsManquants(s: SemaineDons, maintenant: number): string[] {
   const courant = jourDeJeu(maintenant)
-  if (s.semaineIso === courant.semaineIso && s.jours[courant.jour]) {
-    return { cle: courant.jour, aujourdhui: true }
-  }
   const presents = joursPresents(s)
-  return { cle: presents[presents.length - 1] ?? null, aujourdhui: false }
+  return CLES_JOURS_DONS.filter(
+    (c) =>
+      !presents.includes(c) &&
+      (s.semaineIso < courant.semaineIso || (s.semaineIso === courant.semaineIso && c < courant.jour)),
+  )
 }
 
 // ──────────────────────────────────────────────────────────────── les lignes de dons
@@ -81,14 +70,11 @@ export function jourDaily(
 export interface LigneDons {
   uid: string
   nom: string
-  /** Points du jour montré par `jourDaily`. `null` = aucun jour relevé. */
-  daily: number | null
+  /** Le total de la semaine compté par le JEU : il inclut les jours non relevés. */
   weekly: number
-  /** Dernier don en ms ; `null` = aucun (règle 4). */
+  /** Dernier don en ms ; `null` = aucun (règle 3). */
   dernierDon: number | null
-  /** 1 à 5 ; `0` = inconnu. */
-  rang: number
-  /** Les sept jours, lundi d'abord. `null` = jour absent du document (règle 3). */
+  /** Les sept jours, lundi d'abord. `null` = jour absent du document (règle 2). */
   jours: (number | null)[]
 }
 
@@ -99,8 +85,7 @@ export interface LigneDons {
  * présent dans un jour mais absent de `membres` n'est pas écarté : il reçoit une ligne
  * nommée par son uid — une ligne qui disparaît sans rien dire fausse le total.
  */
-export function lignesDons(s: SemaineDons, maintenant: number): LigneDons[] {
-  const { cle } = jourDaily(s, maintenant)
+export function lignesDons(s: SemaineDons): LigneDons[] {
   const uids = new Set(Object.keys(s.membres))
   for (const c of CLES_JOURS_DONS) for (const uid of Object.keys(s.jours[c] ?? {})) uids.add(uid)
 
@@ -110,35 +95,27 @@ export function lignesDons(s: SemaineDons, maintenant: number): LigneDons[] {
     return {
       uid,
       nom: m?.nom || uid,
-      daily: cle ? (s.jours[cle][uid] ?? 0) : null,
       weekly: m?.weekly ?? 0,
       dernierDon: m && m.weeklyDonateTime > 0 ? m.weeklyDonateTime : null,
-      rang: m?.rang ?? 0,
       jours,
     }
   })
 }
 
-export const libelleRang = (r: number): string => (r >= 1 && r <= 5 ? `R${r}` : '—')
-
-export type ColDons = 'nom' | 'daily' | 'weekly' | 'dernierDon' | 'rang'
-export const DONS_DESC: readonly ColDons[] = ['daily', 'weekly', 'dernierDon', 'rang']
+/** Une colonne triable : le nom, un jour (`'1'` = lundi), ou le total. */
+export type ColDons = 'nom' | 'weekly' | (typeof CLES_JOURS_DONS)[number]
+export const DONS_DESC: readonly ColDons[] = ['weekly', ...CLES_JOURS_DONS]
 
 /** La valeur de tri d'une ligne pour une colonne. `null` va en bas (cf. `ui/tableau.trie`). */
 export function cleTriDons(l: LigneDons, c: ColDons): string | number | null {
-  switch (c) {
-    case 'nom':
-      return l.nom
-    case 'daily':
-      return l.daily
-    case 'weekly':
-      return l.weekly
-    case 'dernierDon':
-      return l.dernierDon
-    case 'rang':
-      return l.rang || null
-  }
+  if (c === 'nom') return l.nom
+  if (c === 'weekly') return l.weekly
+  return l.jours[Number(c) - 1]
 }
+
+/** Une case de la ligne de total : `null` (« — ») si personne n'y a de valeur. */
+export const totalDe = (valeurs: (number | null)[]): number | null =>
+  valeurs.some((v) => v !== null) ? sommeDe(valeurs) : null
 
 /** Le total d'une colonne de points, sur les lignes affichées. */
 export const sommeDe = (valeurs: (number | null)[]): number =>
@@ -146,43 +123,26 @@ export const sommeDe = (valeurs: (number | null)[]): number =>
 
 // ──────────────────────────────────────────────────────────── la puissance
 
-/** `'AAAA-MM-JJ'` de la date LOCALE de l'instant `ms`. */
-export function dateLocale(ms: number): string {
-  const d = new Date(ms)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-/** Le nombre de jours entre deux `'AAAA-MM-JJ'` (b − a). `NaN` si l'une est mal formée. */
-export function ecartJours(a: string, b: string): number {
-  const p = (s: string) => {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s)
-    return m ? Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : NaN
-  }
-  return Math.round((p(b) - p(a)) / JOUR_MS)
-}
-
-/** La date du relevé courant : celle de `releveAt`, sinon le jour le plus récent de l'historique, sinon aujourd'hui. */
-export function dateDuReleve(p: PuissanceAlliance, maintenant: number): string {
-  if (p.releveAt) return dateLocale(p.releveAt * 1000)
-  const dates = Object.keys(p.jours).sort()
-  return dates[dates.length - 1] ?? dateLocale(maintenant)
-}
-
 /**
- * LA DATE DE RÉFÉRENCE DE L'ÉVOLUTION (règle 5) : parmi les jours de l'historique
- * STRICTEMENT antérieurs au relevé courant, celui qui est le plus proche de « relevé − 7 j ».
- * À égalité de distance, le plus ancien (il couvre au moins sept jours). `null` sans
- * historique antérieur.
+ * La semaine d'un relevé. L'ancien format (un document unique par alliance, APK ≤ 0.6.56)
+ * n'en porte pas : on lit celle de son `releveAt`, en jour de jeu.
  */
-export function dateReference(p: PuissanceAlliance, maintenant: number): string | null {
-  const courant = dateDuReleve(p, maintenant)
-  const candidats = Object.keys(p.jours).filter((d) => ecartJours(d, courant) > 0)
-  if (candidats.length === 0) return null
-  return candidats.sort((a, b) => {
-    const da = Math.abs(ecartJours(a, courant) - 7)
-    const db = Math.abs(ecartJours(b, courant) - 7)
-    return da - db || a.localeCompare(b)
-  })[0]
+export const semainePuissance = (p: PuissanceAlliance): string =>
+  p.semaineIso || (p.releveAt ? jourDeJeu(p.releveAt * 1000).semaineIso : '')
+
+/** Les relevés d'une alliance, UN par semaine. Le document par semaine l'emporte sur
+ *  l'ancien document unique. */
+export function puissancesDe(docs: PuissanceAlliance[], cle: string): Map<string, PuissanceAlliance> {
+  const out = new Map<string, PuissanceAlliance>()
+  const tries = docs
+    .filter((d) => cleAllianceDoc(d) === cle && semainePuissance(d))
+    .sort(
+      (a, b) =>
+        Number(Boolean(b.semaineIso)) - Number(Boolean(a.semaineIso)) ||
+        (b.publieAt ?? 0) - (a.publieAt ?? 0),
+    )
+  for (const d of tries) if (!out.has(semainePuissance(d))) out.set(semainePuissance(d), d)
+  return out
 }
 
 export interface LignePuissance {
@@ -192,15 +152,17 @@ export interface LignePuissance {
   armyPower: number | null
   power: number | null
   lv: number | null
-  /** heroPower actuel − heroPower à la date de référence. `null` = pas d'historique. */
+  /** heroPower de la semaine − heroPower de la semaine de référence. `null` = inconnu. */
   evolution: number | null
 }
 
-export function lignesPuissance(p: PuissanceAlliance, maintenant: number): LignePuissance[] {
-  const ref = dateReference(p, maintenant)
-  const avant = ref ? p.jours[ref] : undefined
+/** `reference` : le relevé de la dernière semaine de la ligue précédente, s'il existe. */
+export function lignesPuissance(
+  p: PuissanceAlliance,
+  reference: PuissanceAlliance | undefined,
+): LignePuissance[] {
   return Object.entries(p.membres).map(([uid, m]) => {
-    const ancien = avant?.[uid]
+    const ancien = reference?.membres[uid]?.heroPower
     return {
       uid,
       nom: m.nom || uid,
@@ -230,7 +192,7 @@ export function cleTriPuissance(l: LignePuissance, c: ColPuissance): string | nu
 // ──────────────────────────────────────────────────── quelle alliance on regarde
 
 /**
- * Une alliance qui publie dans `dons` ou `puissance`. Même clé que le Suivi VS
+ * Une alliance qui publie dans `dons` ou `puissance`. Même clé que la page VS
  * (`vs.ts::cleAlliance`) : l'`allianceId`, jamais le tag — le choix mémorisé par le
  * navigateur vaut donc pour les trois pages.
  */
@@ -300,5 +262,11 @@ export const allianceSuivieRetenue = (
 export const semainesDonsDe = (docs: SemaineDons[], cle: string): SemaineDons[] =>
   docs
     .filter((d) => cleAllianceDoc(d) === cle)
-    .sort((a, b) => b.semaineIso.localeCompare(a.semaineIso) || a.id.localeCompare(b.id))
+    .sort(
+      // Deux documents pour la même semaine : le plus fraîchement publié d'abord.
+      (a, b) =>
+        b.semaineIso.localeCompare(a.semaineIso) ||
+        (b.publieAt ?? 0) - (a.publieAt ?? 0) ||
+        a.id.localeCompare(b.id),
+    )
 

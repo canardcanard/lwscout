@@ -27,7 +27,6 @@ import {
   joursManquants,
   libelleAlliancePubliante,
   libelleJour,
-  libelleSemaine,
   nomJour,
   parSemaineDecroissante,
   releveDe,
@@ -329,12 +328,6 @@ describe('les libellés', () => {
     expect(nomJour(VS_TOTAL)).toBe('total de la semaine')
   })
 
-  it('rend une semaine ISO lisible, et ne ment pas sur ce qu’il ne comprend pas', () => {
-    expect(libelleSemaine('2026-W50')).toBe('semaine 50 · 2026')
-    expect(libelleSemaine('2026-W07')).toBe('semaine 7 · 2026')
-    expect(libelleSemaine('')).toBe('(semaine inconnue)')
-    expect(libelleSemaine('n’importe quoi')).toBe('n’importe quoi')
-  })
 })
 
 // ─────────────────── le choix de l'alliance, en tête d'écran (CANA-79)

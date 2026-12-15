@@ -519,6 +519,34 @@ table.donnees tbody tr:last-child td {
   border-bottom: 0;
 }
 
+/* La ligne de total : collée en bas du cadre, comme les en-têtes en haut. */
+table.donnees tfoot td {
+  position: sticky;
+  bottom: 0;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  padding: 0 12px;
+  height: var(--ligne);
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.selecteur-ligue {
+  margin-bottom: 12px;
+}
+
+.selecteur-ligue .champ-en-ligne {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.selecteur-ligue .champ-en-ligne select {
+  width: auto;
+  min-width: 84px;
+}
+
 table.donnees tbody tr:hover td {
   background: rgba(61, 220, 132, 0.045);
 }
@@ -1685,7 +1713,7 @@ table.donnees tbody tr.notre .nom {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
-   CANA-79 — l'alliance regardée, en tête du Suivi VS
+   CANA-79 — l'alliance regardée, en tête de la page VS
    ═══════════════════════════════════════════════════════════════════════════════ */
 
 /*

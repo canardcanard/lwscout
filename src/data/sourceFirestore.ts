@@ -453,6 +453,7 @@ export function enPuissance(id: string, d: DocumentData): PuissanceAlliance {
   }
   return {
     id,
+    semaineIso: txt(d.semaineIso) ?? '',
     allianceId: txt(d.allianceId) ?? '',
     alliance: txt(d.alliance) ?? '',
     tag: txt(d.tag) ?? '',
@@ -781,7 +782,7 @@ const dernierResultat = partage<ChunkResultat[] | null>({
 })
 
 /**
- * LES SEMAINES DU DUEL — le flux que le Suivi VS attendait depuis sa première version.
+ * LES SEMAINES DU DUEL — le flux que la page VS attendait depuis sa première version.
  *
  * Jusqu'à CANA-76, cet écran lisait un contrat MOTEUR du daemon (`scores_vs`) qui n'avait
  * aucun chemin pour arriver jusqu'au navigateur : la source rendait `pret` + `null`, et
@@ -812,7 +813,7 @@ const semainesVs = partage<SemaineVs[]>({
 /**
  * LES SEMAINES DE DONS — même forme de requête que `vs` : `orderBy(semaineIso desc)` sur un
  * champ simple (index automatique), plafond 12 imposé par les règles. Le choix d'alliance
- * se fait côté écran, comme pour le Suivi VS.
+ * se fait côté écran, comme pour la page VS.
  *
  * ⚠️ Tant que les règles `dons` ne sont pas déployées, la clause fourre-tout refuse la
  * lecture (`permission-denied`) : l'écran le dit en « pas encore de données publiées ».
@@ -836,12 +837,16 @@ const puissances = partage<PuissanceAlliance[]>({
   nom: 'puissance',
   vide: [],
   notes: [
-    `plafond : ${PLAFOND_PUISSANCE} alliances (un document par alliance)`,
+    `plafond : les ${PLAFOND_PUISSANCE} relevés les plus récents (orderBy releveAt desc)`,
     'lecture seule : la publication est le travail de l’APK (SCHEMA.md §4 quinquies)',
   ],
   ouvre: ecouteCollection(
     'puissance',
-    () => query(collection(firestore(), 'puissance'), limit(PLAFOND_PUISSANCE)),
+    () => query(
+        collection(firestore(), 'puissance'),
+        orderBy('releveAt', 'desc'),
+        limit(PLAFOND_PUISSANCE),
+      ),
     (d) => enPuissance(d.id, d.data()),
   ),
 })

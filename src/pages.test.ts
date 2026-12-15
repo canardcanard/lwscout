@@ -24,7 +24,7 @@ describe('la mise en sommeil décidée par Canard', () => {
     expect(PAGES_ACTIVES.reglages).toBe(true)
   })
 
-  it('ne laisse que le Suivi VS, les Dons et la Puissance dans la barre de navigation', () => {
+  it('ne laisse que la page VS, les Dons et la Puissance dans la barre de navigation', () => {
     expect(pagesDeLaBarre()).toEqual(['vs', 'dons', 'puissance'])
   })
 
@@ -35,7 +35,7 @@ describe('la mise en sommeil décidée par Canard', () => {
     expect(estActive('puissance')).toBe(true)
   })
 
-  it('ouvre le site sur le Suivi VS', () => {
+  it('ouvre le site sur la page VS', () => {
     expect(PAGE_DEFAUT).toBe('vs')
     expect(PAGES_ACTIVES[PAGE_DEFAUT]).toBe(true)
   })

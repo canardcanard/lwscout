@@ -46,12 +46,12 @@ import {
 } from './pages'
 
 /**
- * L'ADRESSE D'UNE PAGE ÉTEINTE NE MÈNE PLUS NULLE PART — elle ramène au Suivi VS.
+ * L'ADRESSE D'UNE PAGE ÉTEINTE NE MÈNE PLUS NULLE PART — elle ramène à la page VS.
  *
  * Un `#joueurs` gardé dans un favori, ou dans un lien envoyé la semaine dernière, doit
  * aboutir quelque part. Il aboutit sur la page qui reste, et l'URL est RÉÉCRITE
  * (`replaceState`, pas une nouvelle entrée d'historique) : une adresse `#joueurs` qui
- * afficherait le Suivi VS serait un lien qu'on renverrait en croyant partager autre chose,
+ * afficherait la page VS serait un lien qu'on renverrait en croyant partager autre chose,
  * et le bouton « précédent » rejouerait la redirection en boucle.
  */
 function cleDuHash(): CleVue {

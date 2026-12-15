@@ -1,41 +1,40 @@
 /**
- * PUISSANCE — la puissance des membres de l'alliance, lue dans la collection `puissance`.
+ * PUISSANCE — la puissance des membres, semaine par semaine, lue dans `puissance`.
  *
- * Contrat : `lwscout-api/firebase/SCHEMA.md` §4 quinquies. Un document par alliance
- * (docId = slug, le même que `vs` et `dons`), publié par l'APK depuis la réponse
- * `dragon.assign.player.info` que le jeu envoie seul à la reconnexion — aucune requête forgée.
+ * Contrat : `lwscout-api/firebase/SCHEMA.md` §4 quinquies. Un document par alliance et par
+ * semaine : le DERNIER relevé de la semaine.
  *
- * ── CE QUE L'ÉCRAN MONTRE ───────────────────────────────────────────────────────────
+ * L'ÉVOLUTION compare la puissance héros de la semaine affichée à celle de la DERNIÈRE
+ * semaine de la ligue précédente. La semaine de référence est écrite à l'écran ; sans
+ * relevé cette semaine-là, « — » et jamais un zéro qui se lirait « n'a pas progressé ».
  *
- * Puissance héros, armée, totale, niveau, et l'évolution de la puissance héros sur 7 jours.
- * L'évolution compare au relevé ANTÉRIEUR le plus proche d'il y a 7 jours, et l'écran
- * écrit lequel : « +3,1 M » sans sa date de référence ne se vérifie pas. Pas d'historique ⇒
- * « — », jamais un zéro qui se lirait « n'a pas progressé ».
- *
- * ⚠️ `power` est SUPPOSÉ être la puissance totale (il ne vaut pas héros + armée) : la
- * colonne s'appelle « Totale » comme le demande le cahier, et l'infobulle le rappelle.
+ * ⚠️ `power` est SUPPOSÉ être la puissance totale (il ne vaut pas héros + armée) :
+ * l'infobulle de la colonne « Totale » le rappelle.
  */
 
 import { useMemo } from 'react'
 import { duree, nombre, puissance } from '../data/format'
 import { useHorloge, usePuissances } from '../data/hooks'
+import { libelleLigue, referenceDe, semaineOuverte } from '../data/ligue'
 import type { PuissanceAlliance } from '../data'
 import {
   PUISSANCE_DESC,
   alliancesDesDocs,
   allianceSuivieRetenue,
-  cleAllianceDoc,
   cleTriPuissance,
-  dateDuReleve,
-  dateReference,
-  ecartJours,
+  jourDeJeu,
   lignesPuissance,
+  puissancesDe,
+  sommeDe,
+  totalDe,
   type ColPuissance,
 } from '../data/membres'
 import { useAllianceVs } from '../reglages/allianceVs'
+import { useSemaineChoisie } from '../reglages/semaineLigue'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { EnteteVue, Flux, Vide } from '../ui/Briques'
 import { SelecteurAllianceSuivie } from '../ui/SelecteurAllianceSuivie'
+import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
 
 const DATE_HEURE = new Intl.DateTimeFormat('fr-FR', {
@@ -46,9 +45,6 @@ const DATE_HEURE = new Intl.DateTimeFormat('fr-FR', {
   minute: '2-digit',
 })
 
-/** `'2026-12-08'` → « 08/12 ». */
-const jourCourt = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
-
 /** Une évolution signée, en court : « +3,1 M », « −850,0 k », « 0 ». */
 function evolutionDit(e: number | null): string {
   if (e === null) return '—'
@@ -56,20 +52,34 @@ function evolutionDit(e: number | null): string {
   return (e > 0 ? '+' : '−') + puissance(Math.abs(e))
 }
 
+const teinte = (e: number | null) =>
+  e === null ? 'var(--dim)' : e > 0 ? 'var(--acc)' : e < 0 ? 'var(--err)' : undefined
+
 export function VuePuissance() {
   const maintenant = useHorloge(30_000)
   const flux = usePuissances()
   const { choisie: memorisee, memorise } = useAllianceVs()
+  const semaineChoisie = useSemaineChoisie()
 
   const alliances = useMemo(() => alliancesDesDocs(flux.donnees), [flux.donnees])
   const alliance = allianceSuivieRetenue(alliances, memorisee)
-  const doc = alliance ? flux.donnees.find((d) => cleAllianceDoc(d) === alliance.cle) : undefined
+  const cle = alliance?.cle
+  const parSemaine = useMemo(
+    () => (cle === undefined ? new Map<string, PuissanceAlliance>() : puissancesDe(flux.donnees, cle)),
+    [flux.donnees, cle],
+  )
+
+  const courante = jourDeJeu(maintenant).semaineIso
+  const publiees = [...parSemaine.keys()]
+  const ouverte = semaineOuverte(semaineChoisie, publiees, courante)
+  const doc = parSemaine.get(ouverte)
+  const refIso = referenceDe(ouverte)
 
   return (
     <>
       <EnteteVue
         titre="Puissance"
-        quoi="La puissance des membres : héros, armée, totale, niveau, et la progression de la puissance héros sur 7 jours. Lecture seule — le site n’écrit rien."
+        quoi="La puissance des membres, semaine par semaine, et l’évolution de la puissance héros depuis la fin de la ligue précédente."
       />
       <Flux
         etat={flux}
@@ -77,15 +87,14 @@ export function VuePuissance() {
         titreVide="Pas encore de données publiées"
         quoiVide={
           'La collection `puissance` répond, et elle est vide : aucune alliance n’y a encore ' +
-          'été publiée.\nL’APK la publie après une reconnexion du jeu (synchro « Puissance » ' +
-          'cochée). Rien n’est cassé côté site.'
+          'été publiée.\nDans l’application, tire la liste vers le bas pour mettre à jour. ' +
+          'Rien n’est cassé côté site.'
         }
         titreRefus="Pas encore de données publiées"
         quoiRefus={
           'La lecture de `puissance` est refusée par les règles Firestore (permission-denied) : ' +
           'les règles de cette collection ne sont pas encore déployées, donc rien n’a pu y ' +
-          'être publié.\nRien n’est cassé côté site — repasse en Démo dans les Réglages ' +
-          'pour voir l’écran rempli.'
+          'être publié.\nRien n’est cassé côté site.'
         }
       >
         {() => (
@@ -96,10 +105,18 @@ export function VuePuissance() {
               surChoix={memorise}
               collection="puissance"
             />
+            <SelecteurLigue ouverte={ouverte} publiees={publiees} courante={courante} />
             {doc ? (
-              <Releve key={doc.id} doc={doc} maintenant={maintenant} />
+              <Releve
+                key={doc.id}
+                doc={doc}
+                iso={ouverte}
+                refIso={refIso}
+                reference={refIso ? parSemaine.get(refIso) : undefined}
+                maintenant={maintenant}
+              />
             ) : (
-              <Vide titre="Pas encore de données publiées" quoi="Aucun relevé de puissance disponible." />
+              <SemaineSansReleve iso={ouverte} courante={courante} />
             )}
           </>
         )}
@@ -108,15 +125,25 @@ export function VuePuissance() {
   )
 }
 
-function Releve({ doc, maintenant }: { doc: PuissanceAlliance; maintenant: number }) {
+function Releve({
+  doc,
+  iso,
+  refIso,
+  reference,
+  maintenant,
+}: {
+  doc: PuissanceAlliance
+  iso: string
+  refIso: string | null
+  reference: PuissanceAlliance | undefined
+  maintenant: number
+}) {
   const tri = useTri<ColPuissance>('heroPower', PUISSANCE_DESC)
-  const ref = dateReference(doc, maintenant)
-  const courant = dateDuReleve(doc, maintenant)
-
   const lignes = useMemo(
-    () => trie(lignesPuissance(doc, maintenant), (l) => cleTriPuissance(l, tri.colonne), tri.sens),
-    [doc, maintenant, tri.colonne, tri.sens],
+    () => trie(lignesPuissance(doc, reference), (l) => cleTriPuissance(l, tri.colonne), tri.sens),
+    [doc, reference, tri.colonne, tri.sens],
   )
+  const evolutionTotale = totalDe(lignes.map((l) => l.evolution))
 
   const Th = ({
     c,
@@ -140,43 +167,31 @@ function Releve({ doc, maintenant }: { doc: PuissanceAlliance; maintenant: numbe
     </th>
   )
 
-  const totalHeros = lignes.reduce((t, l) => t + (l.heroPower ?? 0), 0)
-  const totalEvolution = lignes.reduce((t, l) => t + (l.evolution ?? 0), 0)
-  const avecEvolution = lignes.filter((l) => l.evolution !== null).length
-
   return (
     <>
-      <div className="rangee" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        <span style={{ fontWeight: 600 }}>
-          Relevé du{' '}
-          {doc.releveAt ? DATE_HEURE.format(new Date(doc.releveAt * 1000)) : jourCourt(courant)}
-        </span>
-        <span className="tertiaire" style={{ fontSize: 11.5 }}>
-          {doc.releveAt
-            ? `il y a ${duree(maintenant - doc.releveAt * 1000)}`
-            : 'heure du relevé absente'}
-          {doc.source && ` · ${doc.source}`}
-        </span>
-      </div>
-
-      <p className="tertiaire" style={{ fontSize: 12, margin: '0 0 12px' }}>
-        {ref
-          ? `Évolution 7 j : puissance héros comparée au relevé du ${jourCourt(ref)} ` +
-            `(${ecartJours(ref, courant)} jour(s) avant ce relevé — le plus proche d’il y a 7 jours).`
-          : 'Évolution 7 j : aucun relevé antérieur dans l’historique, la colonne reste vide.'}
-      </p>
-
       <div className="carte" style={{ marginBottom: 12 }}>
         <div className="entete-releve">
-          <h2>Héros</h2>
-          <span className="somme-jour">{nombre(totalHeros)}</span>
+          <h2>Puissance héros</h2>
+          <span className="somme-jour">{nombre(sommeDe(lignes.map((l) => l.heroPower)))}</span>
         </div>
         <div className="secondaire" style={{ fontSize: 11.5 }}>
-          Puissance héros cumulée de l’alliance · {nombre(lignes.length)} membre(s)
-          {ref &&
-            ` · évolution cumulée ${evolutionDit(totalEvolution)} sur ${nombre(avecEvolution)} membre(s) suivis`}
+          {nombre(lignes.length)} membre(s) ·{' '}
+          {doc.releveAt
+            ? `relevé ${DATE_HEURE.format(new Date(doc.releveAt * 1000))}, il y a ${duree(
+                maintenant - doc.releveAt * 1000,
+              )}`
+            : 'heure du relevé absente'}
         </div>
       </div>
+
+      {refIso && (
+        <p className="tertiaire" style={{ fontSize: 12, margin: '0 0 12px' }}>
+          {reference
+            ? `Évolution depuis ${libelleLigue(refIso)}, la dernière semaine de la ligue précédente.`
+            : `Évolution : aucun relevé en ${libelleLigue(refIso)}, la dernière semaine de la ` +
+              'ligue précédente. La colonne reste vide.'}
+        </p>
+      )}
 
       {lignes.length === 0 ? (
         <Vide ton="ambre" titre="Aucun membre dans ce document" quoi="Le document existe mais ne porte aucun membre." />
@@ -185,7 +200,7 @@ function Releve({ doc, maintenant }: { doc: PuissanceAlliance; maintenant: numbe
           <TeteTableau compte={`${nombre(lignes.length)} membre(s)`}>
             <BoutonCopier
               quoi="membre"
-              entetes={['uid', 'nom', 'hero_power', 'army_power', 'power', 'niveau', 'evolution_7j']}
+              entetes={['uid', 'nom', 'hero_power', 'army_power', 'power', 'niveau', 'evolution_heros']}
               lignes={lignes.map((l) => [l.uid, l.nom, l.heroPower, l.armyPower, l.power, l.lv, l.evolution])}
             />
           </TeteTableau>
@@ -207,7 +222,7 @@ function Releve({ doc, maintenant }: { doc: PuissanceAlliance; maintenant: numbe
                     Niveau
                   </Th>
                   <Th c="evolution" num>
-                    Évolution 7 j
+                    Évolution puissance héros
                   </Th>
                 </tr>
               </thead>
@@ -229,35 +244,35 @@ function Releve({ doc, maintenant }: { doc: PuissanceAlliance; maintenant: numbe
                     <td className="num">{l.lv ?? '—'}</td>
                     <td
                       className="num"
-                      style={{
-                        color:
-                          l.evolution === null
-                            ? 'var(--dim)'
-                            : l.evolution > 0
-                              ? 'var(--acc)'
-                              : l.evolution < 0
-                                ? 'var(--err)'
-                                : undefined,
-                      }}
-                      title={l.evolution === null ? 'pas d’historique' : nombre(l.evolution)}
+                      style={{ color: teinte(l.evolution) }}
+                      title={l.evolution === null ? 'pas de relevé de référence' : nombre(l.evolution)}
                     >
                       {evolutionDit(l.evolution)}
                     </td>
                   </tr>
                 ))}
               </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total</td>
+                  <td className="num">{puissance(totalDe(lignes.map((l) => l.heroPower)))}</td>
+                  <td className="num">{puissance(totalDe(lignes.map((l) => l.armyPower)))}</td>
+                  <td className="num">{puissance(totalDe(lignes.map((l) => l.power)))}</td>
+                  <td />
+                  <td className="num" style={{ color: teinte(evolutionTotale) }}>
+                    {evolutionDit(evolutionTotale)}
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
         </>
       )}
 
       <div className="journal">
-        {`puissance/${doc.id}`} · {Object.keys(doc.jours).length} jour(s) d’historique
+        {`puissance/${doc.id}`} · {libelleLigue(iso)}
         {doc.publiePar && ` · publié par ${doc.publiePar}`}
         {doc.publieAt && ` · le ${DATE_HEURE.format(new Date(doc.publieAt))}`}
-        {'\n'}
-        {'· lecture seule : le site ne publie rien ici — le relevé est écrit par l’APK, sans ' +
-          'aucune requête forgée vers le jeu'}
       </div>
     </>
   )
