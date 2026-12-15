@@ -1,13 +1,24 @@
 # LWScout Web
 
-Console web de LWScout — **le Suivi VS**, la semaine du duel lue dans Firestore.
+Console web de LWScout — **VS**, **Dons** et **Puissance** de l'alliance, lus dans Firestore.
+
+## v6 : le suivi par ligue
+
+Les trois pages partagent un sélecteur **ligue + semaine**. Une ligue dure 4 semaines ; la semaine
+du lundi 14/12/2026 (2026-W51) est la **S40 – Semaine 1**, la précédente la S39 – Semaine 4.
+Tout le calcul est dans `src/data/ligue.ts`, testé dans `ligue.test.ts`.
+
+- **VS** (ex « Suivi VS ») : inchangé, hors sélecteur.
+- **Dons** : une colonne par jour, lundi à dimanche, et le total de la semaine.
+- **Puissance** : un relevé par semaine. L'évolution de la puissance héros se compare à la
+  **semaine 4 de la ligue précédente** ; sans relevé cette semaine-là, « — ».
 
 ## v4.1 : l'alliance se choisit, et le battement s'interprète (CANA-79)
 
 Deux corrections, et toutes les deux portent sur la même faute : **un écran qui conclut à la
 place de celui qui le lit.**
 
-### 1. « Ton alliance : … », en tête du Suivi VS
+### 1. « Ton alliance : … », en tête de la page VS
 
 Plusieurs bots publient dans `vs`, donc plusieurs alliances. Sans choix explicite, l'écran
 ouvrait la semaine la plus récente de la **collection** — qui peut appartenir à l'alliance d'en
@@ -107,8 +118,8 @@ Un document par alliance et par semaine, docId `<alliance normalisée>_<année>_
 - **Lecture seule.** Le site n'écrit jamais dans `vs` ; la publication est un geste du publieur,
   qui n'envoie aucun octet au jeu.
 - Tri sur `semaineIso` — un champ simple, donc **aucun index composite** n'est requis.
-- Sélecteur d'**alliance** en tête (CANA-79, ci-dessus), puis sélecteur de **semaine** (la plus
-  récente par défaut), onglets **Lun…Sam + Total**, filtres **Tous / notre tag / tag adverse** —
+- Sélecteur d'**alliance** en tête (CANA-79, ci-dessus), puis sélecteur de **ligue et semaine**
+  (la semaine en cours par défaut), onglets **Lun…Sam + Total**, filtres **Tous / notre tag / tag adverse** —
   les deux tags sont **lus dans les données**, jamais codés en dur.
 - **Le Total a deux origines, et l'écran dit laquelle.** Le jeu publie son propre classement de
   semaine (`jours.total`, `type: 1`), qui compte des jours qu'on n'a pas captés : c'est lui qu'on
@@ -228,7 +239,9 @@ src/
     firebase.ts     la config (hors dépôt) et l'init paresseuse du SDK
     sourceFirestore.ts  l'implémentation Live : `onSnapshot`, un seul par flux, N abonnés
     source.test.ts  le MÊME contrat joué sur les deux implémentations
-    vs.ts           TOUS les calculs du Suivi VS : alliances, cumul, filtre, libellés
+    ligue.ts        semaine ISO ↔ ligue (« S40 – Semaine 1 »), semaine de référence
+    membres.ts      les calculs des pages Dons et Puissance
+    vs.ts           TOUS les calculs de la page VS : alliances, cumul, filtre, libellés
     vs.test.ts      éprouvés sur la forme RÉELLE de l archive APK (royaume 8193, semaine 50)
     choixSource.ts  LA BASCULE Démo/Live — `MODE_DEFAUT` tient en une ligne
     index.ts        le baril d'exports de la couche

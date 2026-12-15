@@ -1,12 +1,11 @@
 /**
- * LE SUIVI DE L'ALLIANCE — Daily, Weekly, évolution sur 7 jours et tri, vérifiés sur la
+ * LE SUIVI DE L'ALLIANCE — jours, totaux, évolution entre ligues et tri, vérifiés sur la
  * forme du contrat (SCHEMA.md §4 quinquies).
  *
  * Ce qui fait MENTIR un écran quand on se trompe :
- *   • lire le Daily d'aujourd'hui sur une semaine passée ;
  *   • prendre la date civile pour le jour de jeu (avant 03:00, c'est encore la veille) ;
  *   • écrire 0 pour un jour jamais relevé, ou une date de 1970 pour « aucun don » ;
- *   • comparer la puissance à elle-même (aucun historique antérieur ⇒ évolution « 0 »).
+ *   • afficher une évolution « 0 » quand la semaine de référence n'a pas de relevé.
  *
  * Les instants sont construits en heure LOCALE (`new Date(a, m, j, h)`) : le calcul du jour
  * de jeu est local, le test l'est aussi — il passe quel que soit le fuseau de la machine.
@@ -18,15 +17,14 @@ import {
   allianceSuivieRetenue,
   cleTriDons,
   cleTriPuissance,
-  dateReference,
-  ecartJours,
-  jourDaily,
   jourDeJeu,
-  libelleRang,
+  joursDonsManquants,
   lignesDons,
   lignesPuissance,
+  puissancesDe,
   semainesDonsDe,
   sommeDe,
+  totalDe,
 } from './membres'
 import { PUISSANCES, SEMAINES_DONS } from './fixtures'
 import { trie } from '../ui/tableau'
@@ -84,63 +82,46 @@ describe('le jour de jeu', () => {
   })
 })
 
-describe('le Daily', () => {
-  it('lit le jour de jeu courant sur la semaine courante', () => {
-    const s = semaine()
-    expect(jourDaily(s, local(15, 12))).toEqual({ cle: '2', aujourdhui: true })
-    const l = lignesDons(s, local(15, 12)).find((x) => x.uid === FLO)!
-    expect(l.daily).toBe(4_900)
-  })
-
-  it('retombe sur le dernier jour présent quand la semaine n’est pas la courante', () => {
-    const s = semaine()
-    // Mardi de la semaine suivante : la W51 n'a pas de « jour courant ».
-    expect(jourDaily(s, local(22, 12))).toEqual({ cle: '2', aujourdhui: false })
-    expect(lignesDons(s, local(22, 12)).find((x) => x.uid === GUE)!.daily).toBe(3_500)
-  })
-
-  it('retombe aussi sur le dernier jour présent si aujourd’hui n’est pas encore relevé', () => {
-    // Mercredi de la W51, mais le document s'arrête à mardi.
-    expect(jourDaily(semaine(), local(16, 12))).toEqual({ cle: '2', aujourdhui: false })
-  })
-
-  it('vaut 0 pour un membre absent d’un jour relevé, et rien sans aucun jour', () => {
-    const s = semaine({ jours: { '1': { [FLO]: 6_500 } } })
-    const gue = lignesDons(s, local(15, 12)).find((x) => x.uid === GUE)!
-    expect(gue.daily).toBe(0)
-    const vide = lignesDons(semaine({ jours: {} }), local(15, 12))
-    expect(vide.every((l) => l.daily === null)).toBe(true)
+describe('les jours manquants', () => {
+  it('nomme les jours PASSÉS sans relevé, jamais aujourd’hui ni demain', () => {
+    const s = semaine({ jours: { '2': { [FLO]: 4_900 } } })
+    expect(joursDonsManquants(s, local(15, 12))).toEqual(['1'])
+    expect(joursDonsManquants(s, local(17, 12))).toEqual(['1', '3'])
+    expect(joursDonsManquants(s, local(22, 12))).toEqual(['1', '3', '4', '5', '6', '7'])
   })
 })
 
 describe('les lignes de dons', () => {
-  it('reprend Weekly et rang de `membres`, et le détail des 7 jours', () => {
-    const l = lignesDons(semaine(), local(15, 12)).find((x) => x.uid === FLO)!
+  it('reprend le total de `membres`, et le détail des 7 jours', () => {
+    const l = lignesDons(semaine()).find((x) => x.uid === FLO)!
     expect(l.weekly).toBe(11_400)
-    expect(l.rang).toBe(4)
     expect(l.jours).toEqual([6_500, 4_900, null, null, null, null, null])
   })
 
   it('« aucun don » (0) n’est pas une date', () => {
-    const gue = lignesDons(semaine(), local(15, 12)).find((x) => x.uid === GUE)!
+    const gue = lignesDons(semaine()).find((x) => x.uid === GUE)!
     expect(gue.dernierDon).toBeNull()
-    const flo = lignesDons(semaine(), local(15, 12)).find((x) => x.uid === FLO)!
+    const flo = lignesDons(semaine()).find((x) => x.uid === FLO)!
     expect(flo.dernierDon).toBe(local(15, 9, 12))
   })
 
   it('n’écarte pas un uid présent dans un jour mais absent de `membres`', () => {
     const s = semaine({ jours: { '2': { [FLO]: 4_900, [NOUVEAU]: 700 } } })
-    const n = lignesDons(s, local(15, 12)).find((x) => x.uid === NOUVEAU)!
+    const n = lignesDons(s).find((x) => x.uid === NOUVEAU)!
     expect(n.nom).toBe(NOUVEAU)
-    expect(n.daily).toBe(700)
+    expect(n.jours[1]).toBe(700)
     expect(n.weekly).toBe(0)
   })
 
-  it('libelle les rangs R1…R5 et rien d’autre', () => {
-    expect(libelleRang(1)).toBe('R1')
-    expect(libelleRang(5)).toBe('R5')
-    expect(libelleRang(0)).toBe('—')
-    expect(libelleRang(6)).toBe('—')
+  it('vaut 0 pour un membre absent d’un jour relevé, « — » pour un jour jamais relevé', () => {
+    const gue = lignesDons(semaine({ jours: { '1': { [FLO]: 6_500 } } })).find((x) => x.uid === GUE)!
+    expect(gue.jours).toEqual([0, null, null, null, null, null, null])
+  })
+
+  it('totalise un jour, et rend « — » pour un jour jamais relevé', () => {
+    expect(totalDe([4_900, 3_500, null])).toBe(8_400)
+    expect(totalDe([null, null])).toBeNull()
+    expect(totalDe([0, null])).toBe(0)
   })
 
   it('somme une colonne en ignorant les cases inconnues', () => {
@@ -149,9 +130,9 @@ describe('les lignes de dons', () => {
 })
 
 describe('le tri des dons', () => {
-  const lignes = lignesDons(SEMAINES_DONS[0], local(15, 12))
+  const lignes = lignesDons(SEMAINES_DONS[0])
 
-  it('trie par Weekly décroissant par défaut : Floflolerigolo en tête', () => {
+  it('trie par total décroissant par défaut : Floflolerigolo en tête', () => {
     const t = trie(lignes, (l) => cleTriDons(l, 'weekly'), 'desc')
     expect(t.map((l) => l.nom).slice(0, 4)).toEqual([
       'Floflolerigolo',
@@ -162,21 +143,13 @@ describe('le tri des dons', () => {
     expect(t[0].weekly).toBe(11_400)
   })
 
-  it('trie le Daily du jour (mardi) : Floflo 4 900, Guevariño 3 500, Saliberne 2 200', () => {
-    const t = trie(lignes, (l) => cleTriDons(l, 'daily'), 'desc')
-    expect(t.slice(0, 3).map((l) => [l.nom, l.daily])).toEqual([
+  it('trie un jour (mardi) : Floflo 4 900, Guevariño 3 500, Saliberne 2 200', () => {
+    const t = trie(lignes, (l) => cleTriDons(l, '2'), 'desc')
+    expect(t.slice(0, 3).map((l) => [l.nom, l.jours[1]])).toEqual([
       ['Floflolerigolo', 4_900],
       ['Guevariño', 3_500],
       ['Saliberne 2', 2_200],
     ])
-  })
-
-  it('range « aucun don » et « rang inconnu » en bas, dans les deux sens', () => {
-    const asc = trie(lignes, (l) => cleTriDons(l, 'dernierDon'), 'asc')
-    const desc = trie(lignes, (l) => cleTriDons(l, 'dernierDon'), 'desc')
-    expect(asc[asc.length - 1].dernierDon).toBeNull()
-    expect(desc[desc.length - 1].dernierDon).toBeNull()
-    expect(desc[0].dernierDon).toBeGreaterThan(desc[1].dernierDon!)
   })
 
   it('trie les noms sans tenir compte des accents ni de la casse', () => {
@@ -187,9 +160,23 @@ describe('le tri des dons', () => {
 
 // ───────────────────────────────────────────────────────────────── la puissance
 
-function puissanceDoc(jours: Record<string, Record<string, number>>, over: Partial<PuissanceAlliance> = {}): PuissanceAlliance {
+const membre = (uid: string, heroPower: number | null) => ({
+  uid,
+  nom: uid === FLO ? 'Floflolerigolo' : 'Guevariño',
+  heroPower,
+  armyPower: uid === FLO ? 36_057_950 : null,
+  power: null,
+  lv: 30,
+})
+
+function puissanceDoc(
+  semaineIso: string,
+  flo: number | null,
+  over: Partial<PuissanceAlliance> = {},
+): PuissanceAlliance {
   return {
-    id: 'ehpad-wrgs',
+    id: `ehpad-wrgs_${semaineIso}`,
+    semaineIso,
     allianceId: 'aid-epad',
     alliance: 'EHPAD WRGS',
     tag: 'EPAD',
@@ -197,68 +184,62 @@ function puissanceDoc(jours: Record<string, Record<string, number>>, over: Parti
     publiePar: GUE,
     source: 'apk-passif',
     releveAt: Math.floor(local(15, 10, 41) / 1000),
-    membres: {
-      [FLO]: { uid: FLO, nom: 'Floflolerigolo', heroPower: 80_111_650, armyPower: 36_057_950, power: 138_950_290, lv: 30 },
-      [GUE]: { uid: GUE, nom: 'Guevariño', heroPower: 21_874_300, armyPower: null, power: null, lv: 22 },
-    },
-    jours,
+    membres: { [FLO]: membre(FLO, flo), [GUE]: membre(GUE, 21_874_300) },
+    jours: {},
     ...over,
   }
 }
 
-describe('l’évolution sur 7 jours', () => {
-  it('compte les jours entre deux dates', () => {
-    expect(ecartJours('2026-12-08', '2026-12-15')).toBe(7)
-    expect(ecartJours('2026-11-30', '2026-12-02')).toBe(2)
-  })
-
-  it('compare au relevé d’il y a exactement 7 jours quand il existe', () => {
-    const p = puissanceDoc({
-      '2026-12-07': { [FLO]: 70_000_000 },
-      '2026-12-08': { [FLO]: 79_000_000 },
-      '2026-12-15': { [FLO]: 80_111_650 },
-    })
-    expect(dateReference(p, local(15, 12))).toBe('2026-12-08')
-    const flo = lignesPuissance(p, local(15, 12)).find((l) => l.uid === FLO)!
+describe('l’évolution de la puissance héros', () => {
+  it('compare à la semaine de référence, membre par membre', () => {
+    const ref = puissanceDoc('2026-W50', 79_000_000)
+    const flo = lignesPuissance(puissanceDoc('2026-W51', 80_111_650), ref).find((l) => l.uid === FLO)!
     expect(flo.evolution).toBe(1_111_650)
   })
 
-  it('prend la date la plus proche d’il y a 7 jours, la plus ancienne à égalité', () => {
-    const p = puissanceDoc({ '2026-12-06': {}, '2026-12-10': {}, '2026-12-15': {} })
-    // Cible le 08 : le 06 et le 10 sont à 2 jours, on garde le 06.
-    expect(dateReference(p, local(15, 12))).toBe('2026-12-06')
-    const q = puissanceDoc({ '2026-12-11': {}, '2026-12-13': {} })
-    expect(dateReference(q, local(15, 12))).toBe('2026-12-11')
+  it('rend « — » sans relevé de référence, jamais 0', () => {
+    const l = lignesPuissance(puissanceDoc('2026-W51', 80_111_650), undefined)
+    expect(l.every((x) => x.evolution === null)).toBe(true)
+    expect(totalDe(l.map((x) => x.evolution))).toBeNull()
   })
 
-  it('ne compare jamais au relevé courant lui-même : sans antériorité, « — »', () => {
-    const p = puissanceDoc({ '2026-12-15': { [FLO]: 80_111_650 } })
-    expect(dateReference(p, local(15, 12))).toBeNull()
-    expect(lignesPuissance(p, local(15, 12)).every((l) => l.evolution === null)).toBe(true)
+  it('rend « — » pour un membre absent, ou sans puissance, dans la référence', () => {
+    const p = puissanceDoc('2026-W51', 80_111_650)
+    const sansFlo = puissanceDoc('2026-W50', 1, { membres: { [GUE]: membre(GUE, 20_000_000) } })
+    const l = lignesPuissance(p, sansFlo)
+    expect(l.find((x) => x.uid === FLO)!.evolution).toBeNull()
+    expect(l.find((x) => x.uid === GUE)!.evolution).toBe(1_874_300)
+    expect(lignesPuissance(p, puissanceDoc('2026-W50', null)).find((x) => x.uid === FLO)!.evolution).toBeNull()
   })
 
-  it('rend « — » pour un membre absent du jour de référence', () => {
-    const p = puissanceDoc({ '2026-12-08': { [FLO]: 79_000_000 } })
-    const gue = lignesPuissance(p, local(15, 12)).find((l) => l.uid === GUE)!
-    expect(gue.evolution).toBeNull()
-  })
-
-  it('se cale sur la date du relevé (`releveAt`), pas sur l’horloge de qui regarde', () => {
-    const p = puissanceDoc({ '2026-12-08': { [FLO]: 79_000_000 }, '2026-12-15': {} })
-    // Regardé le 30 décembre : la référence reste le 08, sept jours avant le relevé du 15.
-    expect(dateReference(p, local(30, 12))).toBe('2026-12-08')
-  })
-
-  it('sur les fixtures : Ondine77, arrivée le jour du relevé, n’a pas d’évolution', () => {
-    const l = lignesPuissance(PUISSANCES[0], local(15, 12))
+  it('sur les fixtures : Ondine77, arrivée après la référence, n’a pas d’évolution', () => {
+    const l = lignesPuissance(PUISSANCES[0], PUISSANCES[1])
     expect(l.find((x) => x.nom === 'Ondine77')!.evolution).toBeNull()
     expect(l.find((x) => x.nom === 'Floflolerigolo')!.evolution).toBeGreaterThan(0)
   })
 })
 
+describe('un relevé de puissance par semaine', () => {
+  const ancien = puissanceDoc('', 1, { id: 'ehpad-wrgs' })
+
+  it('range l’ancien document unique dans la semaine de son relevé', () => {
+    expect([...puissancesDe([ancien], 'aid-epad').keys()]).toEqual(['2026-W51'])
+  })
+
+  it('le document par semaine l’emporte sur l’ancien, même publié avant lui', () => {
+    const neuf = puissanceDoc('2026-W51', 2, { publieAt: 1 })
+    expect(puissancesDe([ancien, neuf], 'aid-epad').get('2026-W51')).toBe(neuf)
+  })
+
+  it('ne mélange pas les alliances', () => {
+    const autre = puissanceDoc('2026-W50', 3, { allianceId: 'aid-autre' })
+    expect([...puissancesDe([autre, ancien], 'aid-epad').keys()]).toEqual(['2026-W51'])
+  })
+})
+
 describe('le tri de la puissance', () => {
   it('trie par puissance héros décroissante par défaut', () => {
-    const l = lignesPuissance(PUISSANCES[0], local(15, 12))
+    const l = lignesPuissance(PUISSANCES[0], PUISSANCES[1])
     const t = trie(l, (x) => cleTriPuissance(x, 'heroPower'), 'desc')
     expect(t[0].nom).toBe('Kalimera')
     expect(t[1].nom).toBe('Floflolerigolo')
@@ -266,13 +247,13 @@ describe('le tri de la puissance', () => {
   })
 
   it('range une puissance inconnue en bas, jamais en tête d’un tri croissant', () => {
-    const p = puissanceDoc({})
-    const t = trie(lignesPuissance(p, local(15, 12)), (x) => cleTriPuissance(x, 'armyPower'), 'asc')
+    const p = puissanceDoc('2026-W51', 1)
+    const t = trie(lignesPuissance(p, undefined), (x) => cleTriPuissance(x, 'armyPower'), 'asc')
     expect(t[t.length - 1].armyPower).toBeNull()
   })
 
   it('range une évolution inconnue en bas', () => {
-    const l = lignesPuissance(PUISSANCES[0], local(15, 12))
+    const l = lignesPuissance(PUISSANCES[0], PUISSANCES[1])
     const t = trie(l, (x) => cleTriPuissance(x, 'evolution'), 'desc')
     expect(t[t.length - 1].evolution).toBeNull()
   })

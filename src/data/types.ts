@@ -194,9 +194,9 @@ export interface LigneTacheSecrete {
   abbr: string | null
 }
 
-// ──────────────────────────────────────────────────── Suivi VS (collection `vs`)
+// ──────────────────────────────────────────────────── VS (collection `vs`)
 //
-// Depuis CANA-76, le Suivi VS lit une VRAIE collection Firestore : `vs`, un document par
+// Depuis CANA-76, la page VS lit une VRAIE collection Firestore : `vs`, un document par
 // alliance et par semaine, écrit par le publieur du ticket frère CANA-75.
 //
 //   docId  = `<alliance normalisée>_<année>_<semaine>` — ex. `ehpad-wrgs_2026_50`
@@ -323,7 +323,7 @@ export interface SemaineDons {
   jours: Record<string, Record<string, number>>
 }
 
-/** Un membre dans `puissance/{alliance}.membres` — le dernier relevé. */
+/** Un membre dans un document `puissance` — le dernier relevé de la semaine. */
 export interface MembrePuissance {
   uid: string
   nom: string
@@ -334,10 +334,12 @@ export interface MembrePuissance {
   lv: number | null
 }
 
-/** `puissance/{alliance}` — la puissance des membres d'une alliance, et son historique. */
+/** `puissance/{alliance}_{année}_{semaine}` — la puissance des membres, une semaine. */
 export interface PuissanceAlliance {
-  /** Le docId = le slug d'alliance (`ehpad-wrgs`), le même que dans `vs` et `dons`. */
+  /** Le docId. Ancien format (APK ≤ 0.6.56) : le slug d'alliance seul, sans semaine. */
   id: string
+  /** « 2026-W51 », ou `''` dans l'ancien format. */
+  semaineIso: string
   allianceId: string
   alliance: string
   tag: string
@@ -347,6 +349,6 @@ export interface PuissanceAlliance {
   /** Horloge de l'appareil au relevé, en **secondes**. */
   releveAt: number | null
   membres: Record<string, MembrePuissance>
-  /** `'AAAA-MM-JJ'` → uid → heroPower. 30 jours au plus. */
+  /** Le jour (`'1'`…`'7'`, ou une date dans l'ancien format) → uid → heroPower. */
   jours: Record<string, Record<string, number>>
 }

@@ -384,7 +384,7 @@ export const RESULTAT_TACHES: ChunkResultat[] = [
   },
 ]
 
-// ────────────────────────────────────────── Suivi VS (collection `vs`, CANA-75/76)
+// ────────────────────────────────────────── VS (collection `vs`, CANA-75/76)
 //
 // Deux semaines, comme en vrai : une semaine en cours (partielle, pas de cumul publié) et
 // la semaine précédente (complète, avec son `jours.total`). C'est ce qui rend vérifiables
@@ -573,8 +573,7 @@ export const SEMAINES_VS: SemaineVs[] = [
 // Valeurs du relevé réel d'EHPAD WRGS [EPAD], semaine 2026-W51, mardi (jour 2) — les
 // sept premiers noms et leurs chiffres sont ceux de l'écran du jeu ; les autres membres et
 // leurs uid sont inventés. ⚠️ Ici les dates sont FIXES (et non relatives à l'ouverture) :
-// la semaine affichée est une semaine précise, et l'écran sait dire qu'elle n'est pas la
-// semaine courante — c'est justement ce repli qu'on veut voir fonctionner en Démo.
+// la semaine affichée est une semaine précise, celle du repère des ligues.
 
 const EPAD = '9b3e5f17c2a84d6e8f0a1b2c3d4e5f60'
 const AL_EPAD = { allianceId: EPAD, alliance: 'EHPAD WRGS', tag: 'EPAD' }
@@ -608,7 +607,7 @@ const jourDons = (lot: BrouillonMembre[], i: 2 | 3) => Object.fromEntries(lot.ma
 
 export const SEMAINES_DONS: SemaineDons[] = [
   {
-    // La semaine relevée : lundi complet, mardi en cours (Daily de mardi).
+    // La semaine relevée : lundi complet, mardi en cours.
     id: 'ehpad-wrgs_2026_51',
     semaineIso: '2026-W51',
     annee: 2026,
@@ -622,7 +621,7 @@ export const SEMAINES_DONS: SemaineDons[] = [
     jours: { '1': jourDons(MEMBRES_EPAD, 2), '2': jourDons(MEMBRES_EPAD, 3) },
   },
   {
-    // La semaine précédente, complète jusqu'au dimanche : son Daily est celui du DIMANCHE.
+    // La semaine précédente, complète jusqu'au dimanche.
     id: 'ehpad-wrgs_2026_50',
     semaineIso: '2026-W50',
     annee: 2026,
@@ -647,38 +646,40 @@ export const SEMAINES_DONS: SemaineDons[] = [
   },
 ]
 
-/** L'historique de heroPower : quelques jours, avec des trous (l'APK ne relève pas tous les jours). */
-const HISTORIQUE_JOURS: [string, number][] = [
-  // [date, part de la progression d'il y a 7 jours à aujourd'hui déjà faite]
-  ['2026-12-06', 0],
-  ['2026-12-08', 0.2],
-  ['2026-12-11', 0.55],
-  ['2026-12-13', 0.8],
-  ['2026-12-15', 1],
-]
+/**
+ * Deux semaines, de part et d'autre du changement de ligue : S39 – Semaine 4 sert de
+ * référence à l'évolution de S40 – Semaine 1. ⚠️ La progression est INVENTÉE (0,8 % à 4 %).
+ */
+const puissanceSemaine = (
+  semaine: number,
+  jour: number,
+  part: (i: number) => number,
+): PuissanceAlliance => ({
+  id: `ehpad-wrgs_2026_${semaine}`,
+  semaineIso: `2026-W${semaine}`,
+  ...AL_EPAD,
+  publieAt: quand(jour, 10, 44),
+  publiePar: '1133128001001524',
+  source: 'apk-passif',
+  releveAt: Math.floor(quand(jour, 10, 41) / 1000),
+  membres: Object.fromEntries(
+    // Ondine77 vient d'arriver : absente de la référence, donc « — » en évolution.
+    MEMBRES_EPAD.filter((b) => b[1] !== 'Ondine77' || semaine === 51).map((b, i) => [
+      b[0],
+      {
+        uid: b[0],
+        nom: b[1],
+        heroPower: Math.round(b[6] * part(i)),
+        armyPower: b[7],
+        power: b[8],
+        lv: b[9],
+      },
+    ]),
+  ),
+  jours: {},
+})
 
 export const PUISSANCES: PuissanceAlliance[] = [
-  {
-    id: 'ehpad-wrgs',
-    ...AL_EPAD,
-    publieAt: quand(15, 10, 44),
-    publiePar: '1133128001001524',
-    source: 'apk-passif',
-    releveAt: Math.floor(quand(15, 10, 41) / 1000),
-    membres: Object.fromEntries(
-      MEMBRES_EPAD.map((b) => [b[0], { uid: b[0], nom: b[1], heroPower: b[6], armyPower: b[7], power: b[8], lv: b[9] }]),
-    ),
-    jours: Object.fromEntries(
-      HISTORIQUE_JOURS.map(([date, part]) => [
-        date,
-        Object.fromEntries(
-          MEMBRES_EPAD
-            // Ondine77 vient d'arriver : pas d'historique, donc « — » en évolution.
-            .filter((b) => b[1] !== 'Ondine77' || date === '2026-12-15')
-            // Progression sur 7 jours inventée : de 0,4 % à 4 % de la puissance héros.
-            .map((b, i) => [b[0], Math.round(b[6] - b[6] * ((i % 5) + 1) * 0.008 * (1 - part))]),
-        ),
-      ]),
-    ),
-  },
+  puissanceSemaine(51, 15, () => 1),
+  puissanceSemaine(50, 13, (i) => 1 - ((i % 5) + 1) * 0.008),
 ]

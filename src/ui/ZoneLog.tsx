@@ -22,7 +22,7 @@
  * ── LE VOCABULAIRE EST CELUI DU JOURNAL DE L'APK ────────────────────────────────────
  *
  * Monospace, heure en tête, coût à droite, et « ce qui n'a PAS été demandé » écrit noir sur
- * blanc en dessous. Même convention que `.journal` dans le Suivi VS, même raison.
+ * blanc en dessous. Même convention que `.journal` dans la page VS, même raison.
  */
 
 import { useState } from 'react'

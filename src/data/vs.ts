@@ -175,12 +175,6 @@ export function classement(r: ReleveVs | undefined, aid: string): JoueurVs[] {
 export const parSemaineDecroissante = (a: SemaineVs, b: SemaineVs): number =>
   b.semaineIso.localeCompare(a.semaineIso) || a.id.localeCompare(b.id)
 
-/** « 2026-W50 » → « semaine 50 · 2026 ». Le libellé du sélecteur. */
-export function libelleSemaine(iso: string): string {
-  const m = /^(\d{4})-W(\d{1,2})$/.exec(iso)
-  return m ? `semaine ${Number(m[2])} · ${m[1]}` : iso || '(semaine inconnue)'
-}
-
 // ──────────────────────────────────────────── QUELLE ALLIANCE ON REGARDE (CANA-79)
 //
 // Plusieurs bots publient dans `vs`, donc plusieurs alliances. Un écran qui empile les

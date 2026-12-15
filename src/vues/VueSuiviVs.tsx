@@ -1,5 +1,5 @@
 /**
- * SUIVI VS — la semaine du duel, jour par jour, lue dans la collection `vs`.
+ * VS — la semaine du duel, jour par jour, lue dans la collection `vs`.
  *
  * ── CE QUE CET ÉCRAN EST DEVENU EN CANA-76 ──────────────────────────────────────────
  *
@@ -49,9 +49,11 @@
  * une entrée promet un choix qui n'existe pas.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { duree, nombre } from '../data/format'
 import { useHorloge, useSemainesVs } from '../data/hooks'
+import { libelleLigue, semaineOuverte } from '../data/ligue'
+import { jourDeJeu } from '../data/membres'
 import type { AllianceVs, ReleveVs, SemaineVs } from '../data'
 import {
   CLES_JOURS,
@@ -65,7 +67,6 @@ import {
   joursManquants,
   libelleAlliancePubliante,
   libelleJour,
-  libelleSemaine,
   nomJour,
   parSemaineDecroissante,
   releveDe,
@@ -76,8 +77,10 @@ import {
   type OrigineReleve,
 } from '../data/vs'
 import { useAllianceVs } from '../reglages/allianceVs'
+import { useSemaineChoisie } from '../reglages/semaineLigue'
 import { BoutonCopier } from '../ui/BoutonCopier'
 import { Avertissement, EnteteVue, Flux, Vide } from '../ui/Briques'
+import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 
 /**
  * Le code du filtre. `AUCUN` n'est pas une quatrième position : c'est « le défaut n'a pas
@@ -109,6 +112,7 @@ export function VueSuiviVs() {
   const maintenant = useHorloge(30_000)
   const flux = useSemainesVs()
   const { choisie: allianceMemorisee, memorise: memoriseAlliance } = useAllianceVs()
+  const semaineChoisie = useSemaineChoisie()
 
   const toutes = useMemo(
     () => [...flux.donnees].sort(parSemaineDecroissante),
@@ -124,23 +128,16 @@ export function VueSuiviVs() {
     [toutes, alliance],
   )
 
-  // LA SEMAINE CHOISIE EST UN docId, PAS UN RANG. Un instantané qui ajoute la semaine
-  // suivante décalerait tous les rangs : celui qui lit la semaine 49 se retrouverait
-  // devant la 50 sans avoir rien touché.
-  const [choisie, setChoisie] = useState<string | null>(null)
-  const semaine = semaines.find((s) => s.id === choisie) ?? semaines[0]
-
-  // Une semaine qui disparaît de la liste — purge, renommage, ou simple changement
-  // d'alliance — ne doit pas figer l'écran sur un identifiant mort : on retombe sur la
-  // plus récente, qui est déjà ce qui s'affiche.
-  useEffect(() => {
-    if (choisie && !semaines.some((s) => s.id === choisie)) setChoisie(null)
-  }, [choisie, semaines])
+  // LA LIGUE ET LA SEMAINE : un choix commun aux trois pages.
+  const courante = jourDeJeu(maintenant).semaineIso
+  const publiees = semaines.map((s) => s.semaineIso)
+  const ouverte = semaineOuverte(semaineChoisie, publiees, courante)
+  const semaine = semaines.find((s) => s.semaineIso === ouverte)
 
   return (
     <>
       <EnteteVue
-        titre="Suivi VS"
+        titre="VS"
         quoi="La semaine du duel : chaque jour, le face-à-face des deux alliances et le classement des joueurs. Lecture seule — le site n’écrit rien, et aucun score ne part dans le chat du jeu."
       />
 
@@ -151,9 +148,8 @@ export function VueSuiviVs() {
         quoiVide={
           'La collection `vs` répond, et elle est vide : aucune semaine de duel n’y a encore ' +
           'été publiée.\n' +
-          'La publication est un geste du publieur PC (CANA-75) — il lit l’archive de ' +
-          'l’APK et écrit le document de la semaine. Rien n’est cassé côté site.\n' +
-          'En attendant, repasse en Démo dans les Réglages pour voir l’écran rempli.'
+          'Dans l’application, tire la liste vers le bas pour mettre à jour. Rien n’est ' +
+          'cassé côté site.'
         }
       >
         {() => (
@@ -166,26 +162,15 @@ export function VueSuiviVs() {
               surChoix={memoriseAlliance}
             />
 
+            <SelecteurLigue ouverte={ouverte} publiees={publiees} courante={courante} />
+
             {semaine ? (
               // `key` SUR LE docId : changer de semaine — ou d'alliance — remonte le bloc,
               // donc remet le sous-onglet et le filtre à leur défaut. Sans ça, on resterait
-              // ancré sur « jeudi » en passant sur une semaine qui n'a que lundi : un
-              // onglet grisé ouvert d'office, et personne pour comprendre pourquoi.
-              <Semaine
-                key={semaine.id}
-                semaine={semaine}
-                semaines={semaines}
-                choisie={semaine.id}
-                surChoix={setChoisie}
-                maintenant={maintenant}
-              />
+              // ancré sur « jeudi » en passant sur une semaine qui n'a que lundi.
+              <Semaine key={semaine.id} semaine={semaine} maintenant={maintenant} />
             ) : (
-              // Démo : la liste n'est jamais vide, donc `Flux` ne peint pas son blanc Live.
-              // Ce repli existe pour que l'écran ne puisse pas se rendre sur `undefined`.
-              <Vide
-                titre="Aucune semaine publiée"
-                quoi={'Aucun document de duel n’est disponible pour le moment.'}
-              />
+              <SemaineSansReleve iso={ouverte} courante={courante} />
             )}
           </>
         )}
@@ -195,7 +180,7 @@ export function VueSuiviVs() {
 }
 
 /**
- * « TON ALLIANCE : … » — l'en-tête du Suivi VS (CANA-79).
+ * « TON ALLIANCE : … » — l'en-tête de la page VS (CANA-79).
  *
  * ── TROIS FORMES, POUR TROIS SITUATIONS QUI NE SE RESSEMBLENT PAS ───────────────────
  *
@@ -257,18 +242,12 @@ function SelecteurAlliance({
   )
 }
 
-/** Une semaine ouverte : le sélecteur, les sous-onglets, la carte de tête et le tableau. */
+/** Une semaine ouverte : les sous-onglets, la carte de tête et le tableau. */
 function Semaine({
   semaine,
-  semaines,
-  choisie,
-  surChoix,
   maintenant,
 }: {
   semaine: SemaineVs
-  semaines: SemaineVs[]
-  choisie: string
-  surChoix: (id: string) => void
   maintenant: number
 }) {
   const [filtre, setFiltre] = useState(F_AUCUN)
@@ -326,7 +305,6 @@ function Semaine({
   return (
     <>
       <div className="rangee" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
-        <SelecteurSemaine semaines={semaines} choisie={choisie} surChoix={surChoix} />
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
           royaume {semaine.royaume || '—'}
           {semaine.publieAt
@@ -511,45 +489,6 @@ function Semaine({
 }
 
 /**
- * LE SÉLECTEUR DE SEMAINE — un `select`, et pas une rangée de segments.
- *
- * Les semaines s'accumulent : à la dixième, une rangée de boutons déborderait ou se
- * mettrait à défiler horizontalement, ce qui est le pire des deux mondes. Le `select` reste
- * de taille constante et il est utilisable au clavier sans rien écrire.
- *
- * ⚠️ IL NE PORTE PLUS LE TAG DE L'ALLIANCE, et ce n'est pas un oubli : depuis CANA-79 les
- * semaines qui lui arrivent appartiennent TOUTES à l'alliance retenue en tête d'écran. Un
- * rappel du tag sur chaque ligne laisserait croire qu'on peut encore en changer ici.
- */
-function SelecteurSemaine({
-  semaines,
-  choisie,
-  surChoix,
-}: {
-  semaines: SemaineVs[]
-  choisie: string
-  surChoix: (id: string) => void
-}) {
-  if (semaines.length <= 1) {
-    return <span style={{ fontWeight: 600 }}>{libelleSemaine(semaines[0]?.semaineIso ?? '')}</span>
-  }
-  return (
-    <label className="champ" style={{ margin: 0 }}>
-      <span className="tertiaire" style={{ fontSize: 11.5, marginRight: 8 }}>
-        Semaine
-      </span>
-      <select value={choisie} onChange={(e) => surChoix(e.target.value)} aria-label="Semaine du duel">
-        {semaines.map((s) => (
-          <option key={s.id} value={s.id}>
-            {libelleSemaine(s.semaineIso)}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-/**
  * D'OÙ VIENT LE TOTAL AFFICHÉ — et ça ne se dit que sur le sous-onglet Total.
  *
  * Deux chiffres différents peuvent être justes en même temps, et c'est exactement le cas
@@ -645,15 +584,14 @@ function Pied({ semaine }: { semaine: SemaineVs }) {
   const releves = CLES_JOURS.slice(0, VS_JOURS).filter((c) => !releveVide(semaine.jours[c]))
   return (
     <div className="journal">
-      {`vs/${semaine.id}`} · {libelleSemaine(semaine.semaineIso)}
+      {`vs/${semaine.id}`} · {libelleLigue(semaine.semaineIso)}
       {semaine.royaume > 0 && ` · royaume ${semaine.royaume}`}
       {'\n'}
       {releves.length} jour(s) relevé(s) sur {VS_JOURS}
       {semaine.publiePar && ` · publié par ${semaine.publiePar}`}
       {semaine.jours[VS_TOTAL] ? ' · classement de semaine publié' : ' · pas de classement de semaine'}
       {'\n'}
-      {'· lecture seule : le site ne publie rien ici — la semaine est écrite par le publieur PC, ' +
-        'qui n’envoie aucun octet au jeu'}
+      {'· lecture seule : la semaine est publiée par l’application'}
     </div>
   )
 }

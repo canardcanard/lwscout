@@ -4,9 +4,9 @@
  * ── CE N'EST PAS UNE SUPPRESSION, C'EST UNE MISE EN SOMMEIL ─────────────────────────
  *
  * Décision produit de Canard (chat Orchestration, 2026-12-13) : le site ne garde que le
- * **Suivi VS**. Les quatre pages de scan — Joueurs, Boucliers, Chasse, Tâches secrètes —
+ * **VS**. Les quatre pages de scan — Joueurs, Boucliers, Chasse, Tâches secrètes —
  * sont éteintes parce que leur chemin de données passe par un scan en jeu, et que le
- * contrôle de débit serveur (CANA-73/74) rend ce chemin coûteux à exposer. Le Suivi VS,
+ * contrôle de débit serveur (CANA-73/74) rend ce chemin coûteux à exposer. La page VS,
  * lui, se lit dans Firestore : deux requêtes ciblées en amont, zéro scan.
  *
  * Leur CODE RESTE. Effacer `VueJoueurs.tsx` ferait perdre, avec le fichier, tous les
@@ -16,10 +16,10 @@
  * ── CE QUE « DÉSACTIVÉE » VEUT DIRE, EXACTEMENT ─────────────────────────────────────
  *
  *   • l'onglet disparaît de la barre ;
- *   • la route n'est plus servie : `#joueurs` renvoie sur le Suivi VS, et l'ADRESSE est
+ *   • la route n'est plus servie : `#joueurs` renvoie sur la page VS, et l'ADRESSE est
  *     réécrite (`replaceState`) — une URL qui reste `#joueurs` en affichant le VS serait
  *     un lien qu'on enverrait à quelqu'un en croyant partager autre chose ;
- *   • le site s'ouvre directement sur le Suivi VS.
+ *   • le site s'ouvre directement sur la page VS.
  *
  * Aucun abonnement Firestore n'est ouvert par une page éteinte : ses hooks ne sont jamais
  * montés, puisque son composant ne l'est pas.
@@ -41,7 +41,7 @@ export const VUES = [
   { cle: 'boucliers', titre: 'Boucliers', rendu: VueBoucliers },
   { cle: 'chasse', titre: 'Chasse', rendu: VueChasse },
   { cle: 'taches', titre: 'Tâches secrètes', rendu: VueTachesSecretes },
-  { cle: 'vs', titre: 'Suivi VS', rendu: VueSuiviVs },
+  { cle: 'vs', titre: 'VS', rendu: VueSuiviVs },
   { cle: 'dons', titre: 'Dons', rendu: VueDons },
   { cle: 'puissance', titre: 'Puissance', rendu: VuePuissance },
   { cle: 'reglages', titre: 'Réglages', rendu: VueReglages },
@@ -64,7 +64,7 @@ export const PAGES_ACTIVES: Record<CleVue, boolean> = {
   taches: false,
   vs: true,
   // Le suivi de l'alliance (SCHEMA.md §4 quinquies, demande d'Anthony du 2026-12-15) : lu
-  // dans Firestore, publié par l'APK sans requête forgée — même nature que le Suivi VS.
+  // dans Firestore, publié par l'APK sans requête forgée — même nature que la page VS.
   dons: true,
   puissance: true,
   reglages: true,

@@ -1,7 +1,7 @@
 /**
  * « TON ALLIANCE : … » — l'en-tête des pages Dons et Puissance.
  *
- * Même comportement que celui du Suivi VS (`VueSuiviVs.tsx::SelecteurAlliance`), et la même
+ * Même comportement que celui de la page VS (`VueSuiviVs.tsx::SelecteurAlliance`), et la même
  * mémoire (`reglages/allianceVs.ts`, clé `allianceId`) : choisir son alliance sur une page
  * la choisit pour les trois. Une seule alliance ⇒ son nom, sans menu ; plusieurs ⇒ un
  * `select` ; aucune ⇒ rien (le blanc de `Flux` le dit déjà).
@@ -53,7 +53,7 @@ export function SelecteurAllianceSuivie({
       </label>
       <span className="tertiaire" style={{ fontSize: 11.5 }}>
         {alliances.length} alliances publient dans `{collection}` — ce choix est mémorisé par ce
-        navigateur, et vaut aussi pour le Suivi VS.
+        navigateur, et vaut pour les trois pages.
       </span>
     </div>
   )
