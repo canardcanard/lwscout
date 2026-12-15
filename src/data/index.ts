@@ -11,19 +11,16 @@
  * Et c'est tout. Aucun fichier de `src/vues/` ni de `src/ui/` n'a changé de forme : ils ne
  * connaissent que les types de `types.ts` et les hooks de `hooks.ts`.
  *
- * ── OÙ EST PASSÉE LA LIGNE DU DÉFAUT ────────────────────────────────────────────────
+ * ── LE MODE DÉMO A ÉTÉ RETIRÉ ───────────────────────────────────────────────────────
  *
- * Elle est dans `choixSource.ts` : `export const MODE_DEFAUT: ModeSource = 'fixtures'`.
- * Toujours une ligne, toujours un seul endroit — mais elle ne décide plus que du mode
- * d'OUVERTURE, parce qu'un utilisateur peut maintenant basculer en Live depuis les
- * Réglages. Le défaut reste la démonstration tant que la base est vide : une base branchée
- * sans données donne cinq écrans blancs, ce qui montre moins qu'une démonstration.
+ * `choixSource.ts` ne branche plus que Firestore : la bascule Démo / Live n'existe plus,
+ * et les fixtures ne servent qu'au banc de contrat.
  *
  * ⚠️ DÉPENDANCE BLOQUANTE AVANT TOUTE MISE EN LIGNE : les règles de sécurité Firestore.
  * Le mode Live lit une base dont les règles ne sont pas encore déployées — il se heurtera
  * à `permission-denied`, et l'écran le DIT tel quel. On ne contourne pas la question en
  * ouvrant largement les permissions pour débloquer le développement ; c'est précisément
- * pour ça que la console reste en lecture seule et que le défaut reste les fixtures.
+ * pour ça que l'écran dit le refus tel quel au lieu de le masquer.
  */
 
 export * from './choixSource'

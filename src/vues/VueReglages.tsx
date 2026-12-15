@@ -30,7 +30,7 @@
 import { useState } from 'react'
 import { duree, nombre, position } from '../data/format'
 import { useBots, useHorloge, useJoueurs } from '../data/hooks'
-import { choisisMode, useModeSource, useSourceActive, type ModeSource } from '../data'
+import { useModeSource, useSourceActive } from '../data'
 import { useAuth } from '../data/auth'
 import { firebaseConfigure, projetFirebase } from '../data/firebase'
 import { useBilanLot, useResultatJoueurs } from '../moteur/file'
@@ -136,7 +136,7 @@ export function VueReglages() {
       />
 
       <div className="grille-reglages">
-        <CarteSource mode={mode} />
+        <CarteSource />
 
         <section className="carte">
           <h2 className="carte-titre">UID — l’identité et la cible</h2>
@@ -215,23 +215,6 @@ export function VueReglages() {
             réglage qui suit le navigateur reste honnête tant que rien ne suit l’utilisateur.
           </p>
 
-          {mode === 'fixtures' && (
-            <p className="aide">
-              Jeu de démonstration — trois UID pour voir les trois cas :{' '}
-              <button type="button" className="lien" onClick={() => setSaisie('2093638401001524')}>
-                2093638401001524
-              </button>{' '}
-              (bot dans l’alliance),{' '}
-              <button type="button" className="lien" onClick={() => setSaisie('1884220031001509')}>
-                1884220031001509
-              </button>{' '}
-              (aucun bot),{' '}
-              <button type="button" className="lien" onClick={() => setSaisie('9999999999999999')}>
-                9999999999999999
-              </button>{' '}
-              (introuvable).
-            </p>
-          )}
         </section>
 
         <section className="carte">
@@ -340,46 +323,17 @@ export function VueReglages() {
  * de sécurité ne sont pas déployées, la lecture peut être refusée : l'écran l'écrit alors
  * mot pour mot, avec le code d'erreur. Les deux cas sont annoncés ICI, avant la bascule.
  */
-function CarteSource({ mode }: { mode: ModeSource }) {
+function CarteSource() {
   const source = useSourceActive()
   const configure = firebaseConfigure()
   const projet = projetFirebase()
-  const live = mode === 'firestore'
 
   return (
     <section className="carte">
       <h2 className="carte-titre">Source de données</h2>
 
-      <div className="champ">
-        <label htmlFor="r-source">Ce que les écrans affichent</label>
-        <div className="segments" role="group" aria-label="Source de données" id="r-source">
-          <button
-            type="button"
-            className="segment"
-            aria-pressed={!live}
-            onClick={() => choisisMode('fixtures')}
-          >
-            Démo (fixtures)
-          </button>
-          <button
-            type="button"
-            className="segment"
-            aria-pressed={live}
-            disabled={!configure}
-            title={
-              configure
-                ? undefined
-                : 'Ce build n’embarque pas de configuration Firebase — voir ci-dessous.'
-            }
-            onClick={() => choisisMode('firestore')}
-          >
-            Firestore (live)
-          </button>
-        </div>
-      </div>
-
       <div className="rangee">
-        <Pilule ton={live ? 'vert' : 'gris'}>{live ? 'LIVE' : 'DÉMO'}</Pilule>
+        <Pilule ton={configure ? 'vert' : 'gris'}>LIVE</Pilule>
         <span className="tertiaire">
           source : <span className="num" style={{ fontSize: 12 }}>{source.nom}</span> · lecture seule
         </span>
@@ -399,7 +353,7 @@ function CarteSource({ mode }: { mode: ModeSource }) {
           indisponible ici. Copie <code>.env.example</code> en <code>.env.local</code>,
           renseigne les six valeurs du projet, et relance — rien de tout cela n’est versionné.
         </div>
-      ) : live ? (
+      ) : (
         <>
           <EtatConnexionAnonyme />
           <div className="avertissement ambre">
@@ -412,26 +366,15 @@ function CarteSource({ mode }: { mode: ModeSource }) {
             qu’aucune tâche n’a abouti&nbsp;: ce n’est pas une panne, l’écran le dit.
           </div>
         </>
-      ) : (
-        <p className="aide">
-          Le mode Live lira le projet <code>{projet}</code> en abonnement temps réel, après
-          connexion anonyme, et activera la vraie file d’attente. Le défaut reste la
-          démonstration : une base branchée mais vide montre moins qu’un jeu de fixtures, et
-          la bascule doit être un geste conscient.
-        </p>
       )}
 
       <p className="aide">
-        Mémorisé dans ce navigateur (`localStorage`), comme l’UID. Basculer coupe les
-        abonnements en cours et en rouvre autant sur l’autre source — le journal du bas
-        d’écran en garde la trace, étiquetée <code>LIVE</code> ou <code>DÉMO</code>.
+        Le mode démo a été retiré : le site lit toujours Firestore. Sans configuration
+        Firebase, les écrans restent vides et le disent, plutôt que d’afficher des chiffres
+        inventés.
       </p>
 
-      <Pilule ton="gris">
-        {live
-          ? 'tâches `read` seulement — aucun message ne part dans le jeu'
-          : 'démonstration — rien n’est écrit, rien n’est lu'}
-      </Pilule>
+      <Pilule ton="gris">tâches `read` seulement — aucun message ne part dans le jeu</Pilule>
     </section>
   )
 }
