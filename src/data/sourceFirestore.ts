@@ -65,8 +65,12 @@ import type {
   EtatTunnel,
   Joueur,
   JoueurVs,
+  MembreDons,
+  MembrePuissance,
   PhaseTunnel,
+  PuissanceAlliance,
   ReleveVs,
+  SemaineDons,
   SemaineVs,
   StatutBot,
   StatutTache,
@@ -117,6 +121,13 @@ export const FENETRE_DERNIER_RESULTAT = 25
  * donc cet écran ne dépend d'aucune déclaration dans `firestore.indexes.json`.
  */
 export const PLAFOND_SEMAINES_VS = 12
+
+/**
+ * `dons` et `puissance` : même plafond de 12 que `vs`, imposé par les mêmes règles
+ * (`request.query.limit <= 12`, SCHEMA.md §4 quinquies). Au-delà, la requête est REFUSÉE.
+ */
+export const PLAFOND_DONS = 12
+export const PLAFOND_PUISSANCE = 12
 
 // ────────────────────────────────────────────────── la lecture défensive des champs
 
@@ -364,6 +375,94 @@ function enJoueursVs(brut: unknown): JoueurVs[] {
 export function semaineDuDocId(id: string): string {
   const m = /_(\d{4})_(\d{1,2})$/.exec(id)
   return m ? `${m[1]}-W${m[2].padStart(2, '0')}` : ''
+}
+
+/** Une map `uid → nombre`, recopiée en ne gardant que les nombres. */
+function enMapNombres(brut: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  if (!estObjet(brut)) return out
+  for (const [uid, v] of Object.entries(brut)) {
+    const n = nb(v)
+    if (n !== null) out[uid] = n
+  }
+  return out
+}
+
+/** Une map de jours (`'1'` ou `'AAAA-MM-JJ'`) → map `uid → nombre`. */
+function enJours(brut: unknown): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {}
+  if (!estObjet(brut)) return out
+  for (const [cle, v] of Object.entries(brut)) if (estObjet(v)) out[cle] = enMapNombres(v)
+  return out
+}
+
+/**
+ * `dons/{alliance}_{année}_{semaine}` → `SemaineDons` (SCHEMA.md §4 quinquies).
+ *
+ * `publieAt` passe en ms comme tout `Timestamp` ; `releveAt` reste en SECONDES et
+ * `weeklyDonateTime` en MILLISECONDES — ce sont les unités du publieur, les convertir
+ * ferait diverger le site de l'APK.
+ */
+export function enSemaineDons(id: string, d: DocumentData): SemaineDons {
+  const membres: Record<string, MembreDons> = {}
+  if (estObjet(d.membres)) {
+    for (const [uid, m] of Object.entries(d.membres)) {
+      if (!estObjet(m)) continue
+      membres[uid] = {
+        uid,
+        nom: txt(m.nom) ?? '(sans nom)',
+        weekly: nb(m.weekly) ?? 0,
+        weeklyDonateTime: nb(m.weeklyDonateTime) ?? 0,
+        rang: nb(m.rang) ?? 0,
+      }
+    }
+  }
+  const semaineIso = txt(d.semaineIso) ?? semaineDuDocId(id)
+  return {
+    id,
+    semaineIso,
+    annee: nb(d.annee) ?? (Number(semaineIso.slice(0, 4)) || 0),
+    semaine: nb(d.semaine) ?? (Number(semaineIso.slice(6)) || 0),
+    allianceId: txt(d.allianceId) ?? '',
+    alliance: txt(d.alliance) ?? '',
+    tag: txt(d.tag) ?? '',
+    publieAt: enMs(d.publieAt),
+    publiePar: txt(d.publiePar) ?? '',
+    source: txt(d.source) ?? '',
+    releveAt: nb(d.releveAt),
+    membres,
+    jours: enJours(d.jours),
+  }
+}
+
+/** `puissance/{alliance}` → `PuissanceAlliance`. Une puissance absente reste `null`, pas 0. */
+export function enPuissance(id: string, d: DocumentData): PuissanceAlliance {
+  const membres: Record<string, MembrePuissance> = {}
+  if (estObjet(d.membres)) {
+    for (const [uid, m] of Object.entries(d.membres)) {
+      if (!estObjet(m)) continue
+      membres[uid] = {
+        uid,
+        nom: txt(m.nom) ?? '(sans nom)',
+        heroPower: nb(m.heroPower),
+        armyPower: nb(m.armyPower),
+        power: nb(m.power),
+        lv: nb(m.lv),
+      }
+    }
+  }
+  return {
+    id,
+    allianceId: txt(d.allianceId) ?? '',
+    alliance: txt(d.alliance) ?? '',
+    tag: txt(d.tag) ?? '',
+    publieAt: enMs(d.publieAt),
+    publiePar: txt(d.publiePar) ?? '',
+    source: txt(d.source) ?? '',
+    releveAt: nb(d.releveAt),
+    membres,
+    jours: enJours(d.jours),
+  }
 }
 
 // ──────────────────────────────────────────────────────── les erreurs, dites en clair
@@ -710,6 +809,43 @@ const semainesVs = partage<SemaineVs[]>({
   ),
 })
 
+/**
+ * LES SEMAINES DE DONS — même forme de requête que `vs` : `orderBy(semaineIso desc)` sur un
+ * champ simple (index automatique), plafond 12 imposé par les règles. Le choix d'alliance
+ * se fait côté écran, comme pour le Suivi VS.
+ *
+ * ⚠️ Tant que les règles `dons` ne sont pas déployées, la clause fourre-tout refuse la
+ * lecture (`permission-denied`) : l'écran le dit en « pas encore de données publiées ».
+ */
+const semainesDons = partage<SemaineDons[]>({
+  nom: 'dons',
+  vide: [],
+  notes: [
+    `plafond : les ${PLAFOND_DONS} semaines les plus récentes (orderBy semaineIso desc)`,
+    'lecture seule : la publication est le travail de l’APK (SCHEMA.md §4 quinquies)',
+  ],
+  ouvre: ecouteCollection(
+    'dons',
+    () => query(collection(firestore(), 'dons'), orderBy('semaineIso', 'desc'), limit(PLAFOND_DONS)),
+    (d) => enSemaineDons(d.id, d.data()),
+  ),
+})
+
+/** LA PUISSANCE — un document par alliance, sans tri (il y en a une poignée), plafond 12. */
+const puissances = partage<PuissanceAlliance[]>({
+  nom: 'puissance',
+  vide: [],
+  notes: [
+    `plafond : ${PLAFOND_PUISSANCE} alliances (un document par alliance)`,
+    'lecture seule : la publication est le travail de l’APK (SCHEMA.md §4 quinquies)',
+  ],
+  ouvre: ecouteCollection(
+    'puissance',
+    () => query(collection(firestore(), 'puissance'), limit(PLAFOND_PUISSANCE)),
+    (d) => enPuissance(d.id, d.data()),
+  ),
+})
+
 export const sourceFirestore: SourceDonnees = {
   nom: 'firestore',
   provenance:
@@ -724,4 +860,6 @@ export const sourceFirestore: SourceDonnees = {
   taches,
   dernierResultatTaches: dernierResultat,
   semainesVs,
+  semainesDons,
+  puissances,
 }

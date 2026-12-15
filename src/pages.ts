@@ -28,7 +28,9 @@
 import { VueBoucliers } from './vues/VueBoucliers'
 import { VueBots } from './vues/VueBots'
 import { VueChasse } from './vues/VueChasse'
+import { VueDons } from './vues/VueDons'
 import { VueJoueurs } from './vues/VueJoueurs'
+import { VuePuissance } from './vues/VuePuissance'
 import { VueReglages } from './vues/VueReglages'
 import { VueSuiviVs } from './vues/VueSuiviVs'
 import { VueTachesSecretes } from './vues/VueTachesSecretes'
@@ -40,6 +42,8 @@ export const VUES = [
   { cle: 'chasse', titre: 'Chasse', rendu: VueChasse },
   { cle: 'taches', titre: 'Tâches secrètes', rendu: VueTachesSecretes },
   { cle: 'vs', titre: 'Suivi VS', rendu: VueSuiviVs },
+  { cle: 'dons', titre: 'Dons', rendu: VueDons },
+  { cle: 'puissance', titre: 'Puissance', rendu: VuePuissance },
   { cle: 'reglages', titre: 'Réglages', rendu: VueReglages },
 ] as const
 
@@ -59,6 +63,10 @@ export const PAGES_ACTIVES: Record<CleVue, boolean> = {
   chasse: false,
   taches: false,
   vs: true,
+  // Le suivi de l'alliance (SCHEMA.md §4 quinquies, demande d'Anthony du 2026-12-15) : lu
+  // dans Firestore, publié par l'APK sans requête forgée — même nature que le Suivi VS.
+  dons: true,
+  puissance: true,
   reglages: true,
 }
 
@@ -66,7 +74,15 @@ export const PAGES_ACTIVES: Record<CleVue, boolean> = {
 export const PAGE_DEFAUT: CleVue = 'vs'
 
 /** Les pages de données actives, dans l'ordre de la barre. Bot et Réglages sont à droite. */
-const ORDRE_BARRE: readonly CleVue[] = ['joueurs', 'boucliers', 'chasse', 'taches', 'vs']
+const ORDRE_BARRE: readonly CleVue[] = [
+  'joueurs',
+  'boucliers',
+  'chasse',
+  'taches',
+  'vs',
+  'dons',
+  'puissance',
+]
 
 export const pagesDeLaBarre = (): CleVue[] => ORDRE_BARRE.filter((c) => PAGES_ACTIVES[c])
 

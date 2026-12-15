@@ -282,3 +282,71 @@ export interface SemaineVs {
   /** Clés `'1'`…`'6'` et `'total'`. Une clé absente = ce jour n'a jamais été relevé. */
   jours: Record<string, ReleveVs>
 }
+
+// ──────────────────────────────────────── le suivi de l'alliance : dons et puissance
+//
+// Contrat : `lwscout-api/firebase/SCHEMA.md` §4 quinquies (ajout du 2026-12-15). Les deux
+// collections sont publiées par l'APK, SANS requête forgée : elle capte au passage `al.rank`
+// (dons) et `dragon.assign.player.info` (puissance). Le site ne fait que lire.
+
+/** Un membre dans `dons/{…}.membres` — le dernier relevé de la semaine. */
+export interface MembreDons {
+  uid: string
+  nom: string
+  /** Points de la semaine (onglet Weekly). Ne baisse jamais dans la semaine. */
+  weekly: number
+  /** Dernier don de la semaine, en **millisecondes** epoch. `0` = aucun don constaté. */
+  weeklyDonateTime: number
+  /** Rang d'alliance, 1 à 5 (R1…R5). `0` = inconnu. */
+  rang: number
+}
+
+/** `dons/{alliance}_{année}_{semaine}` — une semaine de dons d'une alliance. */
+export interface SemaineDons {
+  /** Le docId, gardé tel quel. */
+  id: string
+  /** La semaine ISO, « 2026-W51 ». */
+  semaineIso: string
+  annee: number
+  semaine: number
+  allianceId: string
+  alliance: string
+  tag: string
+  /** Quand le doc a été publié dans Firestore, en **millisecondes** epoch. */
+  publieAt: number | null
+  publiePar: string
+  source: string
+  /** Horloge de l'appareil au relevé, en **secondes**. Affichage seulement. */
+  releveAt: number | null
+  membres: Record<string, MembreDons>
+  /** `'1'` (lundi) … `'7'` → uid → points du jour (le maximum relevé ce jour-là). */
+  jours: Record<string, Record<string, number>>
+}
+
+/** Un membre dans `puissance/{alliance}.membres` — le dernier relevé. */
+export interface MembrePuissance {
+  uid: string
+  nom: string
+  heroPower: number | null
+  armyPower: number | null
+  /** SUPPOSÉ puissance totale (≠ héros + armée), cf. SCHEMA.md §4 quinquies. */
+  power: number | null
+  lv: number | null
+}
+
+/** `puissance/{alliance}` — la puissance des membres d'une alliance, et son historique. */
+export interface PuissanceAlliance {
+  /** Le docId = le slug d'alliance (`ehpad-wrgs`), le même que dans `vs` et `dons`. */
+  id: string
+  allianceId: string
+  alliance: string
+  tag: string
+  publieAt: number | null
+  publiePar: string
+  source: string
+  /** Horloge de l'appareil au relevé, en **secondes**. */
+  releveAt: number | null
+  membres: Record<string, MembrePuissance>
+  /** `'AAAA-MM-JJ'` → uid → heroPower. 30 jours au plus. */
+  jours: Record<string, Record<string, number>>
+}
