@@ -36,7 +36,7 @@ export function SelecteurLigue({
 
   return (
     <div className="rangee selecteur-ligue">
-      <label className="rangee" style={{ gap: 8 }}>
+      <label className="champ champ-en-ligne">
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
           Ligue
         </span>

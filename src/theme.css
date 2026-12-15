@@ -535,6 +535,18 @@ table.donnees tfoot td {
   margin-bottom: 12px;
 }
 
+.selecteur-ligue .champ-en-ligne {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.selecteur-ligue .champ-en-ligne select {
+  width: auto;
+  min-width: 84px;
+}
+
 table.donnees tbody tr:hover td {
   background: rgba(61, 220, 132, 0.045);
 }
