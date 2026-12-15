@@ -48,16 +48,14 @@ import {
   duree,
   etatBot,
   LIBELLE_BOT,
-  LIBELLE_STATUT_TACHE,
   nombre,
   PERIODE_BATTEMENT_MS,
   resumeBot,
   SEUIL_MUET_MS,
 } from '../data/format'
-import { useBots, useHorloge, useTaches } from '../data/hooks'
+import { useBots, useHorloge } from '../data/hooks'
 import type { Bot } from '../data'
 import type { EtatBot } from '../data/format'
-import type { Tache } from '../data'
 import { Avertissement, EnteteVue, Flux, Pilule, Vide } from '../ui/Briques'
 import type { Ton } from '../ui/Briques'
 
@@ -138,10 +136,9 @@ function ditBattement(bot: Bot, maintenant: number): string {
   return `vu il y a ${duree(age)}`
 }
 
-function CarteBot({ bot, maintenant, taches }: { bot: Bot; maintenant: number; taches: Tache[] }) {
+function CarteBot({ bot, maintenant }: { bot: Bot; maintenant: number }) {
   const etat = etatBot(bot, maintenant)
   const frais = battementFrais(bot, maintenant)
-  const courante = taches.find((t) => t.id === bot.currentTask)
 
   return (
     <div className="carte">
@@ -256,9 +253,6 @@ function CarteBot({ bot, maintenant, taches }: { bot: Bot; maintenant: number; t
           {bot.currentTask ? (
             <>
               <code className="num" style={{ fontSize: 11 }}>{bot.currentTask}</code>
-              {courante && (
-                <span className="tertiaire"> · {courante.command}</span>
-              )}
             </>
           ) : (
             <span className="tertiaire">aucune</span>
@@ -302,13 +296,12 @@ function CarteBot({ bot, maintenant, taches }: { bot: Bot; maintenant: number; t
 export function VueBots() {
   const maintenant = useHorloge()
   const bots = useBots()
-  const taches = useTaches()
 
   return (
     <>
       <EnteteVue
         titre="État du bot"
-        quoi="Qui bat, depuis quand, avec quel tunnel et quelle version d’APK. Le battement arrive toutes les 5 mn : au-delà de 10 mn de silence, le site écrit « vu il y a X mn » — il ne conclut pas qu’un bot est hors ligne, parce qu’un battement est de la télémétrie, pas un verdict."
+        quoi="La collection `bots`, et elle seule (2026-12-15) : une carte par bot. Qui bat, depuis quand, avec quel tunnel et quelle version d’APK. Le battement arrive toutes les 5 mn : au-delà de 10 mn de silence, le site écrit « vu il y a X mn » — il ne conclut pas qu’un bot est hors ligne, parce qu’un battement est de la télémétrie, pas un verdict."
       />
       <Flux etat={bots} quoi="Lecture de l’état des bots...">
         {(liste) => {
@@ -358,111 +351,13 @@ export function VueBots() {
                     key={b.botId}
                     bot={b}
                     maintenant={maintenant}
-                    taches={taches.statut === 'pret' ? taches.donnees : []}
                   />
                 ))}
               </div>
-              <FileTaches etat={taches} maintenant={maintenant} />
             </>
           )
         }}
       </Flux>
     </>
-  )
-}
-
-/**
- * LA FILE, SOUS LES BOTS — parce que « l'état du bot » et « ce qu'il a à faire » se
- * lisent ensemble. Un bot disponible au-dessus d'une file de dix tâches en attente est
- * une information ; séparés sur deux écrans, les deux chiffres ne se parlent pas.
- */
-function FileTaches({
-  etat,
-  maintenant,
-}: {
-  etat: ReturnType<typeof useTaches>
-  maintenant: number
-}) {
-  return (
-    <section style={{ marginTop: 24 }}>
-      <h2 style={{ fontSize: 15, margin: '0 0 4px' }}>File de commandes</h2>
-      <p className="sous-titre">
-        La collection `tasks`. Lecture seule : la console n’écrit rien — écrire ici déclenche une
-        action réelle dans le jeu.
-      </p>
-      <Flux etat={etat} quoi="Lecture de la file...">
-        {(taches) => {
-          if (taches.length === 0) {
-            return <Vide titre="File vide" quoi="Aucune commande n’attend, aucune n’est en cours." />
-          }
-          const ordre = [...taches].sort((a, b) => b.createdAt - a.createdAt)
-          return (
-            <div className="cadre-tableau">
-              <table className="donnees">
-                <thead>
-                  <tr>
-                    <th>Commande</th>
-                    <th>Statut</th>
-                    <th>Effet</th>
-                    <th>Bot</th>
-                    <th className="num">Essais</th>
-                    <th>Créée</th>
-                    <th>Journal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ordre.map((t) => (
-                    <LigneTache key={t.id} t={t} maintenant={maintenant} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        }}
-      </Flux>
-    </section>
-  )
-}
-
-function LigneTache({ t, maintenant }: { t: Tache; maintenant: number }) {
-  const ton: Ton = t.status === 3 ? 'rouge' : t.status === 2 ? 'vert' : t.status === 1 ? 'ambre' : 'gris'
-  // `sideEffectStartedAt` sur une tâche en erreur : un message est PEUT-ÊTRE parti dans le
-  // jeu. C'est le signal le plus important de la file — il se vérifie DANS LE JEU avant de
-  // recréer quoi que ce soit (SCHEMA.md §1.5). Le taire serait la pire des discrétions.
-  const peutEtreParti = t.effect === 'write' && t.sideEffectStartedAt !== undefined
-
-  return (
-    <tr>
-      <td>
-        <span className="nom">{t.command}</span>
-        {t.note && <span className="tag"> · {t.note}</span>}
-      </td>
-      <td>
-        <Pilule ton={ton}>{LIBELLE_STATUT_TACHE[t.status]}</Pilule>
-      </td>
-      <td>
-        {t.effect === 'write' ? (
-          <Pilule ton="ambre" sansPoint>
-            écrit dans le jeu
-          </Pilule>
-        ) : (
-          <span className="tertiaire">lecture</span>
-        )}
-      </td>
-      <td className="secondaire">
-        {t.claimedByBotId ?? <span className="tertiaire">{t.botId ?? 'n’importe lequel'}</span>}
-      </td>
-      <td className="num">{t.attempts ?? 0}</td>
-      <td className="secondaire">{age(t.createdAt, maintenant)}</td>
-      <td className="secondaire" style={{ whiteSpace: 'normal', maxWidth: 420 }}>
-        {t.error ? <span style={{ color: 'var(--err)' }}>{t.error}</span> : t.log ?? '—'}
-        {peutEtreParti && (
-          <div style={{ color: 'var(--warn)', fontSize: 11 }}>
-            ⚠ L’envoi avait commencé : un message est peut-être parti dans le jeu. À vérifier dans le
-            jeu avant de recréer la tâche — cette tâche-ci ne sera jamais rejouée.
-          </div>
-        )}
-      </td>
-    </tr>
   )
 }
