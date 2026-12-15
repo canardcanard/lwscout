@@ -11,9 +11,25 @@
  * de chargement qu'on n'a jamais vu est un écran qu'on n'a pas écrit.
  */
 
-import { BOTS, JOUEURS, RESULTAT_TACHES, SEMAINES_VS, TACHES } from './fixtures'
+import {
+  BOTS,
+  JOUEURS,
+  PUISSANCES,
+  RESULTAT_TACHES,
+  SEMAINES_DONS,
+  SEMAINES_VS,
+  TACHES,
+} from './fixtures'
 import type { Desabonnement, Ecoute, SourceDonnees } from './source'
-import type { Bot, ChunkResultat, Joueur, SemaineVs, Tache } from './types'
+import type {
+  Bot,
+  ChunkResultat,
+  Joueur,
+  PuissanceAlliance,
+  SemaineDons,
+  SemaineVs,
+  Tache,
+} from './types'
 
 const DELAI_MS = 120
 
@@ -43,4 +59,6 @@ export const sourceFixtures: SourceDonnees = {
   taches: (e: Ecoute<Tache[]>) => flux(TACHES, [], e),
   dernierResultatTaches: (e: Ecoute<ChunkResultat[] | null>) => flux(RESULTAT_TACHES, null, e),
   semainesVs: (e: Ecoute<SemaineVs[]>) => flux(SEMAINES_VS, [], e),
+  semainesDons: (e: Ecoute<SemaineDons[]>) => flux(SEMAINES_DONS, [], e),
+  puissances: (e: Ecoute<PuissanceAlliance[]>) => flux(PUISSANCES, [], e),
 }

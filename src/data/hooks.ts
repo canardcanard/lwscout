@@ -16,7 +16,15 @@
 import { useEffect, useState } from 'react'
 import { useSourceActive } from './choixSource'
 import type { Desabonnement, Ecoute, Etat, SourceDonnees } from './source'
-import type { Bot, ChunkResultat, Joueur, SemaineVs, Tache } from './types'
+import type {
+  Bot,
+  ChunkResultat,
+  Joueur,
+  PuissanceAlliance,
+  SemaineDons,
+  SemaineVs,
+  Tache,
+} from './types'
 
 function useFlux<T>(
   abonne: (source: SourceDonnees, e: Ecoute<T>) => Desabonnement,
@@ -40,6 +48,10 @@ export const useResultatTaches = (): Etat<ChunkResultat[] | null> =>
   useFlux<ChunkResultat[] | null>((s, e) => s.dernierResultatTaches(e), null)
 export const useSemainesVs = (): Etat<SemaineVs[]> =>
   useFlux<SemaineVs[]>((s, e) => s.semainesVs(e), [])
+export const useSemainesDons = (): Etat<SemaineDons[]> =>
+  useFlux<SemaineDons[]>((s, e) => s.semainesDons(e), [])
+export const usePuissances = (): Etat<PuissanceAlliance[]> =>
+  useFlux<PuissanceAlliance[]>((s, e) => s.puissances(e), [])
 
 /**
  * L'HORLOGE DE L'ÉCRAN, qui bat toutes les secondes.

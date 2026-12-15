@@ -14,7 +14,16 @@
  * verrait jamais un compte à rebours fonctionner. Les décalages, eux, sont fixes.
  */
 
-import type { Bot, ChunkResultat, Joueur, LigneTacheSecrete, SemaineVs, Tache } from './types'
+import type {
+  Bot,
+  ChunkResultat,
+  Joueur,
+  LigneTacheSecrete,
+  PuissanceAlliance,
+  SemaineDons,
+  SemaineVs,
+  Tache,
+} from './types'
 
 /** Instant de référence, figé à l'import pour que toute la page soit cohérente. */
 const MAINTENANT = Date.now()
@@ -556,5 +565,120 @@ export const SEMAINES_VS: SemaineVs[] = [
     publiePar: 'caneton-mumu',
     source: 'apk-archive',
     jours: { '1': S50_LUN, '2': S50_MAR, '3': S50_MER },
+  },
+]
+
+// ──────────────────────────────────────────────────── dons et puissance (§4 quinquies)
+//
+// Valeurs du relevé réel d'EHPAD WRGS [EPAD], semaine 2026-W51, mardi (jour 2) — les
+// sept premiers noms et leurs chiffres sont ceux de l'écran du jeu ; les autres membres et
+// leurs uid sont inventés. ⚠️ Ici les dates sont FIXES (et non relatives à l'ouverture) :
+// la semaine affichée est une semaine précise, et l'écran sait dire qu'elle n'est pas la
+// semaine courante — c'est justement ce repli qu'on veut voir fonctionner en Démo.
+
+const EPAD = '9b3e5f17c2a84d6e8f0a1b2c3d4e5f60'
+const AL_EPAD = { allianceId: EPAD, alliance: 'EHPAD WRGS', tag: 'EPAD' }
+/** Une heure locale fixe en ms : `quand(15, 10, 42)` = 15 décembre 2026, 10:42. */
+const quand = (jour: number, h: number, m: number) => new Date(2026, 11, jour, h, m).getTime()
+
+/** [uid, nom, lundi, mardi, rang, dernier don (ms, 0 = aucun), héros, armée, totale, niveau] */
+type BrouillonMembre = [string, string, number, number, number, number, number, number, number, number]
+
+const MEMBRES_EPAD: BrouillonMembre[] = [
+  ['1205219259001524', 'Floflolerigolo', 6_500, 4_900, 4, quand(15, 9, 12), 80_111_650, 36_057_950, 138_950_290, 30],
+  ['1187402235001524', 'Saliberne 2', 5_800, 2_200, 3, quand(15, 8, 47), 61_402_118, 29_870_400, 104_215_772, 28],
+  ['1214773906001524', 'XVI Tolveik', 6_400, 0, 4, quand(14, 22, 5), 72_880_031, 33_104_220, 121_640_909, 29],
+  ['1199305127001524', 'Boubou Scuba 2', 5_600, 0, 3, quand(14, 19, 31), 54_316_870, 25_402_660, 92_118_430, 27],
+  ['1133128001001524', 'Guevariño', 0, 3_500, 1, quand(15, 10, 3), 21_874_300, 9_660_150, 38_402_990, 22],
+  ['1221058843001524', 'PixyX', 3_350, 0, 3, quand(14, 13, 58), 48_092_555, 22_010_730, 83_770_120, 27],
+  ['1176620491001524', 'allmighty78', 2_400, 0, 2, quand(14, 11, 20), 39_551_204, 18_330_900, 66_905_315, 26],
+  ['1208834570001524', 'Kalimera', 0, 0, 5, 0, 92_405_118, 40_220_500, 158_330_602, 30],
+  ['1192217368001524', 'Tonton Rafale', 0, 0, 2, 0, 33_018_442, 15_904_110, 57_200_874, 25],
+  ['1230046715001524', 'Mamie Nova', 0, 0, 2, 0, 28_760_009, 12_448_800, 48_115_620, 24],
+  ['1184593302001524', 'Le Vieux Phare', 0, 0, 1, 0, 17_330_250, 7_005_400, 29_870_011, 21],
+  ['1226781154001524', 'Ondine77', 0, 0, 1, 0, 12_004_870, 5_310_220, 20_442_990, 19],
+]
+
+const membresDons = (lot: BrouillonMembre[], weekly: (b: BrouillonMembre) => number) =>
+  Object.fromEntries(
+    lot.map((b) => [b[0], { uid: b[0], nom: b[1], weekly: weekly(b), weeklyDonateTime: b[5], rang: b[4] }]),
+  )
+
+const jourDons = (lot: BrouillonMembre[], i: 2 | 3) => Object.fromEntries(lot.map((b) => [b[0], b[i]]))
+
+export const SEMAINES_DONS: SemaineDons[] = [
+  {
+    // La semaine relevée : lundi complet, mardi en cours (Daily de mardi).
+    id: 'ehpad-wrgs_2026_51',
+    semaineIso: '2026-W51',
+    annee: 2026,
+    semaine: 51,
+    ...AL_EPAD,
+    publieAt: quand(15, 10, 44),
+    publiePar: '1133128001001524',
+    source: 'apk-passif',
+    releveAt: Math.floor(quand(15, 10, 42) / 1000),
+    membres: membresDons(MEMBRES_EPAD, (b) => b[2] + b[3]),
+    jours: { '1': jourDons(MEMBRES_EPAD, 2), '2': jourDons(MEMBRES_EPAD, 3) },
+  },
+  {
+    // La semaine précédente, complète jusqu'au dimanche : son Daily est celui du DIMANCHE.
+    id: 'ehpad-wrgs_2026_50',
+    semaineIso: '2026-W50',
+    annee: 2026,
+    semaine: 50,
+    ...AL_EPAD,
+    publieAt: quand(14, 2, 58),
+    publiePar: '1133128001001524',
+    source: 'apk-passif',
+    releveAt: Math.floor(quand(14, 2, 55) / 1000),
+    membres: Object.fromEntries(
+      MEMBRES_EPAD.map((b, i) => [
+        b[0],
+        { uid: b[0], nom: b[1], weekly: i < 8 ? 21_000 - i * 2_100 : 0, weeklyDonateTime: i < 8 ? quand(13, 20 - i, 10) : 0, rang: b[4] },
+      ]),
+    ),
+    jours: Object.fromEntries(
+      ['1', '2', '3', '4', '5', '6', '7'].map((j, k) => [
+        j,
+        Object.fromEntries(MEMBRES_EPAD.map((b, i) => [b[0], i < 8 ? Math.round((21_000 - i * 2_100) / 7) + (k % 2 ? 100 : -100) : 0])),
+      ]),
+    ),
+  },
+]
+
+/** L'historique de heroPower : quelques jours, avec des trous (l'APK ne relève pas tous les jours). */
+const HISTORIQUE_JOURS: [string, number][] = [
+  // [date, part de la progression d'il y a 7 jours à aujourd'hui déjà faite]
+  ['2026-12-06', 0],
+  ['2026-12-08', 0.2],
+  ['2026-12-11', 0.55],
+  ['2026-12-13', 0.8],
+  ['2026-12-15', 1],
+]
+
+export const PUISSANCES: PuissanceAlliance[] = [
+  {
+    id: 'ehpad-wrgs',
+    ...AL_EPAD,
+    publieAt: quand(15, 10, 44),
+    publiePar: '1133128001001524',
+    source: 'apk-passif',
+    releveAt: Math.floor(quand(15, 10, 41) / 1000),
+    membres: Object.fromEntries(
+      MEMBRES_EPAD.map((b) => [b[0], { uid: b[0], nom: b[1], heroPower: b[6], armyPower: b[7], power: b[8], lv: b[9] }]),
+    ),
+    jours: Object.fromEntries(
+      HISTORIQUE_JOURS.map(([date, part]) => [
+        date,
+        Object.fromEntries(
+          MEMBRES_EPAD
+            // Ondine77 vient d'arriver : pas d'historique, donc « — » en évolution.
+            .filter((b) => b[1] !== 'Ondine77' || date === '2026-12-15')
+            // Progression sur 7 jours inventée : de 0,4 % à 4 % de la puissance héros.
+            .map((b, i) => [b[0], Math.round(b[6] - b[6] * ((i % 5) + 1) * 0.008 * (1 - part))]),
+        ),
+      ]),
+    ),
   },
 ]

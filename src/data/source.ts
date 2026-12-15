@@ -23,7 +23,15 @@
  * en deux temps — chercher, récapituler, envoyer — jamais un simple bouton.
  */
 
-import type { Bot, ChunkResultat, Joueur, SemaineVs, Tache } from './types'
+import type {
+  Bot,
+  ChunkResultat,
+  Joueur,
+  PuissanceAlliance,
+  SemaineDons,
+  SemaineVs,
+  Tache,
+} from './types'
 
 /** À appeler pour couper l'abonnement. Même contrat que le retour d'`onSnapshot`. */
 export type Desabonnement = () => void
@@ -87,4 +95,13 @@ export interface SourceDonnees {
    * JAMAIS dans `vs` : la publication est le travail du publieur PC (CANA-75).
    */
   semainesVs(ecoute: Ecoute<SemaineVs[]>): Desabonnement
+
+  /**
+   * `dons` — un document par alliance et par semaine (SCHEMA.md §4 quinquies), les plus
+   * récentes d'abord, 12 au plus (plafond des règles). Publié par l'APK, jamais par le site.
+   */
+  semainesDons(ecoute: Ecoute<SemaineDons[]>): Desabonnement
+
+  /** `puissance` — un document par alliance (docId = slug), 12 au plus. */
+  puissances(ecoute: Ecoute<PuissanceAlliance[]>): Desabonnement
 }

@@ -122,10 +122,18 @@ function espion<T>(): { etats: Etat<T>[]; ecoute: Ecoute<T> } {
 
 type Flux = keyof Pick<
   SourceDonnees,
-  'joueurs' | 'bots' | 'taches' | 'dernierResultatTaches' | 'semainesVs'
+  'joueurs' | 'bots' | 'taches' | 'dernierResultatTaches' | 'semainesVs' | 'semainesDons' | 'puissances'
 >
 
-const FLUX: Flux[] = ['joueurs', 'bots', 'taches', 'dernierResultatTaches', 'semainesVs']
+const FLUX: Flux[] = [
+  'joueurs',
+  'bots',
+  'taches',
+  'dernierResultatTaches',
+  'semainesVs',
+  'semainesDons',
+  'puissances',
+]
 
 /**
  * CE QUE TOUTE SOURCE DOIT TENIR, quelle que soit son implémentation.
@@ -216,6 +224,8 @@ const CHEMINS: Record<Flux, string> = {
   taches: 'tasks',
   dernierResultatTaches: 'tasks',
   semainesVs: 'vs',
+  semainesDons: 'dons',
+  puissances: 'puissance',
 }
 
 contratDeSource('firestore', sourceFirestore, async (flux) => {
@@ -418,5 +428,62 @@ describe('sourceFirestore — le dernier résultat de tâches', () => {
     coupe()
     expect(ouverte('tasks/t-tasks/result')).toBeUndefined()
     expect(ouverte('tasks')).toBeUndefined()
+  })
+})
+
+describe('sourceFirestore — dons et puissance (SCHEMA.md §4 quinquies)', () => {
+  const ts = (ms: number) => ({ toMillis: () => ms })
+
+  it('traduit un document `dons` en gardant les unités du publieur', async () => {
+    const { enSemaineDons } = await import('./sourceFirestore')
+    const s = enSemaineDons('ehpad-wrgs_2026_51', {
+      semaineIso: '2026-W51',
+      annee: 2026,
+      semaine: 51,
+      allianceId: 'aid',
+      alliance: 'EHPAD WRGS',
+      tag: 'EPAD',
+      publieAt: ts(1_797_000_000_000),
+      releveAt: 1_796_999_000,
+      membres: { '1205219259001524': { nom: 'Floflolerigolo', weekly: 11_400, weeklyDonateTime: 1_796_990_000_000, rang: 4 } },
+      jours: { '2': { '1205219259001524': 4_900, faux: 'x' } },
+    })
+    expect(s.publieAt).toBe(1_797_000_000_000)
+    expect(s.releveAt).toBe(1_796_999_000) // secondes, intactes
+    expect(s.membres['1205219259001524'].weeklyDonateTime).toBe(1_796_990_000_000) // ms, intactes
+    expect(s.jours['2']).toEqual({ '1205219259001524': 4_900 })
+  })
+
+  it('dérive la semaine du docId quand le champ manque', async () => {
+    const { enSemaineDons } = await import('./sourceFirestore')
+    const s = enSemaineDons('ehpad-wrgs_2026_51', {})
+    expect(s.semaineIso).toBe('2026-W51')
+    expect(s.annee).toBe(2026)
+    expect(s.semaine).toBe(51)
+  })
+
+  it('ne transforme pas une puissance absente en zéro', async () => {
+    const { enPuissance } = await import('./sourceFirestore')
+    const p = enPuissance('ehpad-wrgs', { membres: { u: { nom: 'A', heroPower: 10 } } })
+    expect(p.membres.u.heroPower).toBe(10)
+    expect(p.membres.u.armyPower).toBeNull()
+    expect(p.id).toBe('ehpad-wrgs')
+  })
+
+  it('un refus des règles non déployées remonte en erreur `permission-denied`, sans planter', async () => {
+    for (const [methode, chemin] of [
+      ['semainesDons', 'dons'],
+      ['puissances', 'puissance'],
+    ] as const) {
+      const { etats, ecoute } = espion()
+      const coupe = sourceFirestore[methode](ecoute as never)
+      await attendre(0)
+      echoue(chemin, { code: 'permission-denied', message: 'Missing or insufficient permissions.' })
+      const dernier = etats[etats.length - 1]
+      expect(dernier.statut).toBe('erreur')
+      expect(dernier.erreur).toContain('permission-denied')
+      expect(dernier.donnees).toEqual([])
+      coupe()
+    }
   })
 })

@@ -99,6 +99,8 @@ export function Flux<T>({
   quoi,
   titreVide,
   quoiVide,
+  titreRefus,
+  quoiRefus,
   children,
 }: {
   etat: Etat<T>
@@ -106,10 +108,20 @@ export function Flux<T>({
   /** Remplace le blanc expliqué par défaut quand le flux Live est vide. */
   titreVide?: string
   quoiVide?: string
+  /**
+   * Remplace le blanc rouge quand la lecture est REFUSÉE par les règles
+   * (`permission-denied`). Sert aux collections dont les règles ne sont pas encore
+   * déployées : ce n'est pas une panne, c'est « rien n'est encore publié ».
+   */
+  titreRefus?: string
+  quoiRefus?: string
   children: (donnees: T) => ReactNode
 }) {
   const mode = useModeSource()
   if (etat.statut === 'chargement') return <Chargement quoi={quoi} />
+  if (etat.statut === 'erreur' && titreRefus && /permission-denied/i.test(etat.erreur ?? '')) {
+    return <Vide ton="ambre" titre={titreRefus} quoi={quoiRefus ?? etat.erreur ?? ''} />
+  }
   if (etat.statut === 'erreur') {
     return (
       <Vide
