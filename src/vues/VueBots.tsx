@@ -75,6 +75,7 @@ const TON: Record<EtatBot, Ton> = {
   degrade: 'rouge',
   muet: 'ambre',
   'jamais-vu': 'gris',
+  publie: 'vert',
 }
 
 /** Ce que l'état veut dire, en une phrase. Une pilule seule ne dit pas quoi faire. */
@@ -91,6 +92,9 @@ const EXPLICATION: Record<EtatBot, string> = {
   'jamais-vu':
     'Ce bot est déclaré dans la base, mais aucun battement n’a jamais été écrit pour lui — ' +
     'APK pas encore à jour, ou jamais démarrée. Ce n’est pas une panne.',
+  publie:
+    'Il s’est inscrit seul et publie la semaine VS à chaque relevé. Il ne bat pas, par ' +
+    'choix : c’est la date de sa dernière publication qui dit qu’il vit.',
 }
 
 /**
@@ -114,7 +118,8 @@ const DAEMON_ARRETE =
  * que de la contredire deux lignes plus bas.
  */
 function explique(bot: Bot, etat: EtatBot): string {
-  if (bot.daemonOk || etat === 'jamais-vu' || etat === 'muet') return EXPLICATION[etat]
+  if (bot.daemonOk || etat === 'jamais-vu' || etat === 'muet' || etat === 'publie')
+    return EXPLICATION[etat]
   const debut = etat === 'disponible' ? 'Il bat, et son tunnel passe.' : EXPLICATION[etat]
   return `${debut} ${DAEMON_ARRETE}`
 }
@@ -182,6 +187,16 @@ function CarteBot({ bot, maintenant, taches }: { bot: Bot; maintenant: number; t
       </p>
 
       <dl className="defs">
+        <dt>Dernière publication VS</dt>
+        <dd className="texte">
+          {bot.lastPublishAt ? (
+            age(bot.lastPublishAt, maintenant)
+          ) : (
+            <span className="tertiaire">aucune</span>
+          )}
+          {bot.inscritAt && <span className="tertiaire"> · inscrit seul depuis l’APK</span>}
+        </dd>
+
         <dt>Dernier battement</dt>
         <dd className="texte" style={{ color: frais ? 'var(--txt)' : 'var(--warn)' }}>
           {ditBattement(bot, maintenant)}

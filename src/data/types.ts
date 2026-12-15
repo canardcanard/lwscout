@@ -104,6 +104,13 @@ export interface Bot {
   apkVersion: string
   /** D'où vient le battement — `apk` pour le battement de CANA-78. `''` = non dit. */
   source: string
+  /**
+   * La dernière semaine VS publiée par l'APK, en ms epoch (2026-12-15). `null` = jamais.
+   * Le bot auto-inscrit ne bat plus (plus discret) : c'est ce champ qui dit qu'il vit.
+   */
+  lastPublishAt: number | null
+  /** Écrit par l'appareil qui s'est inscrit seul. `null` = fiche historique (enrôlée du PC). */
+  inscritAt: number | null
 }
 
 // ──────────────────────────────────────────────────────── tasks (SCHEMA.md §1)

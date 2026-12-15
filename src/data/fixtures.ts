@@ -126,6 +126,8 @@ export const BOTS: Bot[] = [
     tunnel: tunnel(true, 'ok', 2),
     apkVersion: APK,
     source: 'apk',
+    lastPublishAt: null,
+    inscritAt: null,
   },
   {
     // LE BOT DÉGRADÉ — et c'est le cas qui a motivé ce ticket, à l'envers. Il bat, donc
@@ -147,6 +149,8 @@ export const BOTS: Bot[] = [
     tunnel: tunnel(false, 'creux', 4),
     apkVersion: APK,
     source: 'apk',
+    lastPublishAt: null,
+    inscritAt: null,
   },
   {
     // LE BOT MUET. Plus de 10 mn (2 × la période) sans battement. L'écran écrit « vu il y
@@ -168,6 +172,8 @@ export const BOTS: Bot[] = [
     tunnel: tunnel(true, 'ok', 23),
     apkVersion: '0.6.35',
     source: 'apk',
+    lastPublishAt: null,
+    inscritAt: null,
   },
   {
     // JAMAIS VU — déclaré dans la base, aucun battement n'a JAMAIS été écrit. Ni `tunnel`,
@@ -189,6 +195,8 @@ export const BOTS: Bot[] = [
     tunnel: null,
     apkVersion: '',
     source: '',
+    lastPublishAt: null,
+    inscritAt: null,
   },
   {
     // DAEMON À L'ARRÊT, ET POURTANT VERT — c'est le cas de CANA-81, celui du poste de
@@ -212,6 +220,8 @@ export const BOTS: Bot[] = [
     tunnel: tunnel(true, 'ok', 6),
     apkVersion: APK,
     source: 'apk',
+    lastPublishAt: null,
+    inscritAt: null,
   },
 ]
 

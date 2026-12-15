@@ -60,6 +60,8 @@ function bot(partiel: Partial<Bot> = {}): Bot {
     tunnel: { ok: true, phase: 'ok', at: MAINTENANT - 60_000 },
     apkVersion: '0.6.37',
     source: 'apk',
+    lastPublishAt: null,
+    inscritAt: null,
     ...partiel,
   }
 }
@@ -117,6 +119,15 @@ describe('etatBot — les cinq états, et ce que chacun affirme', () => {
     // joignable ne doit pas s'afficher comme une panne pour autant.
     expect(etatBot(bot({ daemonOk: false }), MAINTENANT)).toBe('disponible')
     expect(etatBot(bot({ daemonOk: false, status: 'busy' }), MAINTENANT)).toBe('actif')
+  })
+})
+
+describe('etatBot — le bot auto-inscrit (2026-12-15)', () => {
+  it('sans battement mais avec une publication : « publie », pas « jamais vu »', () => {
+    expect(etatBot(bot({ lastHeartbeat: null, lastPublishAt: MAINTENANT - 3_600_000 }), MAINTENANT)).toBe('publie')
+  })
+  it('sans battement ni publication : toujours « jamais vu »', () => {
+    expect(etatBot(bot({ lastHeartbeat: null, lastPublishAt: null }), MAINTENANT)).toBe('jamais-vu')
   })
 })
 

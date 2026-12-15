@@ -225,6 +225,8 @@ export function enBot(id: string, d: DocumentData): Bot {
     tunnel: enTunnel(d.tunnel),
     apkVersion: txt(d.apkVersion) ?? '',
     source: txt(d.source) ?? '',
+    lastPublishAt: enMs(d.lastPublishAt),
+    inscritAt: enMs(d.inscritAt),
   }
 }
 

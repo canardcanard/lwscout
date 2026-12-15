@@ -162,10 +162,12 @@ export function battementFrais(b: Bot, maintenant: number): boolean {
  * juste, c'est la capacité à PRENDRE une tâche (`botsCapables`, `choisisExpediteur`) :
  * cette file-là passe par le daemon, lui.
  */
-export type EtatBot = 'actif' | 'disponible' | 'degrade' | 'muet' | 'jamais-vu'
+export type EtatBot = 'actif' | 'disponible' | 'degrade' | 'muet' | 'jamais-vu' | 'publie'
 
 export function etatBot(b: Bot, maintenant: number): EtatBot {
-  if (b.lastHeartbeat === null) return 'jamais-vu'
+  // 2026-12-15 : le bot auto-inscrit ne bat pas. Sans battement mais avec une
+  // publication, il n'est pas « jamais vu » : il a publié, et c'est ce qu'on dit.
+  if (b.lastHeartbeat === null) return b.lastPublishAt !== null ? 'publie' : 'jamais-vu'
   if (!battementFrais(b, maintenant)) return 'muet'
   if (b.tunnel && !b.tunnel.ok) return 'degrade'
   return b.status === 'busy' ? 'actif' : 'disponible'
@@ -179,6 +181,7 @@ export const LIBELLE_BOT: Record<EtatBot, string> = {
   // conclut à sa place.
   muet: 'Muet',
   'jamais-vu': 'Jamais vu',
+  publie: 'Publie le VS',
 }
 
 /** La phase du tunnel, en mots. `null` = le document ne la nomme pas. */
