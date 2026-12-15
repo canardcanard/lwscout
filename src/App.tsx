@@ -28,7 +28,7 @@
  */
 
 import { useEffect, useState } from 'react'
-import { useModeSource, useSourceActive } from './data'
+import { useSourceActive } from './data'
 import { useAuth } from './data/auth'
 import { emulateurFirestore, projetFirebase } from './data/firebase'
 import { useBots, useHorloge } from './data/hooks'
@@ -67,7 +67,6 @@ function redirigeSiEteinte(): void {
 
 export function App() {
   const [cle, setCle] = useState<CleVue>(cleDuHash)
-  const mode = useModeSource()
 
   useEffect(() => {
     // Au montage ET à chaque changement d'adresse : une page éteinte ne doit pas rester
@@ -87,48 +86,32 @@ export function App() {
     <div className="appli">
       <header className="entete">
         {/*
-          LE BANDEAU DE PROVENANCE NE SE FERME PAS, ET C'EST LE POINT.
-          Un site qui affiche des joueurs, des boucliers et des scores doit dire en
-          permanence que rien de tout cela ne vient du terrain. Un bandeau qu'on peut
-          masquer serait masqué dès le deuxième jour, et quelqu'un finirait par prendre
-          une décision de jeu sur des chiffres inventés.
+          LE BANDEAU LIVE DIT LES DEUX CHOSES QU'ON A BESOIN DE SAVOIR : d'où viennent les
+          chiffres, et ce que la console peut déclencher. Le mode démo a été retiré : le
+          site lit toujours Firestore.
         */}
-        {mode === 'fixtures' ? (
-          <div className="bandeau-fake">
-            <strong>Données de démonstration</strong> — aucune connexion à Firebase ni au jeu. Les
-            chiffres affichés sont des fixtures conformes au contrat Firestore, pas l’état du terrain.
-          </div>
-        ) : (
-          /*
-            LE BANDEAU LIVE DIT LES DEUX CHOSES QU'ON A BESOIN DE SAVOIR : d'où viennent les
-            chiffres, et ce que la console peut déclencher. Depuis CANA-62 il ne dit plus
-            « lecture seule » — ce serait faux : les boutons de recherche créent de vraies
-            tâches que des bots exécutent dans le jeu. Ce qui reste vrai, et qui doit rester
-            écrit, c'est qu'AUCUN message ne part dans le chat : le partage n'est pas branché.
-          */
-          <div className={`bandeau-live${emulateurFirestore() ? ' emulateur' : ''}`}>
-            {emulateurFirestore() ? (
-              <>
-                <strong>Émulateur Firestore</strong> — lecture sur{' '}
-                <code>{emulateurFirestore()}</code>, PAS sur le projet réel. Les chiffres
-                affichés sont ceux de la base locale de test.
-              </>
-            ) : (
-              <>
-                <strong>Données réelles</strong> — abonnement Firestore en direct sur{' '}
-                <code>{projetFirebase() ?? '(projet inconnu)'}</code>. Les boutons de recherche
-                créent de <strong>vraies tâches</strong> <code>effect: "read"</code> qu’un bot
-                exécute dans le jeu ; <strong>aucun message n’est posté dans le chat</strong> —
-                le partage n’est pas branché.
-              </>
-            )}
-          </div>
-        )}
+        <div className={`bandeau-live${emulateurFirestore() ? ' emulateur' : ''}`}>
+          {emulateurFirestore() ? (
+            <>
+              <strong>Émulateur Firestore</strong> — lecture sur{' '}
+              <code>{emulateurFirestore()}</code>, PAS sur le projet réel. Les chiffres
+              affichés sont ceux de la base locale de test.
+            </>
+          ) : (
+            <>
+              <strong>Données réelles</strong> — abonnement Firestore en direct sur{' '}
+              <code>{projetFirebase() ?? '(projet inconnu)'}</code>. Les boutons de recherche
+              créent de <strong>vraies tâches</strong> <code>effect: "read"</code> qu’un bot
+              exécute dans le jeu ; <strong>aucun message n’est posté dans le chat</strong> —
+              le partage n’est pas branché.
+            </>
+          )}
+        </div>
         <div className="entete-barre">
           <div className="marque">
             LW<span>SCOUT</span>
           </div>
-          <BadgeSource mode={mode} />
+          <BadgeSource />
           <nav className="nav">
             {pagesDeLaBarre().map((c) => (
               <a key={c} href={`#${c}`} className="onglet" aria-current={c === cle ? 'page' : undefined}>
@@ -216,26 +199,17 @@ function TeteBot({ actif }: { actif: boolean }) {
 }
 
 /**
- * LE BADGE DÉMO / LIVE — collé à la marque, visible sur tous les écrans.
- *
- * Il est à GAUCHE, contre le logo, et pas perdu au bout de la barre : la question « est-ce
- * que je regarde le terrain ou une démonstration ? » se pose au premier coup d'œil, avant
- * de lire un chiffre. C'est un lien vers les Réglages parce que la réponse à « ce n'est pas
- * le bon mode » est à un clic, pas à une recherche.
+ * LE BADGE LIVE — collé à la marque, visible sur tous les écrans. Le mode démo a été
+ * retiré : il ne fait plus que rappeler que les chiffres sont lus en direct.
  */
-function BadgeSource({ mode }: { mode: ReturnType<typeof useModeSource> }) {
-  const live = mode === 'firestore'
+function BadgeSource() {
   return (
     <a
       href="#reglages"
-      className={`badge-source${live ? ' live' : ''}`}
-      title={
-        live
-          ? 'Données réelles, lues en direct dans Firestore. Clique pour revenir en démonstration.'
-          : 'Données de démonstration : rien ne vient du terrain. Clique pour choisir la source.'
-      }
+      className="badge-source live"
+      title="Données réelles, lues en direct dans Firestore."
     >
-      {live ? 'LIVE' : 'DÉMO'}
+      LIVE
     </a>
   )
 }
@@ -250,19 +224,12 @@ function BadgeSource({ mode }: { mode: ReturnType<typeof useModeSource> }) {
  */
 function EtatSource() {
   const source = useSourceActive()
-  const mode = useModeSource()
   const auth = useAuth()
   return (
     <span className="tertiaire etat-source" title={source.provenance}>
       source : {source.nom}
-      {mode === 'firestore' ? (
-        <>
-          {' · file : tâches `read`'}
-          {auth.etat === 'echec' && <span style={{ color: 'var(--err)' }}> · non connecté</span>}
-        </>
-      ) : (
-        ' · lecture seule'
-      )}
+      {' · file : tâches `read`'}
+      {auth.etat === 'echec' && <span style={{ color: 'var(--err)' }}> · non connecté</span>}
     </span>
   )
 }
