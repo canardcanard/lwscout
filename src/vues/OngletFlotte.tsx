@@ -27,6 +27,7 @@ import {
   classementVs,
   cleCase,
   infoType,
+  modeleVs,
   parametrageVide,
   recapitulatif,
   type Attribution,
@@ -43,7 +44,7 @@ import { cleAllianceDoc, puissancesDe } from '../data/membres'
 import { lignesTrainVs, reglageVide } from '../data/train'
 import type { SemaineVs } from '../data'
 import { useT1 } from '../reglages/t1'
-import { fixeCase, fixeHoraire, useDossier } from '../reglages/train'
+import { fixeCase, fixeCases, fixeHoraire, useDossier } from '../reglages/train'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { Vide } from '../ui/Briques'
 import { Segments } from '../ui/Segments'
@@ -234,6 +235,22 @@ function Parametrage({
           }}
           options={ROLES.map((r) => [r.cle, r.libelle])}
         />
+        <button
+          type="button"
+          className="bouton"
+          title="Horaire 1 : Conducteur #1…#24, VIP #49…#72 ; Horaire 2 : Conducteur #25…#48, VIP #1…#24 ; dimanche : Jeu. Tout dans le classement Vs."
+          onClick={() => {
+            if (
+              posees === 0 ||
+              window.confirm(
+                `Appliquer le modèle remplace les ${posees} case(s) déjà posée(s). Continuer ?`,
+              )
+            )
+              fixeCases(alliance, ligue, modeleVs())
+          }}
+        >
+          Appliquer le modèle
+        </button>
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
           Clique une case {role === 'c' ? 'Conducteur' : 'VIP'} pour lui donner le classement{' '}
           <strong>{infoType(type).libelle}</strong>, puis saisis le rang. {nombre(posees)} case(s)

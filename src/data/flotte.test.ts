@@ -7,6 +7,7 @@ import {
   classementVs,
   cleCase,
   enParametrage,
+  modeleVs,
   recapitulatif,
   type Classements,
 } from './flotte'
@@ -116,5 +117,22 @@ describe('la lecture d’un paramétrage', () => {
       cases: { '1-0-0-c': { type: 'vs', rang: 2 }, '4-6-1-v': { type: 'jeu', rang: null } },
     })
     expect(enParametrage(undefined)).toEqual({ horaires: ['', ''], cases: {} })
+  })
+})
+
+describe('le modèle', () => {
+  it('recopie le plan : Vs partout, dimanche en Jeu', () => {
+    const m = modeleVs()
+    expect(Object.keys(m)).toHaveLength(112)
+    expect(m['1-0-0-c']).toEqual({ type: 'vs', rang: 1 })
+    expect(m['1-0-0-v']).toEqual({ type: 'vs', rang: 49 })
+    expect(m['1-0-1-c']).toEqual({ type: 'vs', rang: 25 })
+    expect(m['1-0-1-v']).toEqual({ type: 'vs', rang: 1 })
+    expect(m['2-5-0-c']).toEqual({ type: 'vs', rang: 12 })
+    expect(m['3-2-0-v']).toEqual({ type: 'vs', rang: 63 })
+    expect(m['4-5-0-v']).toEqual({ type: 'vs', rang: 72 })
+    expect(m['4-5-1-c']).toEqual({ type: 'vs', rang: 48 })
+    expect(m['4-5-1-v']).toEqual({ type: 'vs', rang: 24 })
+    expect(m['2-6-1-v']).toEqual({ type: 'jeu', rang: null })
   })
 })
