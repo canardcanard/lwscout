@@ -7,15 +7,16 @@
  *   • **Vs** — « Personnalisation » (la semaine, son économie, le mode de chaque jour, les
  *     dérogations par joueur) et « Objectif » (le minimum du lundi au vendredi) ;
  *   • **Dons** — la page Dons, telle quelle ;
- *   • **Puissance** — « T1 » (gabarit à exporter, puis à réimporter rempli : la valeur vaut
- *     pour la ligue entière) et « THP » (la page Puissance, telle quelle) ;
- *   • **Train** — lot 2.
+ *   • **Puissance** — « T1 » (report du T1 enregistré ; il s'importe depuis la page
+ *     Puissance, collection `t1`) et « THP » (la page Puissance, telle quelle) ;
+ *   • **Train** — « Attribution des trains » et « Paramétrage » : la flotte de la ligue
+ *     suivante (`OngletFlotte.tsx`, `data/flotte.ts`).
  *
- * Les calculs vivent dans `data/train.ts` ; les saisies dans `reglages/train.ts`, et elles
- * restent sur CE navigateur (le site n'écrit pas dans Firestore).
+ * Les calculs vivent dans `data/train.ts` ; les saisies dans `reglages/train.ts`, un
+ * brouillon de ce navigateur jusqu'au bouton « Enregistrer » (collection `train`).
  */
 
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { duree, nombre, puissance } from '../data/format'
 import { useHorloge, usePuissances, useSemainesDons, useSemainesVs } from '../data/hooks'
 import { isoDeLigue, libelleLigue, ligueDe, liguesProposees, semaineOuverte } from '../data/ligue'
@@ -30,9 +31,7 @@ import {
   JOURS_OBJECTIF,
   MODES_JOUR,
   PLAFOND_ECO_JOUR,
-  gabaritT1,
   lignesTrainVs,
-  lisImportT1,
   nombreSaisi,
   objectifDuJour,
   reglageVide,
@@ -46,11 +45,9 @@ import { useAllianceVs } from '../reglages/allianceVs'
 import { choisisSemaine, useSemaineChoisie } from '../reglages/semaineLigue'
 import {
   basculeDerogation,
-  effaceT1,
   fixeEco,
   fixeMode,
   fixeObjectif,
-  importeT1,
   useDossier,
   useReglageSemaine,
   useSauvegarde,
@@ -58,8 +55,11 @@ import {
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { Avertissement, EnteteVue, Flux, Vide } from '../ui/Briques'
 import { SelecteurAllianceSuivie } from '../ui/SelecteurAllianceSuivie'
+import { PanneauT1 } from '../ui/PanneauT1'
+import { Segments } from '../ui/Segments'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { toast } from '../ui/Toast'
+import { OngletFlotte } from './OngletFlotte'
 import { VueDons } from './VueDons'
 import { VuePuissance } from './VuePuissance'
 
@@ -83,34 +83,6 @@ function useOnglet<K extends keyof typeof memoire>(cle: K) {
       setV(x)
     },
   ] as const
-}
-
-function Segments<T extends string>({
-  valeur,
-  options,
-  surChoix,
-  label,
-}: {
-  valeur: T
-  options: [T, string][]
-  surChoix: (v: T) => void
-  label: string
-}) {
-  return (
-    <div className="segments" role="group" aria-label={label}>
-      {options.map(([v, lib]) => (
-        <button
-          key={v}
-          type="button"
-          className="segment"
-          aria-pressed={v === valeur}
-          onClick={() => surChoix(v)}
-        >
-          {lib}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 export function VueTrain() {
@@ -228,7 +200,7 @@ export function VueTrain() {
         ) : onglet === 'puissance' ? (
           <OngletPuissance alliance={cle} ligue={ligue} ouverte={ouverte} vs={semainesVs} />
         ) : (
-          <Vide titre="Train — à venir" quoi="Ce sous-onglet arrive avec le deuxième lot." />
+          <OngletFlotte alliance={cle} ligue={ligue} vs={semainesVs} />
         ))}
     </>
   )
@@ -458,8 +430,8 @@ function Personnalisation({
 
       {!semaine.allianceId ? (
         <Avertissement ton="ambre">
-          Le document <code>vs/{semaine.id}</code> ne porte pas d’<code>allianceId</code> :
-          impossible de savoir quels joueurs sont les tiens.
+          Le document <code>vs/{semaine.id}</code> ne porte pas d’
+          <code>allianceId</code> : impossible de savoir quels joueurs sont les tiens.
         </Avertissement>
       ) : lignes.length === 0 ? (
         <Vide
@@ -644,6 +616,7 @@ function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
 
 // ──────────────────────────────────────────────────────────────── Puissance
 
+/** T1 : report du T1 enregistré (il s'importe sur la page Puissance). THP : la page Puissance. */
 function OngletPuissance({
   alliance,
   ligue,
@@ -672,194 +645,7 @@ function OngletPuissance({
       {sous === 'thp' ? (
         <VuePuissance integree={{ allianceCle: alliance, semaine: ouverte }} />
       ) : (
-        <PanneauT1 alliance={alliance} ligue={ligue} vs={vs} />
-      )}
-    </>
-  )
-}
-
-/**
- * LES MEMBRES À QUI DEMANDER UN T1 : ceux des relevés de puissance de la ligue, sinon du
- * dernier relevé de puissance, sinon de la dernière semaine VS. Le nom retenu est le plus
- * récent.
- */
-function useMembresLigue(alliance: string, ligue: number, vs: SemaineVs[]) {
-  const puiss = usePuissances()
-  return useMemo(() => {
-    const docs = [...puissancesDe(puiss.donnees, alliance).entries()].sort(([a], [b]) =>
-      a.localeCompare(b),
-    )
-    const dansLigue = docs.filter(([iso]) => ligueDe(iso)?.ligue === ligue)
-    const sources = dansLigue.length ? dansLigue : docs.slice(-1)
-    const out = new Map<string, string>()
-    for (const [, d] of sources)
-      for (const [uid, m] of Object.entries(d.membres)) out.set(uid, m.nom || uid)
-    if (out.size === 0) {
-      const dernier = [...vs].sort((a, b) => a.semaineIso.localeCompare(b.semaineIso)).pop()
-      for (const j of Object.values(dernier?.jours ?? {}).flatMap((r) => r.joueurs)) {
-        if (j.alliance_id === dernier?.allianceId) out.set(j.uid, j.nom || j.uid)
-      }
-    }
-    return [...out.entries()]
-      .map(([uid, nom]) => ({ uid, nom }))
-      .sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }))
-  }, [puiss.donnees, alliance, ligue, vs])
-}
-
-function telecharge(nom: string, contenu: string) {
-  const url = URL.createObjectURL(new Blob([contenu], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = nom
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
-
-function PanneauT1({ alliance, ligue, vs }: { alliance: string; ligue: number; vs: SemaineVs[] }) {
-  const maintenant = useHorloge(30_000)
-  const membres = useMembresLigue(alliance, ligue, vs)
-  const dossier = useDossier(alliance, ligue)
-  const fichier = useRef<HTMLInputElement>(null)
-  const [rapport, setRapport] = useState<{ inconnus: string[]; illisibles: string[] } | null>(null)
-
-  // Les membres, plus ceux qui ont une valeur importée mais ne sont plus dans les relevés.
-  const lignes = useMemo(() => {
-    const connus = new Set(membres.map((m) => m.uid))
-    const partis = Object.keys(dossier.t1)
-      .filter((uid) => !connus.has(uid))
-      .map((uid) => ({ uid, nom: dossier.t1Noms[uid] ?? uid }))
-    return [...membres, ...partis].map((m) => ({ ...m, t1: dossier.t1[m.uid] ?? null }))
-  }, [membres, dossier])
-  const renseignes = lignes.filter((l) => l.t1 !== null).length
-
-  const exporte = () => {
-    telecharge(`T1_S${ligue}.csv`, gabaritT1(membres, dossier.t1))
-    toast(`Gabarit de ${membres.length} joueur(s) téléchargé.`)
-  }
-
-  const importe = async (f: File) => {
-    const r = lisImportT1(await f.text(), lignes)
-    const n = Object.keys(r.valeurs).length
-    if (n > 0) {
-      importeT1(
-        alliance,
-        ligue,
-        r.valeurs,
-        Object.fromEntries(lignes.filter((l) => l.uid in r.valeurs).map((l) => [l.uid, l.nom])),
-      )
-    }
-    setRapport(r.inconnus.length || r.illisibles.length ? r : null)
-    toast(
-      n > 0
-        ? `T1 mis à jour pour ${n} joueur(s) sur la ligue S${ligue}.`
-        : 'Aucune valeur T1 reconnue dans ce fichier.',
-      n > 0 ? 'ok' : 'erreur',
-    )
-  }
-
-  return (
-    <>
-      <div className="carte" style={{ marginBottom: 12 }}>
-        <div className="rangee" style={{ alignItems: 'center' }}>
-          <button
-            type="button"
-            className="bouton"
-            onClick={exporte}
-            disabled={membres.length === 0}
-          >
-            Exporter le gabarit
-          </button>
-          <button
-            type="button"
-            className="bouton primaire"
-            onClick={() => fichier.current?.click()}
-          >
-            Importer
-          </button>
-          <input
-            ref={fichier}
-            type="file"
-            accept=".csv,.tsv,.txt,text/csv"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void importe(f)
-              e.target.value = ''
-            }}
-          />
-          {Object.keys(dossier.t1).length > 0 && (
-            <button
-              type="button"
-              className="bouton"
-              onClick={() => {
-                if (window.confirm(`Effacer les T1 de la ligue S${ligue} ?`))
-                  effaceT1(alliance, ligue)
-              }}
-            >
-              Effacer
-            </button>
-          )}
-          <span className="tertiaire" style={{ fontSize: 11.5 }}>
-            Le gabarit a deux colonnes, <strong>Joueur</strong> (prérempli) et <strong>T1</strong>.
-            Remplis-le, puis importe-le : la valeur vaut pour toute la ligue S{ligue}. Un joueur
-            laissé vide garde sa valeur.
-            {dossier.t1ImporteAt !== null &&
-              ` Dernier import il y a ${duree(maintenant - dossier.t1ImporteAt)}.`}
-          </span>
-        </div>
-      </div>
-
-      {rapport && (
-        <Avertissement ton="ambre">
-          {rapport.inconnus.length > 0 &&
-            `Joueur(s) introuvable(s) dans l’alliance, ignoré(s) : ${rapport.inconnus.join(', ')}. `}
-          {rapport.illisibles.length > 0 &&
-            `Valeur T1 illisible, ignorée : ${rapport.illisibles.join(', ')}.`}
-        </Avertissement>
-      )}
-
-      {lignes.length === 0 ? (
-        <Vide
-          ton="ambre"
-          titre="Aucun membre connu"
-          quoi="Aucun relevé de puissance ni de VS ne nomme les membres de l’alliance : le gabarit serait vide."
-        />
-      ) : (
-        <>
-          <TeteTableau
-            compte={`${nombre(renseignes)} T1 renseigné(s) sur ${nombre(lignes.length)}`}
-          >
-            <BoutonCopier
-              quoi="joueur"
-              entetes={['joueur', 't1']}
-              lignes={lignes.map((l) => [l.nom, l.t1])}
-            />
-          </TeteTableau>
-          <div className="cadre-tableau">
-            <table className="donnees">
-              <thead>
-                <tr>
-                  <th>Joueur</th>
-                  <th className="num">T1</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lignes.map((l) => (
-                  <tr key={l.uid}>
-                    <td>
-                      <span className="nom">{l.nom}</span>
-                    </td>
-                    <td className={`num${l.t1 === null ? ' tertiaire' : ''}`}>
-                      {l.t1 === null ? '—' : nombre(l.t1)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <PanneauT1 alliance={alliance} ligue={ligue} vs={vs} report />
       )}
     </>
   )

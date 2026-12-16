@@ -31,9 +31,7 @@ describe('l’aller-retour d’un dossier', () => {
   const d: DossierLigue = {
     objectifs: [7_200_000, null, 7_200_000, 7_200_000, 7_200_000],
     semaines: { '2026-W51': r },
-    t1: { u1: 123 },
-    t1Noms: { u1: 'Zoé' },
-    t1ImporteAt: 1000,
+    trains: { horaires: ['12:00', ''], cases: { '1-0-0-c': { type: 'vs', rang: 1 } } },
   }
 
   it('relit exactement ce qu’il écrit', () => {
@@ -53,7 +51,7 @@ describe('l’aller-retour d’un dossier', () => {
     expect(lu.dossier.objectifs).toEqual([null, null, null, null, null])
     expect(lu.dossier.semaines.w.modes[0]).toBe('normal')
     expect(lu.dossier.semaines.w.eco).toBeNull()
-    expect(lu.dossier.t1).toEqual({})
+    expect(lu.dossier).not.toHaveProperty('t1')
   })
 })
 

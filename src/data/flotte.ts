@@ -1,0 +1,204 @@
+/**
+ * LA FLOTTE DE TRAINS DE LA LIGUE SUIVANTE — le paramétrage et l'attribution (lot 2 de la
+ * page Train, demande d'Anthony du 2026-12-16).
+ *
+ * ── LE PARAMÉTRAGE ──────────────────────────────────────────────────────────────────
+ *
+ * Quatre semaines (celles de la ligue SUIVANTE), sept jours chacune, deux horaires par
+ * jour, et pour chaque horaire un Conducteur et un VIP. Chaque case reçoit un CLASSEMENT
+ * (Vs, Dons, T1, THP ou Jeu) et un RANG : « Vs #1 », « Dons #4 »…
+ *
+ * ── L'ATTRIBUTION ───────────────────────────────────────────────────────────────────
+ *
+ * Le rang se lit dans les classements de la ligue AFFICHÉE (celle qu'on vient de jouer) :
+ *   • Vs   — le total retenu de la page Train (modes, dérogations, économie), sommé sur
+ *            les semaines de la ligue ;
+ *   • Dons — le total hebdomadaire (`weekly`), sommé sur les semaines de la ligue ;
+ *   • T1   — la valeur importée sur la page Puissance pour la ligue ;
+ *   • THP  — la puissance héros du DERNIER relevé de la ligue ;
+ *   • Jeu  — désigné dans le jeu : aucun joueur n'est déduit, la case dit « Jeu #N ».
+ * Égalité : le nom départage (ordre alphabétique), pour que l'attribution ne bouge pas
+ * d'un rechargement à l'autre. Un joueur à 0 reste classé ; un rang au-delà du classement
+ * est dit, jamais comblé.
+ */
+
+import { CLES_JOURS_DONS } from './membres'
+import type { LigneTrainVs } from './train'
+import type { PuissanceAlliance, SemaineDons } from './types'
+
+export type TypeClassement = 'vs' | 'dons' | 't1' | 'thp' | 'jeu'
+export const TYPES_CLASSEMENT: { cle: TypeClassement; libelle: string; couleur: string }[] = [
+  { cle: 'vs', libelle: 'Vs', couleur: '#3b82f6' },
+  { cle: 'dons', libelle: 'Dons', couleur: '#ef4444' },
+  { cle: 't1', libelle: 'T1', couleur: '#eab308' },
+  { cle: 'thp', libelle: 'THP', couleur: '#22c55e' },
+  { cle: 'jeu', libelle: 'Jeu', couleur: '#ec4899' },
+]
+const TYPES = new Set<string>(TYPES_CLASSEMENT.map((t) => t.cle))
+export const infoType = (t: TypeClassement) => TYPES_CLASSEMENT.find((x) => x.cle === t)!
+
+export type Role = 'c' | 'v'
+export const ROLES: { cle: Role; libelle: string }[] = [
+  { cle: 'c', libelle: 'Conducteur' },
+  { cle: 'v', libelle: 'VIP' },
+]
+
+export const SEMAINES_FLOTTE = 4
+export const JOURS_FLOTTE = [
+  'Lundi',
+  'Mardi',
+  'Mercredi',
+  'Jeudi',
+  'Vendredi',
+  'Samedi',
+  'Dimanche',
+]
+export const HORAIRES_FLOTTE = 2
+/** 4 semaines × 7 jours × 2 horaires × 2 rôles. */
+export const CASES_MAX = SEMAINES_FLOTTE * JOURS_FLOTTE.length * HORAIRES_FLOTTE * 2
+
+export interface CaseTrain {
+  type: TypeClassement
+  /** 1 = le premier du classement ; `null` = pas encore saisi. */
+  rang: number | null
+}
+
+export interface ParametrageTrains {
+  /** Le libellé des deux horaires (« 12:00 », « 21:00 »…), communs aux quatre semaines. */
+  horaires: string[]
+  /** `<semaine 1-4>-<jour 0-6>-<horaire 0-1>-<c|v>` → la case. Une case vide est absente. */
+  cases: Record<string, CaseTrain>
+}
+
+export const parametrageVide = (): ParametrageTrains => ({ horaires: ['', ''], cases: {} })
+
+export const cleCase = (semaine: number, jour: number, horaire: number, role: Role) =>
+  `${semaine}-${jour}-${horaire}-${role}`
+
+const CLE_VALIDE = /^[1-4]-[0-6]-[01]-[cv]$/
+
+/** Lecture défensive (document Firestore ou brouillon). Ce qui est illisible est écarté. */
+export function enParametrage(v: unknown): ParametrageTrains {
+  const p = parametrageVide()
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return p
+  const o = v as Record<string, unknown>
+  if (Array.isArray(o.horaires)) {
+    const h: unknown[] = o.horaires
+    p.horaires = [0, 1].map((i) => (typeof h[i] === 'string' ? (h[i] as string).slice(0, 20) : ''))
+  }
+  if (typeof o.cases === 'object' && o.cases !== null) {
+    for (const [k, c] of Object.entries(o.cases as Record<string, unknown>)) {
+      if (!CLE_VALIDE.test(k) || typeof c !== 'object' || c === null) continue
+      const { type, rang } = c as { type?: unknown; rang?: unknown }
+      if (typeof type !== 'string' || !TYPES.has(type)) continue
+      p.cases[k] = {
+        type: type as TypeClassement,
+        rang: typeof rang === 'number' && Number.isInteger(rang) && rang > 0 ? rang : null,
+      }
+    }
+  }
+  return p
+}
+
+// ──────────────────────────────────────────────────────────────── les classements
+
+export interface Classe {
+  uid: string
+  nom: string
+  valeur: number
+}
+export type Classements = Record<Exclude<TypeClassement, 'jeu'>, Classe[]>
+
+/** Valeur décroissante, puis nom : un ordre stable. */
+function classe(m: Map<string, { nom: string; valeur: number }>): Classe[] {
+  return [...m.entries()]
+    .map(([uid, x]) => ({ uid, ...x }))
+    .sort(
+      (a, b) => b.valeur - a.valeur || a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }),
+    )
+}
+
+function ajoute(
+  m: Map<string, { nom: string; valeur: number }>,
+  uid: string,
+  nom: string,
+  v: number,
+) {
+  const x = m.get(uid)
+  m.set(uid, { nom: nom || x?.nom || uid, valeur: (x?.valeur ?? 0) + v })
+}
+
+/** Vs : le total retenu (page Train), sommé sur les semaines de la ligue. */
+export function classementVs(semaines: LigneTrainVs[][]): Classe[] {
+  const m = new Map<string, { nom: string; valeur: number }>()
+  for (const lignes of semaines) for (const l of lignes) ajoute(m, l.uid, l.nom, l.total)
+  return classe(m)
+}
+
+/** Dons : le total hebdomadaire, sommé sur les semaines de la ligue. */
+export function classementDons(semaines: SemaineDons[]): Classe[] {
+  const m = new Map<string, { nom: string; valeur: number }>()
+  for (const s of semaines) {
+    for (const [uid, mb] of Object.entries(s.membres)) ajoute(m, uid, mb.nom, mb.weekly ?? 0)
+    // Un donateur absent de `membres` compte quand même (même règle que la page Dons).
+    for (const c of CLES_JOURS_DONS)
+      for (const uid of Object.keys(s.jours[c] ?? {})) if (!m.has(uid)) ajoute(m, uid, uid, 0)
+  }
+  return classe(m)
+}
+
+/** T1 : la valeur importée pour la ligue. */
+export function classementT1(
+  valeurs: Record<string, number>,
+  noms: Record<string, string>,
+): Classe[] {
+  const m = new Map<string, { nom: string; valeur: number }>()
+  for (const [uid, v] of Object.entries(valeurs)) m.set(uid, { nom: noms[uid] || uid, valeur: v })
+  return classe(m)
+}
+
+/** THP : la puissance héros du dernier relevé de la ligue. */
+export function classementThp(releves: PuissanceAlliance[]): Classe[] {
+  const dernier = [...releves].sort((a, b) => a.semaineIso.localeCompare(b.semaineIso)).pop()
+  const m = new Map<string, { nom: string; valeur: number }>()
+  for (const [uid, mb] of Object.entries(dernier?.membres ?? {}))
+    if (mb.heroPower !== null) m.set(uid, { nom: mb.nom || uid, valeur: mb.heroPower })
+  return classe(m)
+}
+
+// ──────────────────────────────────────────────────────────────── l'attribution
+
+export type Attribution =
+  | { etat: 'joueur'; uid: string; nom: string; valeur: number }
+  | { etat: 'jeu' }
+  | { etat: 'sans-rang' }
+  | { etat: 'hors-classement'; taille: number }
+
+export function attribue(c: CaseTrain, classements: Classements): Attribution {
+  if (c.type === 'jeu') return { etat: 'jeu' }
+  if (c.rang === null) return { etat: 'sans-rang' }
+  const liste = classements[c.type]
+  const x = liste[c.rang - 1]
+  return x ? { etat: 'joueur', ...x } : { etat: 'hors-classement', taille: liste.length }
+}
+
+/** Par joueur : combien de fois Conducteur, combien de fois VIP. Le plus servi d'abord. */
+export function recapitulatif(
+  p: ParametrageTrains,
+  classements: Classements,
+): { uid: string; nom: string; conducteur: number; vip: number }[] {
+  const m = new Map<string, { uid: string; nom: string; conducteur: number; vip: number }>()
+  for (const [k, c] of Object.entries(p.cases)) {
+    const a = attribue(c, classements)
+    if (a.etat !== 'joueur') continue
+    const x = m.get(a.uid) ?? { uid: a.uid, nom: a.nom, conducteur: 0, vip: 0 }
+    if (k.endsWith('-c')) x.conducteur++
+    else x.vip++
+    m.set(a.uid, x)
+  }
+  return [...m.values()].sort(
+    (a, b) =>
+      b.conducteur + b.vip - (a.conducteur + a.vip) ||
+      a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }),
+  )
+}

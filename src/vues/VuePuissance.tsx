@@ -8,14 +8,19 @@
  * semaine de la ligue précédente. La semaine de référence est écrite à l'écran ; sans
  * relevé cette semaine-là, « — » et jamais un zéro qui se lirait « n'a pas progressé ».
  *
+ * Deux onglets : « THP » (les relevés) et « T1 » (gabarit à exporter, fichier rempli à
+ * réimporter ; l'import est enregistré dans la collection `t1` pour la ligue entière, et la
+ * page Train en fait le report). Montée dans la page Train, seule la partie THP est peinte.
+ *
  * ⚠️ `power` est SUPPOSÉ être la puissance totale (il ne vaut pas héros + armée) :
  * l'infobulle de la colonne « Totale » le rappelle.
  */
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { duree, nombre, puissance } from '../data/format'
-import { useHorloge, usePuissances } from '../data/hooks'
-import { libelleLigue, referenceDe, semaineOuverte } from '../data/ligue'
+import { useHorloge, usePuissances, useSemainesVs } from '../data/hooks'
+import { libelleLigue, ligueDe, referenceDe, semaineOuverte } from '../data/ligue'
+import { cleAlliance } from '../data/vs'
 import type { PuissanceAlliance } from '../data'
 import {
   PUISSANCE_DESC,
@@ -33,6 +38,8 @@ import { useAllianceVs } from '../reglages/allianceVs'
 import { useSemaineChoisie } from '../reglages/semaineLigue'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { EnteteVue, Flux, Vide } from '../ui/Briques'
+import { PanneauT1 } from '../ui/PanneauT1'
+import { Segments } from '../ui/Segments'
 import { SelecteurAllianceSuivie } from '../ui/SelecteurAllianceSuivie'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
@@ -60,9 +67,18 @@ const teinte = (e: number | null) =>
  * `integree` : la page est montée DANS la page Train, qui porte déjà l'en-tête, l'alliance
  * et la ligue. On n'y peint alors que les semaines et le tableau.
  */
+// L'onglet survit à un passage sur une autre page, le temps de la visite.
+let ongletMemoire: 'thp' | 't1' = 'thp'
+
 export function VuePuissance({ integree }: { integree?: Integration } = {}) {
   const maintenant = useHorloge(30_000)
   const flux = usePuissances()
+  const vs = useSemainesVs()
+  const [onglet, setOnglet] = useState(ongletMemoire)
+  const choisisOnglet = (o: 'thp' | 't1') => {
+    ongletMemoire = o
+    setOnglet(o)
+  }
   const { choisie: memoire, memorise } = useAllianceVs()
   const memorisee = integree?.allianceCle ?? memoire
   const semaineChoisie = useSemaineChoisie()
@@ -81,6 +97,12 @@ export function VuePuissance({ integree }: { integree?: Integration } = {}) {
   const ouverte = integree?.semaine ?? semaineOuverte(semaineChoisie, publiees, courante)
   const doc = parSemaine.get(ouverte)
   const refIso = referenceDe(ouverte)
+  const ligue = ligueDe(ouverte)?.ligue ?? 0
+  const semainesVs = useMemo(
+    () => (cle === undefined ? [] : vs.donnees.filter((x) => cleAlliance(x) === cle)),
+    [vs.donnees, cle],
+  )
+  const voitT1 = !integree && onglet === 't1'
 
   return (
     <>
@@ -116,13 +138,32 @@ export function VuePuissance({ integree }: { integree?: Integration } = {}) {
                 collection="puissance"
               />
             )}
+            {!integree && (
+              <div className="rangee" style={{ marginBottom: 12 }}>
+                <Segments<'thp' | 't1'>
+                  label="Onglet"
+                  valeur={onglet}
+                  surChoix={choisisOnglet}
+                  options={[
+                    ['thp', 'THP'],
+                    ['t1', 'T1'],
+                  ]}
+                />
+              </div>
+            )}
             <SelecteurLigue
               ouverte={ouverte}
               publiees={publiees}
               courante={courante}
               sansLigue={Boolean(integree)}
             />
-            {doc ? (
+            {voitT1 ? (
+              cle !== undefined && ligue > 0 ? (
+                <PanneauT1 alliance={cle} ligue={ligue} vs={semainesVs} />
+              ) : (
+                <Vide ton="ambre" titre="Pas de ligue" quoi="Choisis une semaine d’une ligue." />
+              )
+            ) : doc ? (
               <Releve
                 key={doc.id}
                 doc={doc}

@@ -2,6 +2,8 @@
  * LA SAUVEGARDE DE LA PAGE TRAIN — la collection `train`, un document par alliance et par
  * ligue (contrat : `lwscout-api/firebase/SCHEMA.md` §4 sexies).
  *
+ * Le T1 n'y vit plus depuis le 2026-12-16 : il a sa collection, `t1` (`t1Firestore.ts`).
+ *
  * ── POURQUOI UN BOUTON, ET PAS UNE SAUVEGARDE À LA VOLÉE ─────────────────────────────
  *
  * Demande d'Anthony du 2026-12-16 : cocher dix dérogations ne doit pas coûter dix
@@ -26,6 +28,7 @@ import {
   type ReglageSemaine,
 } from './train'
 import { VS_JOURS } from './vs'
+import { enParametrage, type ParametrageTrains } from './flotte'
 
 export const COLLECTION_TRAIN = 'train'
 
@@ -35,10 +38,8 @@ export interface DossierLigue {
   objectifs: (number | null)[]
   /** Par semaine ISO de la ligue. */
   semaines: Record<string, ReglageSemaine>
-  t1: Record<string, number>
-  t1Noms: Record<string, string>
-  /** ms ; `null` = jamais importé. */
-  t1ImporteAt: number | null
+  /** La flotte de trains de la ligue SUIVANTE (`flotte.ts`). Absent d'un vieux brouillon. */
+  trains?: ParametrageTrains
 }
 
 /** Les résultats calculés, figés au moment de l'enregistrement — pour qui les relira. */
@@ -115,21 +116,13 @@ export function enDossier(d: Record<string, unknown>): {
   const semaines: Record<string, ReglageSemaine> = {}
   if (estObjet(d.semaines))
     for (const [iso, r] of Object.entries(d.semaines)) semaines[iso] = enReglage(r)
-  const t1: Record<string, number> = {}
-  if (estObjet(d.t1))
-    for (const [uid, v] of Object.entries(d.t1)) if (nombreOuNull(v) !== null) t1[uid] = v as number
-  const t1Noms: Record<string, string> = {}
-  if (estObjet(d.t1Noms))
-    for (const [uid, v] of Object.entries(d.t1Noms)) if (typeof v === 'string') t1Noms[uid] = v
   return {
     dossier: {
       objectifs: Array.from({ length: JOURS_OBJECTIF }, (_, i) =>
         Array.isArray(d.objectifs) ? nombreOuNull(d.objectifs[i]) : null,
       ),
       semaines,
-      t1,
-      t1Noms,
-      t1ImporteAt: nombreOuNull(d.t1ImporteAt),
+      trains: enParametrage(d.trains),
     },
     enregistreAt: typeof ts?.toMillis === 'function' ? ts.toMillis() : null,
   }
@@ -147,9 +140,7 @@ export function corpsDossier(
     ligue,
     objectifs: d.objectifs.slice(0, JOURS_OBJECTIF),
     semaines: d.semaines,
-    t1: d.t1,
-    t1Noms: d.t1Noms,
-    t1ImporteAt: d.t1ImporteAt,
+    trains: d.trains ?? enParametrage(null),
     resultats,
   }
 }

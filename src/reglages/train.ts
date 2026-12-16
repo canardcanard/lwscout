@@ -1,5 +1,6 @@
 /**
- * LE BROUILLON DE LA PAGE TRAIN — objectifs, économie, modes du jour, dérogations, T1.
+ * LE BROUILLON DE LA PAGE TRAIN — objectifs, économie, modes du jour, dérogations.
+ * (Le T1 s'importe depuis la page Puissance : `reglages/t1.ts`.)
  *
  * ── BROUILLON LOCAL, ENREGISTREMENT EXPLICITE ───────────────────────────────────────
  *
@@ -22,6 +23,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { expliqueErreur } from '../data/sourceFirestore'
 import { projetFirebase } from '../data/firebase'
+import { parametrageVide, type CaseTrain } from '../data/flotte'
 import { OBJECTIFS_DEFAUT, reglageVide, type ModeJour, type ReglageSemaine } from '../data/train'
 import {
   enregistreDossier,
@@ -89,9 +91,7 @@ function dossierNeuf(alliance: string): DossierLigue {
   return {
     objectifs: [...(voisins[0]?.[1].brouillon.objectifs ?? OBJECTIFS_DEFAUT)],
     semaines: {},
-    t1: {},
-    t1Noms: {},
-    t1ImporteAt: null,
+    trains: parametrageVide(),
   }
 }
 
@@ -177,22 +177,24 @@ export const basculeDerogation = (
     return { ...r, derogations: { ...r.derogations, [uid]: cases } }
   })
 
-/** L'import FUSIONNE : un joueur absent du fichier (ou laissé vide) garde sa valeur. */
-export const importeT1 = (
-  alliance: string,
-  ligue: number,
-  valeurs: Record<string, number>,
-  noms: Record<string, string>,
-) =>
-  modifie(alliance, ligue, (d) => ({
-    ...d,
-    t1: { ...d.t1, ...valeurs },
-    t1Noms: { ...d.t1Noms, ...noms },
-    t1ImporteAt: Date.now(),
-  }))
+/** Le libellé d'un des deux horaires de la flotte. */
+export const fixeHoraire = (alliance: string, ligue: number, horaire: number, texte: string) =>
+  modifie(alliance, ligue, (d) => {
+    const t = d.trains ?? parametrageVide()
+    const horaires = [...t.horaires]
+    horaires[horaire] = texte.slice(0, 20)
+    return { ...d, trains: { ...t, horaires } }
+  })
 
-export const effaceT1 = (alliance: string, ligue: number) =>
-  modifie(alliance, ligue, (d) => ({ ...d, t1: {}, t1Noms: {}, t1ImporteAt: null }))
+/** Pose (ou vide, avec `null`) une case de la flotte. */
+export const fixeCase = (alliance: string, ligue: number, cle: string, c: CaseTrain | null) =>
+  modifie(alliance, ligue, (d) => {
+    const t = d.trains ?? parametrageVide()
+    const cases = { ...t.cases }
+    if (c) cases[cle] = c
+    else delete cases[cle]
+    return { ...d, trains: { ...t, cases } }
+  })
 
 // ──────────────────────────────────────────────────────── la synchronisation Firestore
 
@@ -307,7 +309,11 @@ export function useSauvegarde(alliance: string, ligue: number) {
   const annule = useCallback(() => {
     const actuel = etat[k]
     if (!actuel) return
-    if (actuel.base) publie({ ...etat, [k]: { ...actuel, brouillon: actuel.base, sale: false } })
+    if (actuel.base)
+      publie({
+        ...etat,
+        [k]: { ...actuel, brouillon: actuel.base, sale: false },
+      })
     else {
       const suivant = { ...etat }
       delete suivant[k]
