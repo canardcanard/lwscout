@@ -1810,3 +1810,12 @@ table.table-train .obj-jour {
   margin: 0;
   white-space: nowrap;
 }
+
+.barre-enregistrement {
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.non-enregistre {
+  color: var(--warn);
+}

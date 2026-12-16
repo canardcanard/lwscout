@@ -29,15 +29,17 @@ import {
 import {
   JOURS_OBJECTIF,
   MODES_JOUR,
-  PLAFOND_ECO_DEFAUT,
+  PLAFOND_ECO_JOUR,
   gabaritT1,
   lignesTrainVs,
   lisImportT1,
   nombreSaisi,
   objectifDuJour,
-  plafondDe,
+  reglageVide,
+  type LigneTrainVs,
   type ModeJour,
 } from '../data/train'
+import { resultatsDe } from '../data/trainFirestore'
 import { NOMS_JOURS, VS_JOURS, JOURS_COURTS, cleAlliance } from '../data/vs'
 import type { SemaineVs } from '../data'
 import { useAllianceVs } from '../reglages/allianceVs'
@@ -49,9 +51,9 @@ import {
   fixeMode,
   fixeObjectif,
   importeT1,
-  useObjectifs,
+  useDossier,
   useReglageSemaine,
-  useT1,
+  useSauvegarde,
 } from '../reglages/train'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { Avertissement, EnteteVue, Flux, Vide } from '../ui/Briques'
@@ -157,7 +159,7 @@ export function VueTrain() {
     <>
       <EnteteVue
         titre="Train"
-        quoi="La gestion de l’alliance ligue par ligue : objectifs VS, dons et puissance. Les réglages saisis ici restent sur ce navigateur."
+        quoi="La gestion de l’alliance ligue par ligue : objectifs VS, dons et puissance. Les saisies restent un brouillon de ce navigateur jusqu’au bouton « Enregistrer », qui les écrit dans Firestore."
       />
 
       {alliance ? (
@@ -207,11 +209,16 @@ export function VueTrain() {
         />
       </div>
 
+      {alliance && ligue > 0 && (
+        <BarreEnregistrement alliance={cle} ligue={ligue} semaines={semainesVs} />
+      )}
+
       {alliance &&
         (onglet === 'vs' ? (
           <OngletVs
             flux={vs}
             alliance={cle}
+            ligue={ligue}
             semaines={semainesVs}
             ouverte={ouverte}
             courante={courante}
@@ -227,17 +234,93 @@ export function VueTrain() {
   )
 }
 
+// ──────────────────────────────────────────────────────────────── l'enregistrement
+
+/**
+ * « ENREGISTRER » — une écriture Firestore pour tout le dossier de la ligue (objectifs,
+ * économies, modes, dérogations, T1) et les résultats calculés de ses semaines.
+ * Les saisies restent un brouillon de ce navigateur tant que le bouton n'est pas pressé.
+ */
+function BarreEnregistrement({
+  alliance,
+  ligue,
+  semaines,
+}: {
+  alliance: string
+  ligue: number
+  semaines: SemaineVs[]
+}) {
+  const maintenant = useHorloge(30_000)
+  const dossier = useDossier(alliance, ligue)
+  const { statut, sale, enregistreAt, aUneBase, enregistre, annule } = useSauvegarde(
+    alliance,
+    ligue,
+  )
+
+  const valide = async () => {
+    const parSemaine: Record<string, LigneTrainVs[]> = {}
+    for (const s of semaines) {
+      if (ligueDe(s.semaineIso)?.ligue !== ligue) continue
+      parSemaine[s.semaineIso] = lignesTrainVs(
+        s,
+        dossier.semaines[s.semaineIso] ?? reglageVide(),
+        dossier.objectifs,
+      )
+    }
+    if (await enregistre(resultatsDe(parSemaine))) toast(`Ligue S${ligue} enregistrée.`)
+  }
+
+  const occupe = statut.etat === 'lecture' || statut.etat === 'enregistrement'
+  const etat =
+    statut.etat === 'lecture'
+      ? 'Lecture de la version enregistrée…'
+      : statut.etat === 'enregistrement'
+        ? 'Enregistrement…'
+        : sale
+          ? 'Modifications non enregistrées (gardées dans ce navigateur).'
+          : enregistreAt
+            ? `Enregistré il y a ${duree(maintenant - enregistreAt)}.`
+            : 'Rien d’enregistré pour cette ligue.'
+
+  return (
+    <>
+      <div className="rangee barre-enregistrement">
+        <button
+          type="button"
+          className="bouton primaire"
+          disabled={!sale || occupe}
+          onClick={() => void valide()}
+          title="Écrit le dossier de la ligue dans Firestore, en une seule écriture."
+        >
+          Enregistrer
+        </button>
+        {sale && aUneBase && (
+          <button type="button" className="bouton" disabled={occupe} onClick={annule}>
+            Annuler les modifications
+          </button>
+        )}
+        <span className={sale ? 'non-enregistre' : 'tertiaire'} style={{ fontSize: 11.5 }}>
+          {etat}
+        </span>
+      </div>
+      {statut.etat === 'erreur' && <Avertissement ton="ambre">{statut.message}</Avertissement>}
+    </>
+  )
+}
+
 // ──────────────────────────────────────────────────────────────── Vs
 
 function OngletVs({
   flux,
   alliance,
+  ligue,
   semaines,
   ouverte,
   courante,
 }: {
   flux: ReturnType<typeof useSemainesVs>
   alliance: string
+  ligue: number
   semaines: SemaineVs[]
   ouverte: string
   courante: string
@@ -258,7 +341,7 @@ function OngletVs({
         />
       </div>
       {sous === 'objectif' ? (
-        <Objectifs alliance={alliance} />
+        <Objectifs alliance={alliance} ligue={ligue} />
       ) : (
         <Flux
           etat={flux}
@@ -275,7 +358,12 @@ function OngletVs({
                 sansLigue
               />
               {semaine ? (
-                <Personnalisation key={semaine.id} alliance={alliance} semaine={semaine} />
+                <Personnalisation
+                  key={semaine.id}
+                  alliance={alliance}
+                  ligue={ligue}
+                  semaine={semaine}
+                />
               ) : (
                 <SemaineSansReleve iso={ouverte} courante={courante} />
               )}
@@ -325,15 +413,22 @@ function ChampNombre({
   )
 }
 
-function Personnalisation({ alliance, semaine }: { alliance: string; semaine: SemaineVs }) {
+function Personnalisation({
+  alliance,
+  ligue,
+  semaine,
+}: {
+  alliance: string
+  ligue: number
+  semaine: SemaineVs
+}) {
   const iso = semaine.semaineIso
-  const reglage = useReglageSemaine(alliance, iso)
-  const objectifs = useObjectifs(alliance)
+  const reglage = useReglageSemaine(alliance, ligue, iso)
+  const objectifs = useDossier(alliance, ligue).objectifs
   const lignes = useMemo(
     () => lignesTrainVs(semaine, reglage, objectifs),
     [semaine, reglage, objectifs],
   )
-  const plafond = plafondDe(reglage)
   const jours = Array.from({ length: VS_JOURS }, (_, i) => i)
 
   return (
@@ -345,15 +440,18 @@ function Personnalisation({ alliance, semaine }: { alliance: string; semaine: Se
             <ChampNombre
               label="Économie de la semaine"
               valeur={reglage.eco}
-              placeholder={`${nombre(PLAFOND_ECO_DEFAUT)} (défaut)`}
-              surValeur={(v) => fixeEco(alliance, iso, v)}
+              placeholder="aucun plafond"
+              surValeur={(v) => fixeEco(alliance, ligue, iso, v)}
             />
           </label>
           <span className="tertiaire" style={{ fontSize: 11.5 }}>
-            Un jour en <strong>Éco</strong> bloque chaque score à {nombre(plafond)}
-            {reglage.eco === null ? ' (défaut, aucun nombre saisi)' : ' (nombre saisi)'}. Un jour en{' '}
-            <strong>Push</strong> ajoute 10 %. La case à côté d’un score est la{' '}
-            <strong>dérogation</strong> : elle compte au joueur l’objectif minimal du jour.
+            {reglage.eco === null
+              ? 'Aucun plafond : le total de la semaine n’est pas bloqué.'
+              : `Le total de chaque joueur est bloqué à ${nombre(reglage.eco)}.`}{' '}
+            Un jour en <strong>Éco</strong> bloque chaque score du jour à {nombre(PLAFOND_ECO_JOUR)}
+            , un jour en <strong>Push</strong> ajoute 10 %. La case à côté d’un score est la{' '}
+            <strong>dérogation</strong> : cochée, le score compté ce jour-là est l’objectif du jour
+            (onglet Objectif).
           </span>
         </div>
       </div>
@@ -392,7 +490,9 @@ function Personnalisation({ alliance, semaine }: { alliance: string; semaine: Se
                           className="select-mode"
                           aria-label={`Mode du ${NOMS_JOURS[i]}`}
                           value={reglage.modes[i] ?? 'normal'}
-                          onChange={(e) => fixeMode(alliance, iso, i, e.target.value as ModeJour)}
+                          onChange={(e) =>
+                            fixeMode(alliance, ligue, iso, i, e.target.value as ModeJour)
+                          }
                         >
                           {MODES_JOUR.map((m) => (
                             <option key={m.cle} value={m.cle}>
@@ -451,13 +551,23 @@ function Personnalisation({ alliance, semaine }: { alliance: string; semaine: Se
                                     : 'Dérogation : compter l’objectif minimal du jour'
                               }
                               aria-label={`Dérogation ${l.nom} ${NOMS_JOURS[i]}`}
-                              onChange={() => basculeDerogation(alliance, iso, l.uid, i)}
+                              onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
                             />
                           </span>
                         </td>
                       )
                     })}
-                    <td className="num">{nombre(l.total)}</td>
+                    <td
+                      className="num"
+                      title={
+                        l.total < l.somme
+                          ? `${nombre(l.somme)} avant le plafond de la semaine`
+                          : undefined
+                      }
+                    >
+                      {nombre(l.total)}
+                      {l.total < l.somme && <span className="tertiaire"> (plafonné)</span>}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -496,8 +606,8 @@ function Personnalisation({ alliance, semaine }: { alliance: string; semaine: Se
   )
 }
 
-function Objectifs({ alliance }: { alliance: string }) {
-  const objectifs = useObjectifs(alliance)
+function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
+  const objectifs = useDossier(alliance, ligue).objectifs
   return (
     <div className="carte" style={{ maxWidth: 760 }}>
       <h2 style={{ marginTop: 0 }}>Objectif minimal par jour</h2>
@@ -521,7 +631,7 @@ function Objectifs({ alliance }: { alliance: string }) {
                   label={`Objectif du ${NOMS_JOURS[i]}`}
                   valeur={objectifs[i] ?? null}
                   placeholder="aucun"
-                  surValeur={(v) => fixeObjectif(alliance, i, v)}
+                  surValeur={(v) => fixeObjectif(alliance, ligue, i, v)}
                 />
               </td>
             ))}
@@ -610,22 +720,22 @@ function telecharge(nom: string, contenu: string) {
 function PanneauT1({ alliance, ligue, vs }: { alliance: string; ligue: number; vs: SemaineVs[] }) {
   const maintenant = useHorloge(30_000)
   const membres = useMembresLigue(alliance, ligue, vs)
-  const t1 = useT1(alliance, ligue)
+  const dossier = useDossier(alliance, ligue)
   const fichier = useRef<HTMLInputElement>(null)
   const [rapport, setRapport] = useState<{ inconnus: string[]; illisibles: string[] } | null>(null)
 
   // Les membres, plus ceux qui ont une valeur importée mais ne sont plus dans les relevés.
   const lignes = useMemo(() => {
     const connus = new Set(membres.map((m) => m.uid))
-    const partis = Object.keys(t1?.valeurs ?? {})
+    const partis = Object.keys(dossier.t1)
       .filter((uid) => !connus.has(uid))
-      .map((uid) => ({ uid, nom: t1?.noms[uid] ?? uid }))
-    return [...membres, ...partis].map((m) => ({ ...m, t1: t1?.valeurs[m.uid] ?? null }))
-  }, [membres, t1])
+      .map((uid) => ({ uid, nom: dossier.t1Noms[uid] ?? uid }))
+    return [...membres, ...partis].map((m) => ({ ...m, t1: dossier.t1[m.uid] ?? null }))
+  }, [membres, dossier])
   const renseignes = lignes.filter((l) => l.t1 !== null).length
 
   const exporte = () => {
-    telecharge(`T1_S${ligue}.csv`, gabaritT1(membres, t1?.valeurs ?? {}))
+    telecharge(`T1_S${ligue}.csv`, gabaritT1(membres, dossier.t1))
     toast(`Gabarit de ${membres.length} joueur(s) téléchargé.`)
   }
 
@@ -679,7 +789,7 @@ function PanneauT1({ alliance, ligue, vs }: { alliance: string; ligue: number; v
               e.target.value = ''
             }}
           />
-          {t1 && (
+          {Object.keys(dossier.t1).length > 0 && (
             <button
               type="button"
               className="bouton"
@@ -695,7 +805,8 @@ function PanneauT1({ alliance, ligue, vs }: { alliance: string; ligue: number; v
             Le gabarit a deux colonnes, <strong>Joueur</strong> (prérempli) et <strong>T1</strong>.
             Remplis-le, puis importe-le : la valeur vaut pour toute la ligue S{ligue}. Un joueur
             laissé vide garde sa valeur.
-            {t1 && ` Dernier import il y a ${duree(maintenant - t1.importeAt)}.`}
+            {dossier.t1ImporteAt !== null &&
+              ` Dernier import il y a ${duree(maintenant - dossier.t1ImporteAt)}.`}
           </span>
         </div>
       </div>

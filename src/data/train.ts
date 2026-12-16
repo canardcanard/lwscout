@@ -6,14 +6,17 @@
  *
  * 1. **Le mode du jour** s'applique au score BRUT du joueur :
  *      • Normal : le score tel quel ;
- *      • Éco    : le score est BLOQUÉ au plafond d'économie (7,2 M par défaut, ou le
- *                 nombre saisi pour la semaine) — `MIN(brut ; plafond)` ;
+ *      • Éco    : le score du jour est BLOQUÉ à 7,2 M — `MIN(brut ; 7 200 000)` ;
  *      • Push   : +10 % — `brut × 1,1`.
- * 2. **La dérogation** compte au joueur l'objectif minimal du jour : `MAX(score ; objectif)`.
- *    Sans objectif ce jour-là, elle n'a aucun effet.
+ * 2. **La dérogation se calque sur l'objectif du jour** (onglet Objectif) : cochée, le
+ *    score compté ce jour-là EST l'objectif du jour, quel que soit le score réel. Sans
+ *    objectif ce jour-là, elle ne s'applique pas (la case est grisée).
  * 3. **L'objectif est atteint** quand le score retenu vaut au moins l'objectif. En Push,
- *    c'est le BRUT qui doit l'atteindre (le +10 % ne compte pas), ou la dérogation.
- * 4. **Un jour sans relevé n'est pas un zéro** : il vaut « — » et n'est pas jugé. Un joueur
+ *    c'est le BRUT qui doit l'atteindre (le +10 % ne compte pas). Une dérogation l'atteint
+ *    toujours.
+ * 4. **L'économie de la semaine plafonne le TOTAL** de chaque joueur. Champ vide : pas de
+ *    plafond (demande d'Anthony du 2026-12-16, qui remplace la lecture « plafond Éco »).
+ * 5. **Un jour sans relevé n'est pas un zéro** : il vaut « — » et n'est pas jugé. Un joueur
  *    absent d'un jour relevé, lui, a marqué 0.
  */
 
@@ -27,8 +30,8 @@ export const MODES_JOUR: { cle: ModeJour; libelle: string }[] = [
   { cle: 'push', libelle: 'Push (+10 %)' },
 ]
 
-/** Le blocage d'un jour Éco quand aucune économie n'est saisie pour la semaine. */
-export const PLAFOND_ECO_DEFAUT = 7_200_000
+/** Le blocage d'un jour en mode Éco. */
+export const PLAFOND_ECO_JOUR = 7_200_000
 export const BONUS_PUSH = 1.1
 
 /** Les objectifs se fixent du lundi au vendredi (le samedi n'en a pas). */
@@ -37,7 +40,7 @@ export const OBJECTIFS_DEFAUT: (number | null)[] = Array(JOURS_OBJECTIF).fill(7_
 
 /** Ce qu'on personnalise sur UNE semaine d'une alliance. */
 export interface ReglageSemaine {
-  /** Le plafond Éco de la semaine ; `null` = défaut (7,2 M). */
+  /** Le plafond du TOTAL de la semaine, par joueur ; `null` = pas de plafond (règle 4). */
   eco: number | null
   /** Six modes, lundi d'abord. */
   modes: ModeJour[]
@@ -51,28 +54,22 @@ export const reglageVide = (): ReglageSemaine => ({
   derogations: {},
 })
 
-export const plafondDe = (r: ReglageSemaine): number => r.eco ?? PLAFOND_ECO_DEFAUT
-
 /** L'objectif d'un jour (index 0 = lundi). Samedi et cases vides : `null`. */
 export const objectifDuJour = (objectifs: (number | null)[], i: number): number | null =>
   i < JOURS_OBJECTIF ? (objectifs[i] ?? null) : null
 
-/** Règles 1 et 2 : le score retenu. `null` = jour non relevé (règle 4). */
+/** Règles 1 et 2 : le score retenu. `null` = jour non relevé (règle 5). */
 export function scoreRetenu(
   brut: number | null,
   mode: ModeJour,
-  plafond: number,
   objectif: number | null,
   derogation: boolean,
 ): number | null {
   if (brut === null) return null
-  const m =
-    mode === 'push'
-      ? Math.round(brut * BONUS_PUSH)
-      : mode === 'eco'
-        ? Math.min(brut, plafond)
-        : brut
-  return derogation && objectif !== null ? Math.max(m, objectif) : m
+  if (derogation && objectif !== null) return objectif
+  if (mode === 'push') return Math.round(brut * BONUS_PUSH)
+  if (mode === 'eco') return Math.min(brut, PLAFOND_ECO_JOUR)
+  return brut
 }
 
 /** Règle 3. `null` = rien à juger (pas d'objectif, ou jour non relevé). */
@@ -84,7 +81,8 @@ export function objectifAtteint(
   derogation: boolean,
 ): boolean | null {
   if (objectif === null || brut === null || retenu === null) return null
-  if (mode === 'push') return derogation || brut >= objectif
+  if (derogation) return true
+  if (mode === 'push') return brut >= objectif
   return retenu >= objectif
 }
 
@@ -99,6 +97,9 @@ export interface LigneTrainVs {
   uid: string
   nom: string
   jours: CaseJour[]
+  /** La somme des jours retenus, AVANT le plafond de la semaine. */
+  somme: number
+  /** Le total compté : la somme, plafonnée à l'économie de la semaine s'il y en a une. */
   total: number
 }
 
@@ -127,7 +128,6 @@ export function lignesTrainVs(
   reglage: ReglageSemaine,
   objectifs: (number | null)[],
 ): LigneTrainVs[] {
-  const plafond = plafondDe(reglage)
   const scores = CLES_JOURS.slice(0, VS_JOURS).map((cle) => {
     const r = semaine.jours[cle]
     if (releveVide(r)) return null
@@ -139,7 +139,7 @@ export function lignesTrainVs(
       const derogation = Boolean(reglage.derogations[uid]?.[i])
       const mode = reglage.modes[i] ?? 'normal'
       const objectif = objectifDuJour(objectifs, i)
-      const retenu = scoreRetenu(brut, mode, plafond, objectif, derogation)
+      const retenu = scoreRetenu(brut, mode, objectif, derogation)
       return {
         brut,
         retenu,
@@ -147,7 +147,14 @@ export function lignesTrainVs(
         atteint: objectifAtteint(brut, retenu, mode, objectif, derogation),
       }
     })
-    return { uid, nom, jours, total: jours.reduce((t, c) => t + (c.retenu ?? 0), 0) }
+    const somme = jours.reduce((t, c) => t + (c.retenu ?? 0), 0)
+    return {
+      uid,
+      nom,
+      jours,
+      somme,
+      total: reglage.eco === null ? somme : Math.min(somme, reglage.eco),
+    }
   })
 }
 
