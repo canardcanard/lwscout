@@ -186,6 +186,13 @@ export const fixeHoraire = (alliance: string, ligue: number, horaire: number, te
     return { ...d, trains: { ...t, horaires } }
   })
 
+/** Remplace TOUTES les cases de la flotte (le bouton « Appliquer le modèle »). */
+export const fixeCases = (alliance: string, ligue: number, cases: Record<string, CaseTrain>) =>
+  modifie(alliance, ligue, (d) => ({
+    ...d,
+    trains: { ...(d.trains ?? parametrageVide()), cases: { ...cases } },
+  }))
+
 /** Pose (ou vide, avec `null`) une case de la flotte. */
 export const fixeCase = (alliance: string, ligue: number, cle: string, c: CaseTrain | null) =>
   modifie(alliance, ligue, (d) => {

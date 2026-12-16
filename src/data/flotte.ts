@@ -100,6 +100,29 @@ export function enParametrage(v: unknown): ParametrageTrains {
   return p
 }
 
+/**
+ * LE MODÈLE D'ANTHONY (plan du 2026-12-16) : tout se lit dans le classement Vs. Pour la
+ * semaine `s` (1-4) et le jour `j` (lundi = 0 … samedi = 5), soit `n = 6 × (s − 1) + j + 1` :
+ *   • Horaire 1 — Conducteur #n,      VIP #(48 + n) ;
+ *   • Horaire 2 — Conducteur #(24 + n), VIP #n ;
+ *   • le dimanche, les quatre cases sont « Jeu ».
+ */
+export function modeleVs(): Record<string, CaseTrain> {
+  const cases: Record<string, CaseTrain> = {}
+  for (let s = 1; s <= SEMAINES_FLOTTE; s++) {
+    for (let j = 0; j < 6; j++) {
+      const n = 6 * (s - 1) + j + 1
+      cases[cleCase(s, j, 0, 'c')] = { type: 'vs', rang: n }
+      cases[cleCase(s, j, 0, 'v')] = { type: 'vs', rang: 48 + n }
+      cases[cleCase(s, j, 1, 'c')] = { type: 'vs', rang: 24 + n }
+      cases[cleCase(s, j, 1, 'v')] = { type: 'vs', rang: n }
+    }
+    for (let h = 0; h < HORAIRES_FLOTTE; h++)
+      for (const r of ['c', 'v'] as const) cases[cleCase(s, 6, h, r)] = { type: 'jeu', rang: null }
+  }
+  return cases
+}
+
 // ──────────────────────────────────────────────────────────────── les classements
 
 export interface Classe {
