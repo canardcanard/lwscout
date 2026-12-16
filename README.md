@@ -18,7 +18,17 @@ la **ligue** en tête, puis quatre sous-onglets.
 - **Puissance › T1** : le **report** du T1 enregistré pour la ligue. Il s'importe depuis la
   page **Puissance**, onglet T1 (voir plus bas).
 - **Puissance › THP** : la page Puissance, telle quelle.
-- **Train** : lot 2.
+- **Train** : la flotte de la ligue **suivante**.
+  - **Paramétrage** : quatre semaines × sept jours × deux horaires (libellés à saisir),
+    chacun avec un Conducteur et un VIP. On choisit un classement (Vs bleu, Dons rouge,
+    T1 jaune, THP vert, Jeu rose) et un rôle (l'autre rôle est grisé), puis on clique les
+    cases : elles prennent la couleur du classement et un rang à saisir (« Vs #1 »).
+  - **Attribution des trains** : la même grille, avec le joueur désigné par chaque case
+    dans les classements de la ligue affichée (Vs = total retenu de la page Train sur la
+    ligue ; Dons = somme des weekly ; T1 = valeur importée ; THP = puissance héros du
+    dernier relevé ; Jeu = désigné en jeu), et un récapitulatif par joueur. Égalité
+    départagée par le nom ; un rang au-delà du classement est signalé, jamais comblé.
+  - Le paramétrage rejoint le brouillon et part avec « Enregistrer » (champ `trains`).
 
 ### Le bouton « Enregistrer »
 

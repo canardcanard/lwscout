@@ -9,7 +9,8 @@
  *   • **Dons** — la page Dons, telle quelle ;
  *   • **Puissance** — « T1 » (report du T1 enregistré ; il s'importe depuis la page
  *     Puissance, collection `t1`) et « THP » (la page Puissance, telle quelle) ;
- *   • **Train** — lot 2.
+ *   • **Train** — « Attribution des trains » et « Paramétrage » : la flotte de la ligue
+ *     suivante (`OngletFlotte.tsx`, `data/flotte.ts`).
  *
  * Les calculs vivent dans `data/train.ts` ; les saisies dans `reglages/train.ts`, un
  * brouillon de ce navigateur jusqu'au bouton « Enregistrer » (collection `train`).
@@ -58,6 +59,7 @@ import { PanneauT1 } from '../ui/PanneauT1'
 import { Segments } from '../ui/Segments'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { toast } from '../ui/Toast'
+import { OngletFlotte } from './OngletFlotte'
 import { VueDons } from './VueDons'
 import { VuePuissance } from './VuePuissance'
 
@@ -198,7 +200,7 @@ export function VueTrain() {
         ) : onglet === 'puissance' ? (
           <OngletPuissance alliance={cle} ligue={ligue} ouverte={ouverte} vs={semainesVs} />
         ) : (
-          <Vide titre="Train — à venir" quoi="Ce sous-onglet arrive avec le deuxième lot." />
+          <OngletFlotte alliance={cle} ligue={ligue} vs={semainesVs} />
         ))}
     </>
   )

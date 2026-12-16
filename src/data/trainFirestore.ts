@@ -28,6 +28,7 @@ import {
   type ReglageSemaine,
 } from './train'
 import { VS_JOURS } from './vs'
+import { enParametrage, type ParametrageTrains } from './flotte'
 
 export const COLLECTION_TRAIN = 'train'
 
@@ -37,6 +38,8 @@ export interface DossierLigue {
   objectifs: (number | null)[]
   /** Par semaine ISO de la ligue. */
   semaines: Record<string, ReglageSemaine>
+  /** La flotte de trains de la ligue SUIVANTE (`flotte.ts`). Absent d'un vieux brouillon. */
+  trains?: ParametrageTrains
 }
 
 /** Les résultats calculés, figés au moment de l'enregistrement — pour qui les relira. */
@@ -119,6 +122,7 @@ export function enDossier(d: Record<string, unknown>): {
         Array.isArray(d.objectifs) ? nombreOuNull(d.objectifs[i]) : null,
       ),
       semaines,
+      trains: enParametrage(d.trains),
     },
     enregistreAt: typeof ts?.toMillis === 'function' ? ts.toMillis() : null,
   }
@@ -136,6 +140,7 @@ export function corpsDossier(
     ligue,
     objectifs: d.objectifs.slice(0, JOURS_OBJECTIF),
     semaines: d.semaines,
+    trains: d.trains ?? enParametrage(null),
     resultats,
   }
 }

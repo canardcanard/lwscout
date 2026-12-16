@@ -31,6 +31,7 @@ describe('l’aller-retour d’un dossier', () => {
   const d: DossierLigue = {
     objectifs: [7_200_000, null, 7_200_000, 7_200_000, 7_200_000],
     semaines: { '2026-W51': r },
+    trains: { horaires: ['12:00', ''], cases: { '1-0-0-c': { type: 'vs', rang: 1 } } },
   }
 
   it('relit exactement ce qu’il écrit', () => {

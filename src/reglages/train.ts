@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { expliqueErreur } from '../data/sourceFirestore'
 import { projetFirebase } from '../data/firebase'
+import { parametrageVide, type CaseTrain } from '../data/flotte'
 import { OBJECTIFS_DEFAUT, reglageVide, type ModeJour, type ReglageSemaine } from '../data/train'
 import {
   enregistreDossier,
@@ -90,6 +91,7 @@ function dossierNeuf(alliance: string): DossierLigue {
   return {
     objectifs: [...(voisins[0]?.[1].brouillon.objectifs ?? OBJECTIFS_DEFAUT)],
     semaines: {},
+    trains: parametrageVide(),
   }
 }
 
@@ -173,6 +175,25 @@ export const basculeDerogation = (
     const cases = [...(r.derogations[uid] ?? Array(6).fill(false))]
     cases[jour] = !cases[jour]
     return { ...r, derogations: { ...r.derogations, [uid]: cases } }
+  })
+
+/** Le libellé d'un des deux horaires de la flotte. */
+export const fixeHoraire = (alliance: string, ligue: number, horaire: number, texte: string) =>
+  modifie(alliance, ligue, (d) => {
+    const t = d.trains ?? parametrageVide()
+    const horaires = [...t.horaires]
+    horaires[horaire] = texte.slice(0, 20)
+    return { ...d, trains: { ...t, horaires } }
+  })
+
+/** Pose (ou vide, avec `null`) une case de la flotte. */
+export const fixeCase = (alliance: string, ligue: number, cle: string, c: CaseTrain | null) =>
+  modifie(alliance, ligue, (d) => {
+    const t = d.trains ?? parametrageVide()
+    const cases = { ...t.cases }
+    if (c) cases[cle] = c
+    else delete cases[cle]
+    return { ...d, trains: { ...t, cases } }
   })
 
 // ──────────────────────────────────────────────────────── la synchronisation Firestore
