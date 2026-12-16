@@ -7,11 +7,12 @@ Console web de LWScout — **VS**, **Dons** et **Puissance** de l'alliance, lus 
 Une page **Train** (`#train`), sur le modèle du classeur Google d'Anthony : l'alliance et
 la **ligue** en tête, puis quatre sous-onglets.
 
-- **Vs › Personnalisation** : la semaine de la ligue, une **économie** facultative (vide =
-  blocage Éco à 7 200 000), le **mode de chaque jour** sous son en-tête (Normal, Éco = score
-  bloqué au plafond, Push = +10 %), et une case de **dérogation** à côté de chaque score qui
-  compte au joueur l'objectif minimal du jour. ✔ / ✘ = objectif atteint ou non ; en Push,
-  c'est le score brut qui doit l'atteindre (formules reprises du classeur).
+- **Vs › Personnalisation** : la semaine de la ligue, une **économie** facultative qui
+  **plafonne le total de la semaine** de chaque joueur (vide = pas de plafond), le **mode de
+  chaque jour** sous son en-tête (Normal, Éco = score du jour bloqué à 7 200 000, Push =
+  +10 %), et une case de **dérogation** à côté de chaque score : cochée, le score compté ce
+  jour-là **est l'objectif du jour** (onglet Objectif). ✔ / ✘ = objectif atteint ou non ; en
+  Push, c'est le score brut qui doit l'atteindre.
 - **Vs › Objectif** : l'objectif minimal du lundi au vendredi (7 200 000 par défaut).
 - **Dons** : la page Dons, telle quelle.
 - **Puissance › T1** : « Exporter le gabarit » télécharge un CSV `Joueur;T1` prérempli ;
@@ -20,10 +21,17 @@ la **ligue** en tête, puis quatre sous-onglets.
 - **Puissance › THP** : la page Puissance, telle quelle.
 - **Train** : lot 2.
 
-⚠️ Les saisies (objectifs, économie, modes, dérogations, T1) sont gardées dans le
-`localStorage` du navigateur (`reglages/train.ts`) : le site n'écrit pas dans Firestore.
-Elles ne se voient donc que sur le navigateur où elles ont été faites. Calculs et tests :
-`src/data/train.ts`, `src/data/train.test.ts`.
+### Le bouton « Enregistrer »
+
+Les saisies (objectifs, économies, modes, dérogations, T1) sont un **brouillon** gardé dans
+le `localStorage` (`reglages/train.ts`) : rien ne part à chaque clic. « Enregistrer » écrit
+le dossier de la ligue — saisies et résultats calculés de ses semaines — en **une seule
+écriture** dans `train/<alliance>_S<ligue>` (`data/trainFirestore.ts`). À l'ouverture d'une
+ligue, ce document est lu une fois (`getDoc`) ; « Annuler les modifications » y revient.
+
+⚠️ Il faut un bloc de règles `train` déployé côté `lwscout-api/firebase` : sans lui,
+l'enregistrement est refusé (`permission-denied`) et l'écran le dit, le brouillon restant
+intact.
 
 ## v6 : le suivi par ligue
 

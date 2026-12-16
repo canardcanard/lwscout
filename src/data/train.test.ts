@@ -49,24 +49,25 @@ const semaine = (jours: Record<string, ReleveVs>): SemaineVs => ({
 
 describe('le score retenu (règles 1 et 2)', () => {
   it('Normal laisse le score tel quel', () => {
-    expect(scoreRetenu(9_000_000, 'normal', 7_200_000, 7_200_000, false)).toBe(9_000_000)
+    expect(scoreRetenu(9_000_000, 'normal', 7_200_000, false)).toBe(9_000_000)
   })
-  it('Éco bloque au plafond, sans toucher un score plus bas', () => {
-    expect(scoreRetenu(9_000_000, 'eco', 7_200_000, null, false)).toBe(7_200_000)
-    expect(scoreRetenu(5_000_000, 'eco', 7_200_000, null, false)).toBe(5_000_000)
-  })
-  it('Éco suit l’économie saisie pour la semaine', () => {
-    expect(scoreRetenu(9_000_000, 'eco', 8_000_000, null, false)).toBe(8_000_000)
+  it('Éco bloque le jour à 7,2 M, sans toucher un score plus bas', () => {
+    expect(scoreRetenu(9_000_000, 'eco', null, false)).toBe(7_200_000)
+    expect(scoreRetenu(5_000_000, 'eco', null, false)).toBe(5_000_000)
   })
   it('Push ajoute 10 %', () => {
-    expect(scoreRetenu(1_000_000, 'push', 7_200_000, null, false)).toBe(1_100_000)
+    expect(scoreRetenu(1_000_000, 'push', null, false)).toBe(1_100_000)
   })
-  it('la dérogation compte l’objectif minimal, et rien sans objectif', () => {
-    expect(scoreRetenu(3_000_000, 'eco', 7_200_000, 7_200_000, true)).toBe(7_200_000)
-    expect(scoreRetenu(3_000_000, 'normal', 7_200_000, null, true)).toBe(3_000_000)
+  it('la dérogation se calque sur l’objectif du jour, même au-dessus', () => {
+    expect(scoreRetenu(3_000_000, 'eco', 7_200_000, true)).toBe(7_200_000)
+    expect(scoreRetenu(9_000_000, 'normal', 6_000_000, true)).toBe(6_000_000)
+    expect(scoreRetenu(9_000_000, 'push', 6_000_000, true)).toBe(6_000_000)
+  })
+  it('sans objectif, la dérogation ne s’applique pas', () => {
+    expect(scoreRetenu(3_000_000, 'normal', null, true)).toBe(3_000_000)
   })
   it('un jour non relevé reste inconnu', () => {
-    expect(scoreRetenu(null, 'normal', 7_200_000, 7_200_000, true)).toBeNull()
+    expect(scoreRetenu(null, 'normal', 7_200_000, true)).toBeNull()
   })
 })
 
@@ -77,7 +78,9 @@ describe('l’objectif atteint (règle 3)', () => {
   })
   it('en Push, le +10 % ne compte pas : c’est le brut qui doit l’atteindre', () => {
     expect(objectifAtteint(7_000_000, 7_700_000, 'push', 7_200_000, false)).toBe(false)
-    expect(objectifAtteint(7_000_000, 7_700_000, 'push', 7_200_000, true)).toBe(true)
+  })
+  it('une dérogation l’atteint toujours', () => {
+    expect(objectifAtteint(0, 7_200_000, 'push', 7_200_000, true)).toBe(true)
   })
   it('ne juge rien sans objectif ni sans relevé', () => {
     expect(objectifAtteint(1, 1, 'normal', null, false)).toBeNull()
@@ -107,9 +110,21 @@ describe('le tableau de la semaine', () => {
     expect(zoe.jours[1]).toMatchObject({ brut: 1_000_000, retenu: 1_000_000, atteint: false })
     expect(zoe.jours[2]).toMatchObject({ brut: null, retenu: null, atteint: null })
     expect(zoe.total).toBe(8_200_000)
+    expect(zoe.somme).toBe(8_200_000)
     // Absent d'un jour relevé : il a marqué 0.
     expect(adam.jours[1]).toMatchObject({ brut: 0, atteint: false })
     expect(adam.jours[0]).toMatchObject({ retenu: 7_200_000, atteint: true, derogation: true })
+  })
+
+  it('l’économie de la semaine plafonne le TOTAL, et rien quand elle est vide', () => {
+    const r = reglageVide()
+    expect(lignesTrainVs(s, r, OBJECTIFS_DEFAUT).find((l) => l.uid === 'u1')!.total).toBe(
+      10_000_000,
+    )
+    r.eco = 8_000_000
+    const zoe = lignesTrainVs(s, r, OBJECTIFS_DEFAUT).find((l) => l.uid === 'u1')!
+    expect(zoe.somme).toBe(10_000_000)
+    expect(zoe.total).toBe(8_000_000)
   })
 
   it('n’a pas d’objectif le samedi', () => {

@@ -1,52 +1,57 @@
 /**
- * LES SAISIES DE LA PAGE TRAIN — objectifs, économie, modes du jour, dérogations, T1.
+ * LE BROUILLON DE LA PAGE TRAIN — objectifs, économie, modes du jour, dérogations, T1.
  *
- * ── OÙ ELLES VIVENT, ET POURQUOI LÀ ──────────────────────────────────────────────────
+ * ── BROUILLON LOCAL, ENREGISTREMENT EXPLICITE ───────────────────────────────────────
  *
- * Dans le `localStorage` du navigateur, comme le choix d'alliance (`allianceVs.ts`) : le
- * site lit Firestore mais n'y écrit pas, et les règles n'ont aucune collection pour ces
- * réglages. Conséquence à connaître : **ce qui est saisi ici ne se voit que sur ce
- * navigateur**. Le jour où ces réglages doivent être partagés, ils iront dans Firestore
- * (règles d'abord, site ensuite) ; le format ci-dessous est fait pour être recopié tel quel.
+ * Chaque saisie est gardée tout de suite dans le `localStorage` (rien ne se perd en
+ * rechargeant la page), mais elle ne part dans Firestore QUE sur le bouton « Enregistrer »
+ * (`data/trainFirestore.ts`) : une écriture par validation, pas une par case cochée.
  *
- * Un stockage refusé ne lève jamais : les saisies valent alors pour la session.
+ * Un dossier par ALLIANCE et par LIGUE (clé `<alliance>|<ligue>`), avec :
+ *   • `brouillon` — ce que l'écran montre et modifie ;
+ *   • `base`      — la dernière version enregistrée connue (pour « Annuler ») ;
+ *   • `sale`      — vrai dès qu'une saisie n'est pas encore enregistrée.
  *
- * Les clés sont celles des données : l'alliance par sa clé (`allianceId`), la semaine par
- * son ISO (`2026-W51`), la ligue par son numéro (`40`), le joueur par son uid.
+ * À l'ouverture d'une ligue, le document Firestore est lu UNE fois par visite. S'il existe
+ * et que le brouillon n'a rien d'inenregistré, il le remplace ; sinon le brouillon est
+ * gardé (et l'écran dit qu'il reste des modifications à enregistrer).
+ *
+ * Un stockage refusé ne lève jamais : le brouillon vaut alors pour la session.
  */
 
-import { useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { expliqueErreur } from '../data/sourceFirestore'
+import { projetFirebase } from '../data/firebase'
 import { OBJECTIFS_DEFAUT, reglageVide, type ModeJour, type ReglageSemaine } from '../data/train'
+import {
+  enregistreDossier,
+  lisDossier,
+  type DossierLigue,
+  type ResultatsLigue,
+} from '../data/trainFirestore'
 
-const CLE = 'lwscout.train.v1'
+const CLE = 'lwscout.train.v2'
 
-export interface ImportT1Memorise {
-  valeurs: Record<string, number>
-  /** Le nom au moment de l'import, pour relire un uid devenu inconnu. */
-  noms: Record<string, string>
-  importeAt: number
+interface Entree {
+  brouillon: DossierLigue
+  base: DossierLigue | null
+  sale: boolean
+  enregistreAt: number | null
+  modifieAt: number
 }
 
-interface Etat {
-  objectifs: Record<string, (number | null)[]>
-  semaines: Record<string, ReglageSemaine>
-  t1: Record<string, ImportT1Memorise>
-}
-
-const vide = (): Etat => ({ objectifs: {}, semaines: {}, t1: {} })
+type Etat = Record<string, Entree>
 
 function lis(): Etat {
   try {
     const brut = window.localStorage.getItem(CLE)
-    if (!brut) return vide()
-    const e = JSON.parse(brut) as Partial<Etat>
-    return { objectifs: e.objectifs ?? {}, semaines: e.semaines ?? {}, t1: e.t1 ?? {} }
+    return brut ? (JSON.parse(brut) as Etat) : {}
   } catch {
-    return vide()
+    return {}
   }
 }
 
-let etat: Etat = typeof window === 'undefined' ? vide() : lis()
+let etat: Etat = typeof window === 'undefined' ? {} : lis()
 const abonnes = new Set<() => void>()
 
 function publie(suivant: Etat) {
@@ -54,14 +59,13 @@ function publie(suivant: Etat) {
   try {
     window.localStorage.setItem(CLE, JSON.stringify(etat))
   } catch {
-    /* navigation privée stricte : la saisie vaut pour la session */
+    /* navigation privée stricte : le brouillon vaut pour la session */
   }
   for (const f of abonnes) f()
 }
 
 const abonne = (f: () => void) => {
   abonnes.add(f)
-  // Deux onglets ouverts sur le site restent d'accord.
   const surStockage = (e: StorageEvent) => {
     if (e.key === CLE) {
       etat = lis()
@@ -75,83 +79,248 @@ const abonne = (f: () => void) => {
   }
 }
 
-const useEtat = (): Etat => useSyncExternalStore(abonne, () => etat)
+const cleDe = (alliance: string, ligue: number) => `${alliance}|${ligue}`
 
-const cleSemaine = (alliance: string, iso: string) => `${alliance}|${iso}`
-const cleLigue = (alliance: string, ligue: number) => `${alliance}|${ligue}`
-
-// ──────────────────────────────────────────────────────────────── objectifs
-
-export function useObjectifs(alliance: string): (number | null)[] {
-  return useEtat().objectifs[alliance] ?? OBJECTIFS_DEFAUT
+/** Un dossier neuf : les objectifs repris du dossier le plus récent de l'alliance. */
+function dossierNeuf(alliance: string): DossierLigue {
+  const voisins = Object.entries(etat)
+    .filter(([k]) => k.startsWith(`${alliance}|`))
+    .sort(([, a], [, b]) => b.modifieAt - a.modifieAt)
+  return {
+    objectifs: [...(voisins[0]?.[1].brouillon.objectifs ?? OBJECTIFS_DEFAUT)],
+    semaines: {},
+    t1: {},
+    t1Noms: {},
+    t1ImporteAt: null,
+  }
 }
 
-export function fixeObjectif(alliance: string, jour: number, valeur: number | null) {
-  const actuels = [...(etat.objectifs[alliance] ?? OBJECTIFS_DEFAUT)]
-  actuels[jour] = valeur
-  publie({ ...etat, objectifs: { ...etat.objectifs, [alliance]: actuels } })
+const entreeDe = (alliance: string, ligue: number): Entree | undefined =>
+  etat[cleDe(alliance, ligue)]
+
+function modifie(alliance: string, ligue: number, f: (d: DossierLigue) => DossierLigue) {
+  const k = cleDe(alliance, ligue)
+  const e = etat[k]
+  const brouillon = f(e?.brouillon ?? dossierNeuf(alliance))
+  publie({
+    ...etat,
+    [k]: {
+      brouillon,
+      base: e?.base ?? null,
+      sale: true,
+      enregistreAt: e?.enregistreAt ?? null,
+      modifieAt: Date.now(),
+    },
+  })
 }
 
-// ──────────────────────────────────────────────────────────────── la semaine
+// ──────────────────────────────────────────────────────────────── lecture
 
-export function useReglageSemaine(alliance: string, iso: string): ReglageSemaine {
-  return useEtat().semaines[cleSemaine(alliance, iso)] ?? REGLAGE_VIDE
+export function useDossier(alliance: string, ligue: number): DossierLigue {
+  const e = useSyncExternalStore(abonne, () => entreeDe(alliance, ligue))
+  const [neuf] = useState(() => dossierNeuf(alliance))
+  return e?.brouillon ?? neuf
+}
+
+export function useReglageSemaine(alliance: string, ligue: number, iso: string): ReglageSemaine {
+  return useDossier(alliance, ligue).semaines[iso] ?? REGLAGE_VIDE
 }
 const REGLAGE_VIDE = reglageVide()
 
-function modifieSemaine(alliance: string, iso: string, f: (r: ReglageSemaine) => ReglageSemaine) {
-  const k = cleSemaine(alliance, iso)
-  const actuel = etat.semaines[k] ?? reglageVide()
-  publie({ ...etat, semaines: { ...etat.semaines, [k]: f(actuel) } })
+// ──────────────────────────────────────────────────────────────── saisies
+
+export const fixeObjectif = (alliance: string, ligue: number, jour: number, v: number | null) =>
+  modifie(alliance, ligue, (d) => {
+    const objectifs = [...d.objectifs]
+    objectifs[jour] = v
+    return { ...d, objectifs }
+  })
+
+function modifieSemaine(
+  alliance: string,
+  ligue: number,
+  iso: string,
+  f: (r: ReglageSemaine) => ReglageSemaine,
+) {
+  modifie(alliance, ligue, (d) => ({
+    ...d,
+    semaines: { ...d.semaines, [iso]: f(d.semaines[iso] ?? reglageVide()) },
+  }))
 }
 
-export const fixeEco = (alliance: string, iso: string, eco: number | null) =>
-  modifieSemaine(alliance, iso, (r) => ({ ...r, eco }))
+export const fixeEco = (alliance: string, ligue: number, iso: string, eco: number | null) =>
+  modifieSemaine(alliance, ligue, iso, (r) => ({ ...r, eco }))
 
-export const fixeMode = (alliance: string, iso: string, jour: number, mode: ModeJour) =>
-  modifieSemaine(alliance, iso, (r) => {
+export const fixeMode = (
+  alliance: string,
+  ligue: number,
+  iso: string,
+  jour: number,
+  mode: ModeJour,
+) =>
+  modifieSemaine(alliance, ligue, iso, (r) => {
     const modes = [...r.modes]
     modes[jour] = mode
     return { ...r, modes }
   })
 
-export const basculeDerogation = (alliance: string, iso: string, uid: string, jour: number) =>
-  modifieSemaine(alliance, iso, (r) => {
+export const basculeDerogation = (
+  alliance: string,
+  ligue: number,
+  iso: string,
+  uid: string,
+  jour: number,
+) =>
+  modifieSemaine(alliance, ligue, iso, (r) => {
     const cases = [...(r.derogations[uid] ?? Array(6).fill(false))]
     cases[jour] = !cases[jour]
     return { ...r, derogations: { ...r.derogations, [uid]: cases } }
   })
 
-// ──────────────────────────────────────────────────────────────── T1
-
-export function useT1(alliance: string, ligue: number): ImportT1Memorise | null {
-  return useEtat().t1[cleLigue(alliance, ligue)] ?? null
-}
-
 /** L'import FUSIONNE : un joueur absent du fichier (ou laissé vide) garde sa valeur. */
-export function importeT1(
+export const importeT1 = (
   alliance: string,
   ligue: number,
   valeurs: Record<string, number>,
   noms: Record<string, string>,
-) {
-  const k = cleLigue(alliance, ligue)
-  const avant = etat.t1[k]
-  publie({
-    ...etat,
-    t1: {
-      ...etat.t1,
-      [k]: {
-        valeurs: { ...(avant?.valeurs ?? {}), ...valeurs },
-        noms: { ...(avant?.noms ?? {}), ...noms },
-        importeAt: Date.now(),
-      },
-    },
-  })
+) =>
+  modifie(alliance, ligue, (d) => ({
+    ...d,
+    t1: { ...d.t1, ...valeurs },
+    t1Noms: { ...d.t1Noms, ...noms },
+    t1ImporteAt: Date.now(),
+  }))
+
+export const effaceT1 = (alliance: string, ligue: number) =>
+  modifie(alliance, ligue, (d) => ({ ...d, t1: {}, t1Noms: {}, t1ImporteAt: null }))
+
+// ──────────────────────────────────────────────────────── la synchronisation Firestore
+
+export type EtatSauvegarde =
+  | { etat: 'lecture' }
+  | { etat: 'pret' }
+  | { etat: 'enregistrement' }
+  | { etat: 'erreur'; message: string }
+
+/** Un refus d'écriture se dit avec son remède : ce n'est pas le message de lecture. */
+function erreurEcriture(err: unknown): string {
+  const code = (err as { code?: string } | null)?.code ?? ''
+  if (code.endsWith('permission-denied')) {
+    return (
+      `Enregistrement refusé par les règles Firestore (${code}) sur ` +
+      `${projetFirebase() ?? '(projet inconnu)'} : les règles de la collection \`train\` ne ` +
+      'sont pas encore déployées. Le brouillon est gardé dans ce navigateur, rien n’est perdu.'
+    )
+  }
+  return `Enregistrement impossible — ${expliqueErreur(err)}\nLe brouillon est gardé dans ce navigateur.`
 }
 
-export function effaceT1(alliance: string, ligue: number) {
-  const t1 = { ...etat.t1 }
-  delete t1[cleLigue(alliance, ligue)]
-  publie({ ...etat, t1 })
+// Les dossiers déjà lus pendant cette visite : un aller-retour par ligue, pas par rendu.
+const dejaLus = new Set<string>()
+
+/**
+ * L'ÉTAT DE LA SAUVEGARDE D'UN DOSSIER, et les deux gestes : enregistrer, annuler.
+ *
+ * `resultats` est demandé au moment d'enregistrer (le tableau calculé des semaines de la
+ * ligue) : ils partent avec les réglages, pour qu'une autre page puisse les relire sans
+ * refaire le calcul.
+ */
+export function useSauvegarde(alliance: string, ligue: number) {
+  const k = cleDe(alliance, ligue)
+  const e = useSyncExternalStore(abonne, () => etat[k])
+  const [statut, setStatut] = useState<EtatSauvegarde>(
+    dejaLus.has(k) ? { etat: 'pret' } : { etat: 'lecture' },
+  )
+
+  useEffect(() => {
+    if (!alliance || !ligue || dejaLus.has(k)) {
+      setStatut({ etat: 'pret' })
+      return
+    }
+    let vivant = true
+    setStatut({ etat: 'lecture' })
+    lisDossier(alliance, ligue)
+      .then((lu) => {
+        dejaLus.add(k)
+        if (!vivant) return
+        if (lu) {
+          const actuel = etat[k]
+          publie({
+            ...etat,
+            [k]: actuel?.sale
+              ? { ...actuel, base: lu.dossier, enregistreAt: lu.enregistreAt }
+              : {
+                  brouillon: lu.dossier,
+                  base: lu.dossier,
+                  sale: false,
+                  enregistreAt: lu.enregistreAt,
+                  modifieAt: actuel?.modifieAt ?? 0,
+                },
+          })
+        }
+        setStatut({ etat: 'pret' })
+      })
+      .catch((err) => {
+        if (!vivant) return
+        const code = (err as { code?: string } | null)?.code ?? ''
+        setStatut({
+          etat: 'erreur',
+          message: code.endsWith('permission-denied')
+            ? 'Lecture de `train` refusée par les règles Firestore : la collection n’est pas ' +
+              'encore déployée. Le brouillon de ce navigateur est affiché.'
+            : `Lecture du dossier enregistré impossible — ${expliqueErreur(err)}`,
+        })
+      })
+    return () => {
+      vivant = false
+    }
+  }, [alliance, ligue, k])
+
+  const enregistre = useCallback(
+    async (resultats: ResultatsLigue): Promise<boolean> => {
+      const brouillon = etat[k]?.brouillon ?? dossierNeuf(alliance)
+      setStatut({ etat: 'enregistrement' })
+      try {
+        await enregistreDossier(alliance, ligue, brouillon, resultats)
+        const actuel = etat[k]
+        publie({
+          ...etat,
+          [k]: {
+            brouillon,
+            base: brouillon,
+            // Une saisie arrivée PENDANT l'écriture reste à enregistrer.
+            sale: Boolean(actuel && actuel.brouillon !== brouillon),
+            enregistreAt: Date.now(),
+            modifieAt: actuel?.modifieAt ?? Date.now(),
+          },
+        })
+        setStatut({ etat: 'pret' })
+        return true
+      } catch (err) {
+        setStatut({ etat: 'erreur', message: erreurEcriture(err) })
+        return false
+      }
+    },
+    [alliance, ligue, k],
+  )
+
+  const annule = useCallback(() => {
+    const actuel = etat[k]
+    if (!actuel) return
+    if (actuel.base) publie({ ...etat, [k]: { ...actuel, brouillon: actuel.base, sale: false } })
+    else {
+      const suivant = { ...etat }
+      delete suivant[k]
+      publie(suivant)
+    }
+  }, [k])
+
+  return {
+    statut,
+    sale: e?.sale ?? false,
+    enregistreAt: e?.enregistreAt ?? null,
+    aUneBase: Boolean(e?.base),
+    enregistre,
+    annule,
+  }
 }
