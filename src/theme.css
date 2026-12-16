@@ -1738,3 +1738,75 @@ table.donnees tbody tr.notre .nom {
   flex-direction: row;
   align-items: center;
 }
+
+/* ── page Train ──────────────────────────────────────────────────────────────── */
+
+.champ-nombre {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--txt);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 5px 8px;
+  width: 130px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.champ-nombre:focus {
+  outline: none;
+  border-color: var(--acc-d);
+}
+
+table.table-train thead th {
+  vertical-align: top;
+}
+
+table.table-train .select-mode {
+  display: block;
+  margin: 4px 0 2px auto;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--txt);
+  font: inherit;
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 2px 4px;
+}
+
+table.table-train .obj-jour {
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 400;
+}
+
+.case-train {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.case-train input[type='checkbox'] {
+  accent-color: var(--acc);
+  margin: 0;
+}
+
+.atteint {
+  color: var(--acc);
+}
+
+.manque {
+  color: var(--err);
+}
+
+.champ-eco {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  white-space: nowrap;
+}

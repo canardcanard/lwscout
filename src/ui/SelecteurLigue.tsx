@@ -16,14 +16,23 @@ import {
 import { choisisSemaine } from '../reglages/semaineLigue'
 import { Vide } from './Briques'
 
+/** Une page de semaine montée dans la page Train : l'alliance et la semaine lui sont imposées. */
+export interface Integration {
+  allianceCle: string
+  semaine: string
+}
+
 export function SelecteurLigue({
   ouverte,
   publiees,
   courante,
+  sansLigue,
 }: {
   ouverte: string
   publiees: string[]
   courante: string
+  /** La page Train porte déjà le menu de ligue en tête : ici, les semaines seules. */
+  sansLigue?: boolean
 }) {
   const ici = ligueDe(ouverte)
   if (!ici) return null
@@ -36,18 +45,24 @@ export function SelecteurLigue({
 
   return (
     <div className="rangee selecteur-ligue">
-      <label className="champ champ-en-ligne">
-        <span className="tertiaire" style={{ fontSize: 11.5 }}>
-          Ligue
-        </span>
-        <select value={ici.ligue} onChange={(e) => ouvreLigue(Number(e.target.value))} aria-label="Ligue">
-          {liguesProposees([...publiees, courante, ouverte]).map((l) => (
-            <option key={l} value={l}>
-              S{l}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!sansLigue && (
+        <label className="champ champ-en-ligne">
+          <span className="tertiaire" style={{ fontSize: 11.5 }}>
+            Ligue
+          </span>
+          <select
+            value={ici.ligue}
+            onChange={(e) => ouvreLigue(Number(e.target.value))}
+            aria-label="Ligue"
+          >
+            {liguesProposees([...publiees, courante, ouverte]).map((l) => (
+              <option key={l} value={l}>
+                S{l}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="segments" role="group" aria-label="Semaine de la ligue">
         {Array.from({ length: SEMAINES_PAR_LIGUE }, (_, i) => {
           const iso = isoDeLigue(ici.ligue, i + 1)

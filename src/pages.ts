@@ -34,6 +34,7 @@ import { VuePuissance } from './vues/VuePuissance'
 import { VueReglages } from './vues/VueReglages'
 import { VueSuiviVs } from './vues/VueSuiviVs'
 import { VueTachesSecretes } from './vues/VueTachesSecretes'
+import { VueTrain } from './vues/VueTrain'
 
 export const VUES = [
   { cle: 'bot', titre: 'État du bot', rendu: VueBots },
@@ -44,6 +45,7 @@ export const VUES = [
   { cle: 'vs', titre: 'VS', rendu: VueSuiviVs },
   { cle: 'dons', titre: 'Dons', rendu: VueDons },
   { cle: 'puissance', titre: 'Puissance', rendu: VuePuissance },
+  { cle: 'train', titre: 'Train', rendu: VueTrain },
   { cle: 'reglages', titre: 'Réglages', rendu: VueReglages },
 ] as const
 
@@ -67,6 +69,9 @@ export const PAGES_ACTIVES: Record<CleVue, boolean> = {
   // dans Firestore, publié par l'APK sans requête forgée — même nature que la page VS.
   dons: true,
   puissance: true,
+  // La page de gestion ligue par ligue (demande d'Anthony du 2026-12-16) : lit les mêmes
+  // collections, et garde ses saisies dans le navigateur.
+  train: true,
   reglages: true,
 }
 
@@ -82,6 +87,7 @@ const ORDRE_BARRE: readonly CleVue[] = [
   'vs',
   'dons',
   'puissance',
+  'train',
 ]
 
 export const pagesDeLaBarre = (): CleVue[] => ORDRE_BARRE.filter((c) => PAGES_ACTIVES[c])
