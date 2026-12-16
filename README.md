@@ -2,6 +2,29 @@
 
 Console web de LWScout — **VS**, **Dons** et **Puissance** de l'alliance, lus dans Firestore.
 
+## v7 : la page Train (lot 1)
+
+Une page **Train** (`#train`), sur le modèle du classeur Google d'Anthony : l'alliance et
+la **ligue** en tête, puis quatre sous-onglets.
+
+- **Vs › Personnalisation** : la semaine de la ligue, une **économie** facultative (vide =
+  blocage Éco à 7 200 000), le **mode de chaque jour** sous son en-tête (Normal, Éco = score
+  bloqué au plafond, Push = +10 %), et une case de **dérogation** à côté de chaque score qui
+  compte au joueur l'objectif minimal du jour. ✔ / ✘ = objectif atteint ou non ; en Push,
+  c'est le score brut qui doit l'atteindre (formules reprises du classeur).
+- **Vs › Objectif** : l'objectif minimal du lundi au vendredi (7 200 000 par défaut).
+- **Dons** : la page Dons, telle quelle.
+- **Puissance › T1** : « Exporter le gabarit » télécharge un CSV `Joueur;T1` prérempli ;
+  « Importer » relit ce fichier rempli et met à jour le T1 de **toute la ligue**. Un joueur
+  laissé vide garde sa valeur ; un nom inconnu est signalé, jamais deviné.
+- **Puissance › THP** : la page Puissance, telle quelle.
+- **Train** : lot 2.
+
+⚠️ Les saisies (objectifs, économie, modes, dérogations, T1) sont gardées dans le
+`localStorage` du navigateur (`reglages/train.ts`) : le site n'écrit pas dans Firestore.
+Elles ne se voient donc que sur le navigateur où elles ont été faites. Calculs et tests :
+`src/data/train.ts`, `src/data/train.test.ts`.
+
 ## v6 : le suivi par ligue
 
 Les trois pages partagent un sélecteur **ligue + semaine**. Une ligue dure 4 semaines ; la semaine

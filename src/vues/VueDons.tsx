@@ -37,6 +37,7 @@ import { EnteteVue, Flux, Vide } from '../ui/Briques'
 import { SelecteurAllianceSuivie } from '../ui/SelecteurAllianceSuivie'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
+import type { Integration } from '../ui/SelecteurLigue'
 
 const DATE_HEURE = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'short',
@@ -55,10 +56,15 @@ function releveDit(releveAtS: number | null, maintenant: number): string {
 
 const points = (v: number | null) => (v === null ? '—' : nombre(v))
 
-export function VueDons() {
+/**
+ * `integree` : la page est montée DANS la page Train, qui porte déjà l'en-tête, l'alliance
+ * et la ligue. On n'y peint alors que les semaines et le tableau.
+ */
+export function VueDons({ integree }: { integree?: Integration } = {}) {
   const maintenant = useHorloge(30_000)
   const flux = useSemainesDons()
-  const { choisie: memorisee, memorise } = useAllianceVs()
+  const { choisie: memoire, memorise } = useAllianceVs()
+  const memorisee = integree?.allianceCle ?? memoire
   const semaineChoisie = useSemaineChoisie()
 
   const alliances = useMemo(() => alliancesDesDocs(flux.donnees), [flux.donnees])
@@ -70,15 +76,17 @@ export function VueDons() {
 
   const courante = jourDeJeu(maintenant).semaineIso
   const publiees = semaines.map((s) => s.semaineIso)
-  const ouverte = semaineOuverte(semaineChoisie, publiees, courante)
+  const ouverte = integree?.semaine ?? semaineOuverte(semaineChoisie, publiees, courante)
   const semaine = semaines.find((s) => s.semaineIso === ouverte)
 
   return (
     <>
-      <EnteteVue
-        titre="Dons"
-        quoi="Les dons de chaque membre, du lundi au dimanche, et le total de la semaine."
-      />
+      {!integree && (
+        <EnteteVue
+          titre="Dons"
+          quoi="Les dons de chaque membre, du lundi au dimanche, et le total de la semaine."
+        />
+      )}
       <Flux
         etat={flux}
         quoi="Chargement des semaines de dons..."
@@ -97,13 +105,20 @@ export function VueDons() {
       >
         {() => (
           <>
-            <SelecteurAllianceSuivie
-              alliances={alliances}
-              retenue={alliance}
-              surChoix={memorise}
-              collection="dons"
+            {!integree && (
+              <SelecteurAllianceSuivie
+                alliances={alliances}
+                retenue={alliance}
+                surChoix={memorise}
+                collection="dons"
+              />
+            )}
+            <SelecteurLigue
+              ouverte={ouverte}
+              publiees={publiees}
+              courante={courante}
+              sansLigue={Boolean(integree)}
             />
-            <SelecteurLigue ouverte={ouverte} publiees={publiees} courante={courante} />
             {semaine ? (
               <Semaine key={semaine.id} semaine={semaine} maintenant={maintenant} />
             ) : (
@@ -158,13 +173,23 @@ function Semaine({ semaine, maintenant }: { semaine: SemaineDons; maintenant: nu
       )}
 
       {lignes.length === 0 ? (
-        <Vide ton="ambre" titre="Aucun membre dans ce document" quoi="Le document existe mais ne porte aucun membre." />
+        <Vide
+          ton="ambre"
+          titre="Aucun membre dans ce document"
+          quoi="Le document existe mais ne porte aucun membre."
+        />
       ) : (
         <>
           <TeteTableau compte={`${nombre(lignes.length)} membre(s)`}>
             <BoutonCopier
               quoi="membre"
-              entetes={['uid', 'nom', ...CLES_JOURS_DONS.map(nomJourDons), 'total', 'dernier_don_iso']}
+              entetes={[
+                'uid',
+                'nom',
+                ...CLES_JOURS_DONS.map(nomJourDons),
+                'total',
+                'dernier_don_iso',
+              ]}
               lignes={lignes.map((l) => [
                 l.uid,
                 l.nom,

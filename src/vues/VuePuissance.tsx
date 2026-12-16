@@ -36,6 +36,7 @@ import { EnteteVue, Flux, Vide } from '../ui/Briques'
 import { SelecteurAllianceSuivie } from '../ui/SelecteurAllianceSuivie'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
+import type { Integration } from '../ui/SelecteurLigue'
 
 const DATE_HEURE = new Intl.DateTimeFormat('fr-FR', {
   weekday: 'short',
@@ -55,32 +56,40 @@ function evolutionDit(e: number | null): string {
 const teinte = (e: number | null) =>
   e === null ? 'var(--dim)' : e > 0 ? 'var(--acc)' : e < 0 ? 'var(--err)' : undefined
 
-export function VuePuissance() {
+/**
+ * `integree` : la page est montée DANS la page Train, qui porte déjà l'en-tête, l'alliance
+ * et la ligue. On n'y peint alors que les semaines et le tableau.
+ */
+export function VuePuissance({ integree }: { integree?: Integration } = {}) {
   const maintenant = useHorloge(30_000)
   const flux = usePuissances()
-  const { choisie: memorisee, memorise } = useAllianceVs()
+  const { choisie: memoire, memorise } = useAllianceVs()
+  const memorisee = integree?.allianceCle ?? memoire
   const semaineChoisie = useSemaineChoisie()
 
   const alliances = useMemo(() => alliancesDesDocs(flux.donnees), [flux.donnees])
   const alliance = allianceSuivieRetenue(alliances, memorisee)
   const cle = alliance?.cle
   const parSemaine = useMemo(
-    () => (cle === undefined ? new Map<string, PuissanceAlliance>() : puissancesDe(flux.donnees, cle)),
+    () =>
+      cle === undefined ? new Map<string, PuissanceAlliance>() : puissancesDe(flux.donnees, cle),
     [flux.donnees, cle],
   )
 
   const courante = jourDeJeu(maintenant).semaineIso
   const publiees = [...parSemaine.keys()]
-  const ouverte = semaineOuverte(semaineChoisie, publiees, courante)
+  const ouverte = integree?.semaine ?? semaineOuverte(semaineChoisie, publiees, courante)
   const doc = parSemaine.get(ouverte)
   const refIso = referenceDe(ouverte)
 
   return (
     <>
-      <EnteteVue
-        titre="Puissance"
-        quoi="La puissance des membres, semaine par semaine, et l’évolution de la puissance héros depuis la fin de la ligue précédente."
-      />
+      {!integree && (
+        <EnteteVue
+          titre="Puissance"
+          quoi="La puissance des membres, semaine par semaine, et l’évolution de la puissance héros depuis la fin de la ligue précédente."
+        />
+      )}
       <Flux
         etat={flux}
         quoi="Chargement de la puissance des membres..."
@@ -99,13 +108,20 @@ export function VuePuissance() {
       >
         {() => (
           <>
-            <SelecteurAllianceSuivie
-              alliances={alliances}
-              retenue={alliance}
-              surChoix={memorise}
-              collection="puissance"
+            {!integree && (
+              <SelecteurAllianceSuivie
+                alliances={alliances}
+                retenue={alliance}
+                surChoix={memorise}
+                collection="puissance"
+              />
+            )}
+            <SelecteurLigue
+              ouverte={ouverte}
+              publiees={publiees}
+              courante={courante}
+              sansLigue={Boolean(integree)}
             />
-            <SelecteurLigue ouverte={ouverte} publiees={publiees} courante={courante} />
             {doc ? (
               <Releve
                 key={doc.id}
@@ -194,14 +210,34 @@ function Releve({
       )}
 
       {lignes.length === 0 ? (
-        <Vide ton="ambre" titre="Aucun membre dans ce document" quoi="Le document existe mais ne porte aucun membre." />
+        <Vide
+          ton="ambre"
+          titre="Aucun membre dans ce document"
+          quoi="Le document existe mais ne porte aucun membre."
+        />
       ) : (
         <>
           <TeteTableau compte={`${nombre(lignes.length)} membre(s)`}>
             <BoutonCopier
               quoi="membre"
-              entetes={['uid', 'nom', 'hero_power', 'army_power', 'power', 'niveau', 'evolution_heros']}
-              lignes={lignes.map((l) => [l.uid, l.nom, l.heroPower, l.armyPower, l.power, l.lv, l.evolution])}
+              entetes={[
+                'uid',
+                'nom',
+                'hero_power',
+                'army_power',
+                'power',
+                'niveau',
+                'evolution_heros',
+              ]}
+              lignes={lignes.map((l) => [
+                l.uid,
+                l.nom,
+                l.heroPower,
+                l.armyPower,
+                l.power,
+                l.lv,
+                l.evolution,
+              ])}
             />
           </TeteTableau>
           <div className="cadre-tableau">
@@ -215,7 +251,11 @@ function Releve({
                   <Th c="armyPower" num>
                     Armée
                   </Th>
-                  <Th c="power" num titre="Champ `power` — SUPPOSÉ puissance totale (≠ héros + armée)">
+                  <Th
+                    c="power"
+                    num
+                    titre="Champ `power` — SUPPOSÉ puissance totale (≠ héros + armée)"
+                  >
                     Totale
                   </Th>
                   <Th c="lv" num>
@@ -245,7 +285,9 @@ function Releve({
                     <td
                       className="num"
                       style={{ color: teinte(l.evolution) }}
-                      title={l.evolution === null ? 'pas de relevé de référence' : nombre(l.evolution)}
+                      title={
+                        l.evolution === null ? 'pas de relevé de référence' : nombre(l.evolution)
+                      }
                     >
                       {evolutionDit(l.evolution)}
                     </td>
