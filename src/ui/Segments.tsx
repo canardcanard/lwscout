@@ -5,10 +5,10 @@ export function Segments<T extends string>({
   surChoix,
   label,
 }: {
-  valeur: T;
-  options: [T, string][];
-  surChoix: (v: T) => void;
-  label: string;
+  valeur: T
+  options: [T, string][]
+  surChoix: (v: T) => void
+  label: string
 }) {
   return (
     <div className="segments" role="group" aria-label={label}>
@@ -24,5 +24,5 @@ export function Segments<T extends string>({
         </button>
       ))}
     </div>
-  );
+  )
 }

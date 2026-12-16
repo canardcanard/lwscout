@@ -20,95 +20,86 @@
  * Un stockage refusé ne lève jamais : le brouillon vaut alors pour la session.
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { expliqueErreur } from "../data/sourceFirestore";
-import { projetFirebase } from "../data/firebase";
-import {
-  OBJECTIFS_DEFAUT,
-  reglageVide,
-  type ModeJour,
-  type ReglageSemaine,
-} from "../data/train";
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { expliqueErreur } from '../data/sourceFirestore'
+import { projetFirebase } from '../data/firebase'
+import { OBJECTIFS_DEFAUT, reglageVide, type ModeJour, type ReglageSemaine } from '../data/train'
 import {
   enregistreDossier,
   lisDossier,
   type DossierLigue,
   type ResultatsLigue,
-} from "../data/trainFirestore";
+} from '../data/trainFirestore'
 
-const CLE = "lwscout.train.v2";
+const CLE = 'lwscout.train.v2'
 
 interface Entree {
-  brouillon: DossierLigue;
-  base: DossierLigue | null;
-  sale: boolean;
-  enregistreAt: number | null;
-  modifieAt: number;
+  brouillon: DossierLigue
+  base: DossierLigue | null
+  sale: boolean
+  enregistreAt: number | null
+  modifieAt: number
 }
 
-type Etat = Record<string, Entree>;
+type Etat = Record<string, Entree>
 
 function lis(): Etat {
   try {
-    const brut = window.localStorage.getItem(CLE);
-    return brut ? (JSON.parse(brut) as Etat) : {};
+    const brut = window.localStorage.getItem(CLE)
+    return brut ? (JSON.parse(brut) as Etat) : {}
   } catch {
-    return {};
+    return {}
   }
 }
 
-let etat: Etat = typeof window === "undefined" ? {} : lis();
-const abonnes = new Set<() => void>();
+let etat: Etat = typeof window === 'undefined' ? {} : lis()
+const abonnes = new Set<() => void>()
 
 function publie(suivant: Etat) {
-  etat = suivant;
+  etat = suivant
   try {
-    window.localStorage.setItem(CLE, JSON.stringify(etat));
+    window.localStorage.setItem(CLE, JSON.stringify(etat))
   } catch {
     /* navigation privée stricte : le brouillon vaut pour la session */
   }
-  for (const f of abonnes) f();
+  for (const f of abonnes) f()
 }
 
 const abonne = (f: () => void) => {
-  abonnes.add(f);
+  abonnes.add(f)
   const surStockage = (e: StorageEvent) => {
     if (e.key === CLE) {
-      etat = lis();
-      f();
+      etat = lis()
+      f()
     }
-  };
-  window.addEventListener("storage", surStockage);
+  }
+  window.addEventListener('storage', surStockage)
   return () => {
-    abonnes.delete(f);
-    window.removeEventListener("storage", surStockage);
-  };
-};
+    abonnes.delete(f)
+    window.removeEventListener('storage', surStockage)
+  }
+}
 
-const cleDe = (alliance: string, ligue: number) => `${alliance}|${ligue}`;
+const cleDe = (alliance: string, ligue: number) => `${alliance}|${ligue}`
 
 /** Un dossier neuf : les objectifs repris du dossier le plus récent de l'alliance. */
 function dossierNeuf(alliance: string): DossierLigue {
   const voisins = Object.entries(etat)
     .filter(([k]) => k.startsWith(`${alliance}|`))
-    .sort(([, a], [, b]) => b.modifieAt - a.modifieAt);
+    .sort(([, a], [, b]) => b.modifieAt - a.modifieAt)
   return {
     objectifs: [...(voisins[0]?.[1].brouillon.objectifs ?? OBJECTIFS_DEFAUT)],
     semaines: {},
-  };
+  }
 }
 
 const entreeDe = (alliance: string, ligue: number): Entree | undefined =>
-  etat[cleDe(alliance, ligue)];
+  etat[cleDe(alliance, ligue)]
 
-function modifie(
-  alliance: string,
-  ligue: number,
-  f: (d: DossierLigue) => DossierLigue,
-) {
-  const k = cleDe(alliance, ligue);
-  const e = etat[k];
-  const brouillon = f(e?.brouillon ?? dossierNeuf(alliance));
+function modifie(alliance: string, ligue: number, f: (d: DossierLigue) => DossierLigue) {
+  const k = cleDe(alliance, ligue)
+  const e = etat[k]
+  const brouillon = f(e?.brouillon ?? dossierNeuf(alliance))
   publie({
     ...etat,
     [k]: {
@@ -118,39 +109,30 @@ function modifie(
       enregistreAt: e?.enregistreAt ?? null,
       modifieAt: Date.now(),
     },
-  });
+  })
 }
 
 // ──────────────────────────────────────────────────────────────── lecture
 
 export function useDossier(alliance: string, ligue: number): DossierLigue {
-  const e = useSyncExternalStore(abonne, () => entreeDe(alliance, ligue));
-  const [neuf] = useState(() => dossierNeuf(alliance));
-  return e?.brouillon ?? neuf;
+  const e = useSyncExternalStore(abonne, () => entreeDe(alliance, ligue))
+  const [neuf] = useState(() => dossierNeuf(alliance))
+  return e?.brouillon ?? neuf
 }
 
-export function useReglageSemaine(
-  alliance: string,
-  ligue: number,
-  iso: string,
-): ReglageSemaine {
-  return useDossier(alliance, ligue).semaines[iso] ?? REGLAGE_VIDE;
+export function useReglageSemaine(alliance: string, ligue: number, iso: string): ReglageSemaine {
+  return useDossier(alliance, ligue).semaines[iso] ?? REGLAGE_VIDE
 }
-const REGLAGE_VIDE = reglageVide();
+const REGLAGE_VIDE = reglageVide()
 
 // ──────────────────────────────────────────────────────────────── saisies
 
-export const fixeObjectif = (
-  alliance: string,
-  ligue: number,
-  jour: number,
-  v: number | null,
-) =>
+export const fixeObjectif = (alliance: string, ligue: number, jour: number, v: number | null) =>
   modifie(alliance, ligue, (d) => {
-    const objectifs = [...d.objectifs];
-    objectifs[jour] = v;
-    return { ...d, objectifs };
-  });
+    const objectifs = [...d.objectifs]
+    objectifs[jour] = v
+    return { ...d, objectifs }
+  })
 
 function modifieSemaine(
   alliance: string,
@@ -161,15 +143,11 @@ function modifieSemaine(
   modifie(alliance, ligue, (d) => ({
     ...d,
     semaines: { ...d.semaines, [iso]: f(d.semaines[iso] ?? reglageVide()) },
-  }));
+  }))
 }
 
-export const fixeEco = (
-  alliance: string,
-  ligue: number,
-  iso: string,
-  eco: number | null,
-) => modifieSemaine(alliance, ligue, iso, (r) => ({ ...r, eco }));
+export const fixeEco = (alliance: string, ligue: number, iso: string, eco: number | null) =>
+  modifieSemaine(alliance, ligue, iso, (r) => ({ ...r, eco }))
 
 export const fixeMode = (
   alliance: string,
@@ -179,10 +157,10 @@ export const fixeMode = (
   mode: ModeJour,
 ) =>
   modifieSemaine(alliance, ligue, iso, (r) => {
-    const modes = [...r.modes];
-    modes[jour] = mode;
-    return { ...r, modes };
-  });
+    const modes = [...r.modes]
+    modes[jour] = mode
+    return { ...r, modes }
+  })
 
 export const basculeDerogation = (
   alliance: string,
@@ -192,34 +170,34 @@ export const basculeDerogation = (
   jour: number,
 ) =>
   modifieSemaine(alliance, ligue, iso, (r) => {
-    const cases = [...(r.derogations[uid] ?? Array(6).fill(false))];
-    cases[jour] = !cases[jour];
-    return { ...r, derogations: { ...r.derogations, [uid]: cases } };
-  });
+    const cases = [...(r.derogations[uid] ?? Array(6).fill(false))]
+    cases[jour] = !cases[jour]
+    return { ...r, derogations: { ...r.derogations, [uid]: cases } }
+  })
 
 // ──────────────────────────────────────────────────────── la synchronisation Firestore
 
 export type EtatSauvegarde =
-  | { etat: "lecture" }
-  | { etat: "pret" }
-  | { etat: "enregistrement" }
-  | { etat: "erreur"; message: string };
+  | { etat: 'lecture' }
+  | { etat: 'pret' }
+  | { etat: 'enregistrement' }
+  | { etat: 'erreur'; message: string }
 
 /** Un refus d'écriture se dit avec son remède : ce n'est pas le message de lecture. */
 function erreurEcriture(err: unknown): string {
-  const code = (err as { code?: string } | null)?.code ?? "";
-  if (code.endsWith("permission-denied")) {
+  const code = (err as { code?: string } | null)?.code ?? ''
+  if (code.endsWith('permission-denied')) {
     return (
       `Enregistrement refusé par les règles Firestore (${code}) sur ` +
-      `${projetFirebase() ?? "(projet inconnu)"} : les règles de la collection \`train\` ne ` +
-      "sont pas encore déployées. Le brouillon est gardé dans ce navigateur, rien n’est perdu."
-    );
+      `${projetFirebase() ?? '(projet inconnu)'} : les règles de la collection \`train\` ne ` +
+      'sont pas encore déployées. Le brouillon est gardé dans ce navigateur, rien n’est perdu.'
+    )
   }
-  return `Enregistrement impossible — ${expliqueErreur(err)}\nLe brouillon est gardé dans ce navigateur.`;
+  return `Enregistrement impossible — ${expliqueErreur(err)}\nLe brouillon est gardé dans ce navigateur.`
 }
 
 // Les dossiers déjà lus pendant cette visite : un aller-retour par ligue, pas par rendu.
-const dejaLus = new Set<string>();
+const dejaLus = new Set<string>()
 
 /**
  * L'ÉTAT DE LA SAUVEGARDE D'UN DOSSIER, et les deux gestes : enregistrer, annuler.
@@ -229,25 +207,25 @@ const dejaLus = new Set<string>();
  * refaire le calcul.
  */
 export function useSauvegarde(alliance: string, ligue: number) {
-  const k = cleDe(alliance, ligue);
-  const e = useSyncExternalStore(abonne, () => etat[k]);
+  const k = cleDe(alliance, ligue)
+  const e = useSyncExternalStore(abonne, () => etat[k])
   const [statut, setStatut] = useState<EtatSauvegarde>(
-    dejaLus.has(k) ? { etat: "pret" } : { etat: "lecture" },
-  );
+    dejaLus.has(k) ? { etat: 'pret' } : { etat: 'lecture' },
+  )
 
   useEffect(() => {
     if (!alliance || !ligue || dejaLus.has(k)) {
-      setStatut({ etat: "pret" });
-      return;
+      setStatut({ etat: 'pret' })
+      return
     }
-    let vivant = true;
-    setStatut({ etat: "lecture" });
+    let vivant = true
+    setStatut({ etat: 'lecture' })
     lisDossier(alliance, ligue)
       .then((lu) => {
-        dejaLus.add(k);
-        if (!vivant) return;
+        dejaLus.add(k)
+        if (!vivant) return
         if (lu) {
-          const actuel = etat[k];
+          const actuel = etat[k]
           publie({
             ...etat,
             [k]: actuel?.sale
@@ -259,33 +237,33 @@ export function useSauvegarde(alliance: string, ligue: number) {
                   enregistreAt: lu.enregistreAt,
                   modifieAt: actuel?.modifieAt ?? 0,
                 },
-          });
+          })
         }
-        setStatut({ etat: "pret" });
+        setStatut({ etat: 'pret' })
       })
       .catch((err) => {
-        if (!vivant) return;
-        const code = (err as { code?: string } | null)?.code ?? "";
+        if (!vivant) return
+        const code = (err as { code?: string } | null)?.code ?? ''
         setStatut({
-          etat: "erreur",
-          message: code.endsWith("permission-denied")
-            ? "Lecture de `train` refusée par les règles Firestore : la collection n’est pas " +
-              "encore déployée. Le brouillon de ce navigateur est affiché."
+          etat: 'erreur',
+          message: code.endsWith('permission-denied')
+            ? 'Lecture de `train` refusée par les règles Firestore : la collection n’est pas ' +
+              'encore déployée. Le brouillon de ce navigateur est affiché.'
             : `Lecture du dossier enregistré impossible — ${expliqueErreur(err)}`,
-        });
-      });
+        })
+      })
     return () => {
-      vivant = false;
-    };
-  }, [alliance, ligue, k]);
+      vivant = false
+    }
+  }, [alliance, ligue, k])
 
   const enregistre = useCallback(
     async (resultats: ResultatsLigue): Promise<boolean> => {
-      const brouillon = etat[k]?.brouillon ?? dossierNeuf(alliance);
-      setStatut({ etat: "enregistrement" });
+      const brouillon = etat[k]?.brouillon ?? dossierNeuf(alliance)
+      setStatut({ etat: 'enregistrement' })
       try {
-        await enregistreDossier(alliance, ligue, brouillon, resultats);
-        const actuel = etat[k];
+        await enregistreDossier(alliance, ligue, brouillon, resultats)
+        const actuel = etat[k]
         publie({
           ...etat,
           [k]: {
@@ -296,31 +274,31 @@ export function useSauvegarde(alliance: string, ligue: number) {
             enregistreAt: Date.now(),
             modifieAt: actuel?.modifieAt ?? Date.now(),
           },
-        });
-        setStatut({ etat: "pret" });
-        return true;
+        })
+        setStatut({ etat: 'pret' })
+        return true
       } catch (err) {
-        setStatut({ etat: "erreur", message: erreurEcriture(err) });
-        return false;
+        setStatut({ etat: 'erreur', message: erreurEcriture(err) })
+        return false
       }
     },
     [alliance, ligue, k],
-  );
+  )
 
   const annule = useCallback(() => {
-    const actuel = etat[k];
-    if (!actuel) return;
+    const actuel = etat[k]
+    if (!actuel) return
     if (actuel.base)
       publie({
         ...etat,
         [k]: { ...actuel, brouillon: actuel.base, sale: false },
-      });
+      })
     else {
-      const suivant = { ...etat };
-      delete suivant[k];
-      publie(suivant);
+      const suivant = { ...etat }
+      delete suivant[k]
+      publie(suivant)
     }
-  }, [k]);
+  }, [k])
 
   return {
     statut,
@@ -329,5 +307,5 @@ export function useSauvegarde(alliance: string, ligue: number) {
     aUneBase: Boolean(e?.base),
     enregistre,
     annule,
-  };
+  }
 }

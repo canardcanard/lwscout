@@ -16,9 +16,9 @@
  * `sourceFirestore.ts` reste en lecture seule, et sa liste d'imports en est la preuve.
  */
 
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
-import { assureConnexion } from "./auth";
-import { firestore } from "./firebase";
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { assureConnexion } from './auth'
+import { firestore } from './firebase'
 import {
   JOURS_OBJECTIF,
   MODES_JOUR,
@@ -26,38 +26,36 @@ import {
   type LigneTrainVs,
   type ModeJour,
   type ReglageSemaine,
-} from "./train";
-import { VS_JOURS } from "./vs";
+} from './train'
+import { VS_JOURS } from './vs'
 
-export const COLLECTION_TRAIN = "train";
+export const COLLECTION_TRAIN = 'train'
 
 /** Ce qu'on enregistre pour une alliance et une ligue. */
 export interface DossierLigue {
   /** Lundi → vendredi. */
-  objectifs: (number | null)[];
+  objectifs: (number | null)[]
   /** Par semaine ISO de la ligue. */
-  semaines: Record<string, ReglageSemaine>;
+  semaines: Record<string, ReglageSemaine>
 }
 
 /** Les résultats calculés, figés au moment de l'enregistrement — pour qui les relira. */
 export type ResultatsLigue = Record<
   string,
   Record<string, { nom: string; jours: (number | null)[]; total: number }>
->;
+>
 
-export function resultatsDe(
-  parSemaine: Record<string, LigneTrainVs[]>,
-): ResultatsLigue {
-  const out: ResultatsLigue = {};
+export function resultatsDe(parSemaine: Record<string, LigneTrainVs[]>): ResultatsLigue {
+  const out: ResultatsLigue = {}
   for (const [iso, lignes] of Object.entries(parSemaine)) {
     out[iso] = Object.fromEntries(
       lignes.map((l) => [
         l.uid,
         { nom: l.nom, jours: l.jours.map((c) => c.retenu), total: l.total },
       ]),
-    );
+    )
   }
-  return out;
+  return out
 }
 
 /**
@@ -66,59 +64,55 @@ export function resultatsDe(
  * `nom-` pour ne jamais se confondre avec un identifiant.
  */
 export function idDossier(alliance: string, ligue: number): string {
-  const base = alliance.startsWith("nom:")
-    ? "nom-" +
+  const base = alliance.startsWith('nom:')
+    ? 'nom-' +
       alliance
         .slice(4)
-        .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
         .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-    : alliance.replace(/[^A-Za-z0-9-]/g, "-");
-  return `${base.slice(0, 64) || "alliance"}_S${ligue}`;
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+    : alliance.replace(/[^A-Za-z0-9-]/g, '-')
+  return `${base.slice(0, 64) || 'alliance'}_S${ligue}`
 }
 
 // ──────────────────────────────────────────────── lecture défensive d'un document
 
 const estObjet = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
+  typeof v === 'object' && v !== null && !Array.isArray(v)
 const nombreOuNull = (v: unknown): number | null =>
-  typeof v === "number" && Number.isFinite(v) ? v : null;
-const MODES = new Set(MODES_JOUR.map((m) => m.cle));
+  typeof v === 'number' && Number.isFinite(v) ? v : null
+const MODES = new Set(MODES_JOUR.map((m) => m.cle))
 
 function enReglage(v: unknown): ReglageSemaine {
-  const r = reglageVide();
-  if (!estObjet(v)) return r;
-  r.eco = nombreOuNull(v.eco);
-  const modes = v.modes;
+  const r = reglageVide()
+  if (!estObjet(v)) return r
+  r.eco = nombreOuNull(v.eco)
+  const modes = v.modes
   if (Array.isArray(modes)) {
     r.modes = Array.from({ length: VS_JOURS }, (_, i) =>
-      MODES.has(modes[i] as ModeJour) ? (modes[i] as ModeJour) : "normal",
-    );
+      MODES.has(modes[i] as ModeJour) ? (modes[i] as ModeJour) : 'normal',
+    )
   }
   if (estObjet(v.derogations)) {
     for (const [uid, cases] of Object.entries(v.derogations)) {
       if (Array.isArray(cases))
-        r.derogations[uid] = Array.from(
-          { length: VS_JOURS },
-          (_, i) => cases[i] === true,
-        );
+        r.derogations[uid] = Array.from({ length: VS_JOURS }, (_, i) => cases[i] === true)
     }
   }
-  return r;
+  return r
 }
 
 /** Un document `train` → un dossier. Ce qui est illisible retombe sur le défaut, jamais sur une exception. */
 export function enDossier(d: Record<string, unknown>): {
-  dossier: DossierLigue;
-  enregistreAt: number | null;
+  dossier: DossierLigue
+  enregistreAt: number | null
 } {
-  const ts = d.enregistreAt as { toMillis?: () => number } | undefined;
-  const semaines: Record<string, ReglageSemaine> = {};
+  const ts = d.enregistreAt as { toMillis?: () => number } | undefined
+  const semaines: Record<string, ReglageSemaine> = {}
   if (estObjet(d.semaines))
-    for (const [iso, r] of Object.entries(d.semaines))
-      semaines[iso] = enReglage(r);
+    for (const [iso, r] of Object.entries(d.semaines)) semaines[iso] = enReglage(r)
   return {
     dossier: {
       objectifs: Array.from({ length: JOURS_OBJECTIF }, (_, i) =>
@@ -126,8 +120,8 @@ export function enDossier(d: Record<string, unknown>): {
       ),
       semaines,
     },
-    enregistreAt: typeof ts?.toMillis === "function" ? ts.toMillis() : null,
-  };
+    enregistreAt: typeof ts?.toMillis === 'function' ? ts.toMillis() : null,
+  }
 }
 
 /** Le corps écrit — sans l'horodatage serveur ni la signature, ajoutés au moment d'écrire. */
@@ -143,7 +137,7 @@ export function corpsDossier(
     objectifs: d.objectifs.slice(0, JOURS_OBJECTIF),
     semaines: d.semaines,
     resultats,
-  };
+  }
 }
 
 // ──────────────────────────────────────────────────────────────── les deux gestes
@@ -153,11 +147,9 @@ export async function lisDossier(
   alliance: string,
   ligue: number,
 ): Promise<{ dossier: DossierLigue; enregistreAt: number | null } | null> {
-  await assureConnexion();
-  const snap = await getDoc(
-    doc(firestore(), COLLECTION_TRAIN, idDossier(alliance, ligue)),
-  );
-  return snap.exists() ? enDossier(snap.data()) : null;
+  await assureConnexion()
+  const snap = await getDoc(doc(firestore(), COLLECTION_TRAIN, idDossier(alliance, ligue)))
+  return snap.exists() ? enDossier(snap.data()) : null
 }
 
 /** Écrit le dossier entier en UNE écriture. */
@@ -167,10 +159,10 @@ export async function enregistreDossier(
   d: DossierLigue,
   resultats: ResultatsLigue,
 ): Promise<void> {
-  const uid = await assureConnexion();
+  const uid = await assureConnexion()
   await setDoc(doc(firestore(), COLLECTION_TRAIN, idDossier(alliance, ligue)), {
     ...corpsDossier(alliance, ligue, d, resultats),
     enregistreAt: serverTimestamp(),
     enregistrePar: uid,
-  });
+  })
 }
