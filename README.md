@@ -15,15 +15,14 @@ la **ligue** en tête, puis quatre sous-onglets.
   Push, c'est le score brut qui doit l'atteindre.
 - **Vs › Objectif** : l'objectif minimal du lundi au vendredi (7 200 000 par défaut).
 - **Dons** : la page Dons, telle quelle.
-- **Puissance › T1** : « Exporter le gabarit » télécharge un CSV `Joueur;T1` prérempli ;
-  « Importer » relit ce fichier rempli et met à jour le T1 de **toute la ligue**. Un joueur
-  laissé vide garde sa valeur ; un nom inconnu est signalé, jamais deviné.
+- **Puissance › T1** : le **report** du T1 enregistré pour la ligue. Il s'importe depuis la
+  page **Puissance**, onglet T1 (voir plus bas).
 - **Puissance › THP** : la page Puissance, telle quelle.
 - **Train** : lot 2.
 
 ### Le bouton « Enregistrer »
 
-Les saisies (objectifs, économies, modes, dérogations, T1) sont un **brouillon** gardé dans
+Les saisies (objectifs, économies, modes, dérogations) sont un **brouillon** gardé dans
 le `localStorage` (`reglages/train.ts`) : rien ne part à chaque clic. « Enregistrer » écrit
 le dossier de la ligue — saisies et résultats calculés de ses semaines — en **une seule
 écriture** dans `train/<alliance>_S<ligue>` (`data/trainFirestore.ts`). À l'ouverture d'une
@@ -32,6 +31,16 @@ ligue, ce document est lu une fois (`getDoc`) ; « Annuler les modifications » 
 ⚠️ Il faut un bloc de règles `train` déployé côté `lwscout-api/firebase` : sans lui,
 l'enregistrement est refusé (`permission-denied`) et l'écran le dit, le brouillon restant
 intact.
+
+### Le T1, sur la page Puissance
+
+La page **Puissance** a deux onglets : **THP** (les relevés) et **T1**. « Exporter le
+gabarit » télécharge un CSV `Joueur;T1` prérempli ; « Importer » relit ce fichier rempli et
+l'**enregistre tout de suite** dans `t1/<alliance>_S<ligue>` (`data/t1Firestore.ts`,
+`reglages/t1.ts`) : une écriture par fichier, fusionnée avec ce qui était enregistré (un
+joueur laissé vide garde sa valeur ; un nom inconnu est signalé, jamais deviné). Les T1
+importés avant ce déplacement, restés dans le brouillon du navigateur, sont proposés à
+l'enregistrement. Il faut le bloc de règles `t1` déployé.
 
 ## v6 : le suivi par ligue
 
