@@ -261,6 +261,25 @@ export function PorteAlliance({ children }: { children: ReactNode }) {
   )
 }
 
+/** « Ton UID » — la carte des Réglages pour qui n'administre pas : changer ou oublier l'UID. */
+export function CarteUid() {
+  const { acces } = useAcces()
+  return (
+    <>
+      <EnteteVue titre="Réglages" quoi="Ton UID de joueur : c’est lui qui ouvre ton alliance sur le site." />
+      <section className="carte porte">
+        <h2 className="carte-titre">Ton UID</h2>
+        <SaisieUid />
+        <p className="aide">
+          {acces.etat === 'membre'
+            ? `Alliance ouverte : ${acces.alliance || acces.tag || acces.cle} · ${libelleRang(acces.rang)}.`
+            : 'Mémorisé dans ce navigateur seulement.'}
+        </p>
+      </section>
+    </>
+  )
+}
+
 // ──────────────────────────────────────────────────────────────── la porte d'administration
 
 export function FormulaireMotDePasse() {
