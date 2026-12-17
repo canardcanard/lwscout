@@ -6,6 +6,7 @@
  * fichier importé, fusionnée avec ce qui était déjà enregistré.
  */
 
+import { useAcces } from '../acces/Acces'
 import { useMemo, useRef, useState } from 'react'
 import { duree, nombre } from '../data/format'
 import { useHorloge, usePuissances } from '../data/hooks'
@@ -88,6 +89,8 @@ export function PanneauT1({
     setLocal(t1Local(alliance, ligue))
   }
   const occupe = statut.etat === 'lecture' || statut.etat === 'ecriture'
+  // L'IMPORT est réservé à l'administration ; le tableau et l'export restent à tous.
+  const { admin } = useAcces()
 
   // Les membres, plus ceux qui ont une valeur enregistrée mais ne sont plus dans les relevés.
   const lignes = useMemo(() => {
@@ -161,10 +164,16 @@ export function PanneauT1({
               type="button"
               className="bouton primaire"
               onClick={() => fichier.current?.click()}
-              disabled={!t1.lu || occupe}
-              title={t1.lu ? undefined : 'Le T1 enregistré doit d’abord être lu.'}
+              disabled={!admin || !t1.lu || occupe}
+              title={
+                !admin
+                  ? 'Réservé aux R4/R5 de l’alliance (ou à une dérogation).'
+                  : t1.lu
+                    ? undefined
+                    : 'Le T1 enregistré doit d’abord être lu.'
+              }
             >
-              {statut.etat === 'ecriture' ? 'Enregistrement…' : 'Importer'}
+              {!admin ? '🔒 Importer' : statut.etat === 'ecriture' ? 'Enregistrement…' : 'Importer'}
             </button>
             <input
               ref={fichier}
@@ -181,7 +190,7 @@ export function PanneauT1({
               <button
                 type="button"
                 className="bouton"
-                disabled={occupe}
+                disabled={!admin || occupe}
                 onClick={() => {
                   if (window.confirm(`Effacer les T1 de la ligue S${ligue} ?`)) void t1.efface()
                 }}
@@ -211,7 +220,7 @@ export function PanneauT1({
         </Avertissement>
       )}
 
-      {!report && local && t1.lu && (
+      {!report && admin && local && t1.lu && (
         <Avertissement ton="ambre">
           {Object.keys(local.valeurs).length} T1 importé(s) avant ce changement sont restés dans ce
           navigateur, sans être enregistrés.{' '}

@@ -13,6 +13,7 @@
  */
 
 import { useMemo, useState } from 'react'
+import { PorteAdmin, useAcces } from '../acces/Acces'
 import {
   CASES_MAX,
   HORAIRES_FLOTTE,
@@ -108,6 +109,7 @@ export function OngletFlotte({
   vs: SemaineVs[]
 }) {
   const [sous, setSous] = useState(sousMemoire)
+  const { admin } = useAcces()
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
   const { classements, exclus } = useClassements(alliance, ligue, vs)
@@ -125,7 +127,7 @@ export function OngletFlotte({
           }}
           options={[
             ['attribution', 'Attribution des trains'],
-            ['parametrage', 'Paramétrage'],
+            ['parametrage', admin ? 'Paramétrage' : '🔒 Paramétrage'],
           ]}
         />
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
@@ -134,7 +136,9 @@ export function OngletFlotte({
         </span>
       </div>
       {sous === 'parametrage' ? (
-        <Parametrage alliance={alliance} ligue={ligue} p={p} />
+        <PorteAdmin quoi="le paramétrage des trains">
+          <Parametrage alliance={alliance} ligue={ligue} p={p} />
+        </PorteAdmin>
       ) : (
         <AttributionFlotte ligue={ligue} p={p} classements={classements} exclus={exclus} />
       )}
