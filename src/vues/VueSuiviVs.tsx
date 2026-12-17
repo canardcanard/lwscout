@@ -64,7 +64,6 @@ import {
   alliancesPubliantes,
   allianceRetenue,
   classement,
-  joursManquants,
   libelleAlliancePubliante,
   libelleJour,
   nomJour,
@@ -306,7 +305,6 @@ function Semaine({
   if (libelleAlliance(camps.notre)) segments.push([F_NOTRE, libelleAlliance(camps.notre)])
   if (libelleAlliance(camps.adverse)) segments.push([F_ADVERSE, libelleAlliance(camps.adverse)])
 
-  const manquants = joursManquants(semaine)
 
   return (
     <>
@@ -342,15 +340,6 @@ function Semaine({
           Le document ne porte pas d’<code>allianceId</code> : impossible de savoir laquelle des
           deux alliances est la tienne. Aucune ligne n’est marquée en vert, et le filtre reste
           sur « Tous ».
-        </Avertissement>
-      )}
-
-      {/* LA SEMAINE PARTIELLE SE DIT, ET ELLE SE NOMME. « Il manque des jours » ferait
-          chercher lesquels ; la liste répond avant qu'on la cherche. */}
-      {manquants.length > 0 && (
-        <Avertissement ton="ambre">
-          Semaine partielle : aucun score pour {manquants.map(nomJour).join(', ')}. Les totaux
-          de cette semaine ne comptent donc que les jours relevés.
         </Avertissement>
       )}
 
