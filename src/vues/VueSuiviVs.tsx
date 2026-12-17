@@ -80,6 +80,7 @@ import { useAllianceVs } from '../reglages/allianceVs'
 import { useAllianceAutorisee } from '../acces/Acces'
 import { useSemaineChoisie } from '../reglages/semaineLigue'
 import { BoutonCopier } from '../ui/BoutonCopier'
+import { ChiffreAnime } from '../ui/ChiffreAnime'
 import { Avertissement, EnteteVue, Flux, Vide } from '../ui/Briques'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 
@@ -396,7 +397,7 @@ function Semaine({
         <div className="entete-releve">
           <h2>{ouvert === VS_TOTAL ? 'Total' : nomJour(ouvert)}</h2>
           <span className={`somme-jour${vide ? ' somme-vide' : ''}`}>
-            {nombre(releve?.somme ?? 0)}
+            <ChiffreAnime valeur={releve?.somme ?? 0} format={nombre} />
           </span>
         </div>
         <div className="secondaire" style={{ fontSize: 11.5, color: vide ? 'var(--warn)' : undefined }}>
@@ -542,7 +543,9 @@ function FaceAFace({ releve, notreAid }: { releve: ReleveVs | undefined; notreAi
             <span className="duel-jauge">
               <i style={{ width: `${Math.round((a.total / max) * 100)}%` }} />
             </span>
-            <span className="duel-score num">{nombre(a.total)}</span>
+            <span className="duel-score num">
+              <ChiffreAnime valeur={a.total} format={nombre} />
+            </span>
           </div>
         )
       })}
