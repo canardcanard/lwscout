@@ -173,8 +173,9 @@ const NOMS_JOURS_VS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samed
 
 /**
  * HORS DES TRAINS (demande d'Anthony du 2026-12-17) : un joueur qui a fini UN jour de la
- * ligue sous l'objectif minimal sort de TOUS les classements de la flotte, tant que ce
- * jour n'est pas rempli. Une dérogation remplit le jour ; un jour non relevé ou sans
+ * ligue sous l'objectif minimal sort du classement VS de la flotte, tant que ce jour n'est
+ * pas rempli. Les classements Dons, T1 et THP le gardent, comme la feuille « Train -
+ * Organisation » d'Anthony (seuls les anciens membres, `sansIneligibles`, en sortent). Une dérogation remplit le jour ; un jour non relevé ou sans
  * objectif ne juge personne. `semaines` : les lignes Train de chaque semaine, avec son
  * numéro dans la ligue.
  */
@@ -219,11 +220,10 @@ export function joursClos(semaine: SemaineVs): boolean[] {
   return ont.map((_, i) => (i + 1 < ont.length ? ont.slice(i + 1).some(Boolean) : samediClos))
 }
 
-/** Retire les joueurs hors des trains de chaque classement : les rangs se resserrent. */
+/** Retire les joueurs hors des trains du classement VS, et de lui seul : ses rangs se resserrent. */
 export function sansExclus(c: Classements, exclus: HorsTrains[]): Classements {
   const out = new Set(exclus.map((x) => x.uid))
-  const garde = (l: Classe[]) => l.filter((x) => !out.has(x.uid))
-  return { vs: garde(c.vs), dons: garde(c.dons), t1: garde(c.t1), thp: garde(c.thp) }
+  return { ...c, vs: c.vs.filter((x) => !out.has(x.uid)) }
 }
 
 /**

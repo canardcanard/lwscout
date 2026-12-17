@@ -200,7 +200,7 @@ describe('hors des trains', () => {
     expect(joursClos(sansVendredi)).toEqual([true, true, true, false, false, false])
   })
 
-  it('resserre les rangs de tous les classements', () => {
+  it('resserre les rangs du classement VS, et de lui seul (comme la feuille)', () => {
     const c = {
       vs: [
         { uid: 'a', nom: 'A', valeur: 3 },
@@ -212,7 +212,7 @@ describe('hors des trains', () => {
     }
     const r = sansExclus(c, [{ uid: 'a', nom: 'A', jours: [] }])
     expect(r.vs).toEqual([{ uid: 'b', nom: 'B', valeur: 2 }])
-    expect(r.dons).toEqual([])
+    expect(r.dons).toEqual([{ uid: 'a', nom: 'A', valeur: 9 }])
   })
 })
 

@@ -463,7 +463,7 @@ function Membres({
                     {actif && o && (
                       <span className="tertiaire note-membre">
                         {' '}
-                        · hors des trains (objectif : {o.jours.join(', ')})
+                        · hors du classement VS (objectif : {o.jours.join(', ')})
                       </span>
                     )}
                   </td>
