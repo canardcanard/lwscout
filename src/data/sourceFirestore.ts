@@ -662,6 +662,100 @@ function ecouteCollection<T>(
   }
 }
 
+/**
+ * TROIS LIGUES PAR ALLIANCE — l'écoute d'une collection hebdomadaire, alliance par alliance.
+ *
+ * Demande d'Anthony, le 2026-12-17 : « il faudrait pouvoir afficher 2-3 ligues par alliance,
+ * sur chaque critère ». Une seule requête `orderBy(desc) limit(12)` partageait ses 12
+ * places entre TOUTES les alliances : à trois alliances publiées par semaine, une ligue
+ * importée disparaissait en deux semaines.
+ *
+ * Les règles plafonnent chaque requête à 12 documents (`request.query.limit <= 12`) — pour
+ * le VOLUME d'une requête, et ce plafond reste. On ouvre donc :
+ *
+ * 1. une requête de DÉCOUVERTE, la même qu'avant (les 12 plus récents, toutes alliances) :
+ *    elle dit quelles alliances publient ;
+ * 2. pour chaque alliance découverte, une requête `where(allianceId == …)` triée pareil,
+ *    12 documents au plus — soit TROIS LIGUES de quatre semaines.
+ *
+ * Le résultat est l'union des deux, dédoublonnée par docId : l'écran reçoit le même
+ * tableau qu'avant, simplement plus long. Si une requête par alliance échoue (index
+ * composite pas encore déployé, par exemple), on garde ce que la découverte a donné et on
+ * le journalise : l'écran ne perd jamais ce qu'il affichait avant ce changement.
+ */
+function ecouteParAlliance<T>(
+  nom: string,
+  champTri: string,
+  plafond: number,
+  traduit: (snap: QueryDocumentSnapshot<DocumentData>) => T,
+): Flux<T[]>['ouvre'] {
+  return (pousse) => {
+    const parRequete = new Map<string, Map<string, T>>()
+    const coupes = new Map<string, Desabonnement>()
+    let pret = false
+    let premier = true
+
+    const publie = () => {
+      if (!pret) return
+      const tous = new Map<string, T>()
+      for (const docs of parRequete.values()) for (const [id, t] of docs) tous.set(id, t)
+      pousse({ statut: 'pret', donnees: [...tous.values()], recuA: Date.now() })
+    }
+
+    const ouvreAlliance = (aid: string) => {
+      if (coupes.has(aid)) return
+      coupes.set(
+        aid,
+        onSnapshot(
+          query(
+            collection(firestore(), nom),
+            where('allianceId', '==', aid),
+            orderBy(champTri, 'desc'),
+            limit(plafond),
+          ),
+          (snap) => {
+            parRequete.set(aid, new Map(snap.docs.map((d) => [d.id, traduit(d)])))
+            publie()
+          },
+          (e) => {
+            journalise({
+              etiquette: ETIQUETTE_LIVE,
+              vue: 'Source',
+              geste: `historique par alliance indisponible · ${nom}`,
+              lignes: [`allianceId == ${aid}`, expliqueErreur(e)],
+              notes: ['on garde les documents de la requête de découverte'],
+            })
+          },
+        ),
+      )
+    }
+
+    const decouverte = onSnapshot(
+      query(collection(firestore(), nom), orderBy(champTri, 'desc'), limit(plafond)),
+      (snap) => {
+        if (premier) {
+          premier = false
+          journaliseInstantane(nom, snap.size)
+        }
+        parRequete.set('', new Map(snap.docs.map((d) => [d.id, traduit(d)])))
+        pret = true
+        for (const d of snap.docs) {
+          const aid = d.get('allianceId')
+          if (typeof aid === 'string' && aid) ouvreAlliance(aid)
+        }
+        publie()
+      },
+      (e) => pousse({ statut: 'erreur', donnees: [], erreur: expliqueErreur(e) }),
+    )
+
+    return () => {
+      decouverte()
+      for (const c of coupes.values()) c()
+      coupes.clear()
+    }
+  }
+}
+
 // ──────────────────────────────────────────────────────────────── les cinq flux
 
 const joueurs = partage<Joueur[]>({
@@ -798,15 +892,12 @@ const semainesVs = partage<SemaineVs[]>({
   nom: 'vs',
   vide: [],
   notes: [
-    `plafond : les ${PLAFOND_SEMAINES_VS} semaines les plus récentes (orderBy semaineIso desc)`,
+    `plafond : les ${PLAFOND_SEMAINES_VS} semaines les plus récentes PAR ALLIANCE (trois ligues)`,
     'lecture seule : le site n’écrit jamais dans cette collection — la publication est le ' +
       'travail du publieur PC (CANA-75)',
   ],
-  ouvre: ecouteCollection(
-    'vs',
-    () =>
-      query(collection(firestore(), 'vs'), orderBy('semaineIso', 'desc'), limit(PLAFOND_SEMAINES_VS)),
-    (d) => enSemaineVs(d.id, d.data()),
+  ouvre: ecouteParAlliance('vs', 'semaineIso', PLAFOND_SEMAINES_VS, (d) =>
+    enSemaineVs(d.id, d.data()),
   ),
 })
 
@@ -822,13 +913,11 @@ const semainesDons = partage<SemaineDons[]>({
   nom: 'dons',
   vide: [],
   notes: [
-    `plafond : les ${PLAFOND_DONS} semaines les plus récentes (orderBy semaineIso desc)`,
+    `plafond : les ${PLAFOND_DONS} semaines les plus récentes PAR ALLIANCE (trois ligues)`,
     'lecture seule : la publication est le travail de l’APK (SCHEMA.md §4 quinquies)',
   ],
-  ouvre: ecouteCollection(
-    'dons',
-    () => query(collection(firestore(), 'dons'), orderBy('semaineIso', 'desc'), limit(PLAFOND_DONS)),
-    (d) => enSemaineDons(d.id, d.data()),
+  ouvre: ecouteParAlliance('dons', 'semaineIso', PLAFOND_DONS, (d) =>
+    enSemaineDons(d.id, d.data()),
   ),
 })
 
@@ -837,17 +926,11 @@ const puissances = partage<PuissanceAlliance[]>({
   nom: 'puissance',
   vide: [],
   notes: [
-    `plafond : les ${PLAFOND_PUISSANCE} relevés les plus récents (orderBy releveAt desc)`,
+    `plafond : les ${PLAFOND_PUISSANCE} relevés les plus récents PAR ALLIANCE (trois ligues)`,
     'lecture seule : la publication est le travail de l’APK (SCHEMA.md §4 quinquies)',
   ],
-  ouvre: ecouteCollection(
-    'puissance',
-    () => query(
-        collection(firestore(), 'puissance'),
-        orderBy('releveAt', 'desc'),
-        limit(PLAFOND_PUISSANCE),
-      ),
-    (d) => enPuissance(d.id, d.data()),
+  ouvre: ecouteParAlliance('puissance', 'releveAt', PLAFOND_PUISSANCE, (d) =>
+    enPuissance(d.id, d.data()),
   ),
 })
 
