@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { expliqueErreur } from '../data/sourceFirestore'
+import { redeclare } from '../data/declaration'
 import { projetFirebase } from '../data/firebase'
 import { parametrageVide, type CaseTrain } from '../data/flotte'
 import { OBJECTIFS_DEFAUT, reglageVide, type ModeJour, type ReglageSemaine } from '../data/train'
@@ -217,8 +218,9 @@ function erreurEcriture(err: unknown): string {
   if (code.endsWith('permission-denied')) {
     return (
       `Enregistrement refusé par les règles Firestore (${code}) sur ` +
-      `${projetFirebase() ?? '(projet inconnu)'} : les règles de la collection \`train\` ne ` +
-      'sont pas encore déployées. Le brouillon est gardé dans ce navigateur, rien n’est perdu.'
+      `${projetFirebase() ?? '(projet inconnu)'} : soit ton accès n’est pas reconnu ` +
+      '(UID non déclaré, ou ni R4/R5 ni dérogation dans cette alliance), soit les règles ' +
+      'déployées sont anciennes. Le brouillon est gardé dans ce navigateur, rien n’est perdu.'
     )
   }
   return `Enregistrement impossible — ${expliqueErreur(err)}\nLe brouillon est gardé dans ce navigateur.`
@@ -290,6 +292,7 @@ export function useSauvegarde(alliance: string, ligue: number) {
       const brouillon = etat[k]?.brouillon ?? dossierNeuf(alliance)
       setStatut({ etat: 'enregistrement' })
       try {
+        await redeclare()
         await enregistreDossier(alliance, ligue, brouillon, resultats)
         const actuel = etat[k]
         publie({
