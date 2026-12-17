@@ -42,7 +42,7 @@ import { resultatsDe } from '../data/trainFirestore'
 import { NOMS_JOURS, VS_JOURS, JOURS_COURTS, cleAlliance } from '../data/vs'
 import type { SemaineVs } from '../data'
 import { useAllianceVs } from '../reglages/allianceVs'
-import { PorteAdmin, useAcces, useAllianceAutorisee } from '../acces/Acces'
+import { useAcces, useAllianceAutorisee } from '../acces/Acces'
 import { choisisSemaine, useSemaineChoisie } from '../reglages/semaineLigue'
 import {
   basculeDerogation,
@@ -194,28 +194,27 @@ export function VueTrain() {
 
       {alliance &&
         (onglet === 'vs' ? (
-          <PorteAdmin quoi="la personnalisation VS et les objectifs">
-            <OngletVs
-              flux={vs}
-              alliance={cle}
-              ligue={ligue}
-              semaines={semainesVs}
-              ouverte={ouverte}
-              courante={courante}
-            />
-          </PorteAdmin>
+          <OngletVs
+            flux={vs}
+            alliance={cle}
+            ligue={ligue}
+            semaines={semainesVs}
+            ouverte={ouverte}
+            courante={courante}
+          />
         ) : onglet === 'dons' ? (
           <VueDons integree={{ allianceCle: cle, semaine: ouverte }} />
         ) : onglet === 'puissance' ? (
           <OngletPuissance alliance={cle} ligue={ligue} ouverte={ouverte} vs={semainesVs} />
         ) : (
-          <PorteAdmin quoi="l’attribution et le paramétrage des trains">
-            <OngletFlotte alliance={cle} ligue={ligue} vs={semainesVs} />
-          </PorteAdmin>
+          <OngletFlotte alliance={cle} ligue={ligue} vs={semainesVs} />
         ))}
     </>
   )
 }
+
+/** Le motif affiché sur un champ grisé. */
+const VERROU = '🔒 Réservé aux R4/R5 de l’alliance (ou à une dérogation).'
 
 /** Rien du tout hors administration : la porte est déjà dite par le sous-onglet. */
 function AdminSeulement({ children }: { children: React.ReactNode }) {
@@ -369,11 +368,13 @@ function ChampNombre({
   surValeur,
   placeholder,
   label,
+  disabled,
 }: {
   valeur: number | null
   surValeur: (v: number | null) => void
   placeholder?: string
   label: string
+  disabled?: boolean
 }) {
   const [texte, setTexte] = useState<string | null>(null)
   const affiche = texte ?? (valeur === null ? '' : nombre(valeur))
@@ -391,6 +392,8 @@ function ChampNombre({
       aria-label={label}
       value={affiche}
       placeholder={placeholder}
+      disabled={disabled}
+      title={disabled ? VERROU : undefined}
       onChange={(e) => setTexte(e.target.value)}
       onBlur={valide}
       onKeyDown={(e) => {
@@ -410,6 +413,7 @@ function Personnalisation({
   ligue: number
   semaine: SemaineVs
 }) {
+  const { admin } = useAcces()
   const iso = semaine.semaineIso
   const reglage = useReglageSemaine(alliance, ligue, iso)
   const objectifs = useDossier(alliance, ligue).objectifs
@@ -429,6 +433,7 @@ function Personnalisation({
               label="Économie de la semaine"
               valeur={reglage.eco}
               placeholder="aucun plafond"
+              disabled={!admin}
               surValeur={(v) => fixeEco(alliance, ligue, iso, v)}
             />
           </label>
@@ -477,6 +482,8 @@ function Personnalisation({
                         <div>{JOURS_COURTS[i]}</div>
                         <select
                           className="select-mode"
+                          disabled={!admin}
+                          title={admin ? undefined : VERROU}
                           aria-label={`Mode du ${NOMS_JOURS[i]}`}
                           value={reglage.modes[i] ?? 'normal'}
                           onChange={(e) =>
@@ -531,9 +538,11 @@ function Personnalisation({
                             <input
                               type="checkbox"
                               checked={c.derogation}
-                              disabled={sansObjectif || sansReleve}
+                              disabled={!admin || sansObjectif || sansReleve}
                               title={
-                                sansReleve
+                                !admin
+                                  ? VERROU
+                                  : sansReleve
                                   ? 'Jour non relevé : rien à déroger pour l’instant.'
                                   : sansObjectif
                                     ? 'Pas d’objectif ce jour-là : rien à déroger.'
@@ -596,6 +605,7 @@ function Personnalisation({
 }
 
 function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
+  const { admin } = useAcces()
   const objectifs = useDossier(alliance, ligue).objectifs
   return (
     <div className="carte" style={{ maxWidth: 920 }}>
@@ -621,6 +631,7 @@ function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
                   label={`Objectif du ${NOMS_JOURS[i]}`}
                   valeur={objectifs[i] ?? null}
                   placeholder="aucun"
+                  disabled={!admin}
                   surValeur={(v) => fixeObjectif(alliance, ligue, i, v)}
                 />
               </td>

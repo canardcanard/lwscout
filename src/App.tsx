@@ -28,7 +28,14 @@
  */
 
 import { useEffect, useState, type ReactNode } from 'react'
-import { BadgeAcces, FournisseurAcces, PorteAdmin, PorteAlliance } from './acces/Acces'
+import {
+  BadgeAcces,
+  CarteUid,
+  FournisseurAcces,
+  PorteAdmin,
+  PorteAlliance,
+  useAcces,
+} from './acces/Acces'
 import { useSourceActive } from './data'
 import { useAuth } from './data/auth'
 import { emulateurFirestore, projetFirebase } from './data/firebase'
@@ -163,11 +170,17 @@ export function App() {
  * (personnalisation VS, flotte, import T1) ont leur propre porte, dans leur vue.
  */
 function Porte({ cle, children }: { cle: CleVue; children: ReactNode }) {
+  const { admin } = useAcces()
   if (cle === 'reglages')
     return (
-      <PorteAdmin quoi="les réglages" pleinePage>
-        {children}
-      </PorteAdmin>
+      <>
+        {/* L'UID se change TOUJOURS ici, même sans droit d'administrer : c'est lui qui
+            ouvre l'alliance. Les administrateurs le retrouvent dans la page elle-même. */}
+        {!admin && <CarteUid />}
+        <PorteAdmin quoi="les réglages" pleinePage>
+          {children}
+        </PorteAdmin>
+      </>
     )
   return <PorteAlliance>{children}</PorteAlliance>
 }
