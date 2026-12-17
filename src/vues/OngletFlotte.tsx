@@ -31,8 +31,10 @@ import {
   MODELES_FLOTTE,
   horsTrains,
   joursClos,
+  membresDe,
   planningTexte,
   sansExclus,
+  sansIneligibles,
   TEXTE_MAX,
   type HorsTrains,
   parametrageVide,
@@ -51,14 +53,14 @@ import { cleAllianceDoc, puissancesDe } from '../data/membres'
 import { lignesTrainVs, reglageVide } from '../data/train'
 import type { SemaineVs } from '../data'
 import { useT1 } from '../reglages/t1'
-import { fixeCase, fixeCases, fixeHoraire, useDossier } from '../reglages/train'
+import { basculeEligible, fixeCase, fixeCases, fixeHoraire, useDossier } from '../reglages/train'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { Vide } from '../ui/Briques'
 import { IconeCopier } from '../ui/Icones'
 import { toast } from '../ui/Toast'
 import { Segments } from '../ui/Segments'
 
-type Sous = 'attribution' | 'parametrage'
+type Sous = 'attribution' | 'membres' | 'parametrage'
 let sousMemoire: Sous = 'attribution'
 let typeMemoire: TypeClassement = 'vs'
 
@@ -67,7 +69,11 @@ function useClassements(
   alliance: string,
   ligue: number,
   vs: SemaineVs[],
-): { classements: Classements; exclus: HorsTrains[] } {
+): {
+  classements: Classements
+  exclus: HorsTrains[]
+  membres: { uid: string; nom: string }[]
+} {
   const dossier = useDossier(alliance, ligue)
   const dons = useSemainesDons()
   const puiss = usePuissances()
@@ -96,7 +102,11 @@ function useClassements(
         [...puissancesDe(puiss.donnees, alliance).values()].filter((d) => dansLigue(d.semaineIso)),
       ),
     }
-    return { classements: sansExclus(tous, exclus), exclus }
+    return {
+      classements: sansIneligibles(sansExclus(tous, exclus), dossier.ineligibles ?? []),
+      exclus,
+      membres: membresDe(tous),
+    }
   }, [alliance, ligue, vs, dossier, dons.donnees, puiss.donnees, t1.dossier])
 }
 
@@ -113,7 +123,7 @@ export function OngletFlotte({
   const { admin } = useAcces()
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
-  const { classements } = useClassements(alliance, ligue, vs)
+  const { classements, exclus, membres } = useClassements(alliance, ligue, vs)
   const suivante = ligue + 1
 
   return (
@@ -128,6 +138,7 @@ export function OngletFlotte({
           }}
           options={[
             ['attribution', 'Attribution des trains'],
+            ['membres', admin ? 'Membres' : '🔒 Membres'],
             ['parametrage', admin ? 'Paramétrage' : '🔒 Paramétrage'],
           ]}
         />
@@ -136,7 +147,17 @@ export function OngletFlotte({
           ligue <strong>S{ligue}</strong>.
         </span>
       </div>
-      {sous === 'parametrage' ? (
+      {sous === 'membres' ? (
+        <PorteAdmin quoi="l’éligibilité des membres">
+          <Membres
+            alliance={alliance}
+            ligue={ligue}
+            membres={membres}
+            ineligibles={dossier.ineligibles ?? []}
+            exclus={exclus}
+          />
+        </PorteAdmin>
+      ) : sous === 'parametrage' ? (
         <PorteAdmin quoi="le paramétrage des trains">
           <Parametrage alliance={alliance} ligue={ligue} p={p} />
         </PorteAdmin>
@@ -343,6 +364,121 @@ function Parametrage({
         />
       ))}
     </>
+  )
+}
+
+// ──────────────────────────────────────────────────────────────── les membres
+
+/** Sans accents ni casse : « eloise » trouve « Éloïse ». */
+const plie = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+/**
+ * L'ONGLET « MEMBRES » (demande d'Anthony du 2026-12-17) : une colonne, une case par
+ * membre de la ligue. Verte = éligible (le défaut) ; un clic la décoche, elle devient
+ * transparente et le membre sort de TOUS les classements de la flotte (un ancien membre,
+ * par exemple). Le choix part avec « Enregistrer », comme le reste du dossier.
+ */
+function Membres({
+  alliance,
+  ligue,
+  membres,
+  ineligibles,
+  exclus,
+}: {
+  alliance: string
+  ligue: number
+  membres: { uid: string; nom: string }[]
+  ineligibles: string[]
+  exclus: HorsTrains[]
+}) {
+  const [filtre, setFiltre] = useState('')
+  const dehors = useMemo(() => new Set(ineligibles), [ineligibles])
+  const objectif = useMemo(() => new Map(exclus.map((x) => [x.uid, x])), [exclus])
+  const visibles = useMemo(() => {
+    const f = plie(filtre.trim())
+    return f ? membres.filter((m) => plie(m.nom).includes(f)) : membres
+  }, [membres, filtre])
+
+  if (membres.length === 0)
+    return (
+      <Vide
+        titre="Aucun membre"
+        quoi={`Aucun classement de la ligue S${ligue} ne connaît encore de joueur pour cette alliance.`}
+      />
+    )
+
+  const eligibles = membres.filter((m) => !dehors.has(m.uid)).length
+  return (
+    <div className="carte membres-flotte">
+      <div className="barre-flotte">
+        <input
+          type="search"
+          className="recherche-membre"
+          placeholder="Rechercher un membre"
+          aria-label="Rechercher un membre"
+          value={filtre}
+          onChange={(e) => setFiltre(e.target.value)}
+        />
+        <span className="tertiaire" style={{ fontSize: 11.5 }}>
+          {nombre(eligibles)} éligible(s) sur {nombre(membres.length)}. Clique un membre pour le
+          décocher : il sort de tous les classements de la flotte.
+        </span>
+      </div>
+      <div className="cadre-tableau">
+        <table className="donnees table-membres">
+          <thead>
+            <tr>
+              <th>Membre</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visibles.map((m) => {
+              const actif = !dehors.has(m.uid)
+              const o = objectif.get(m.uid)
+              return (
+                <tr key={m.uid}>
+                  <td
+                    className={`case-membre cliquable${actif ? ' eligible' : ''}`}
+                    role="checkbox"
+                    aria-checked={actif}
+                    tabIndex={0}
+                    title={
+                      actif
+                        ? 'Éligible : clique pour le retirer'
+                        : 'Inéligible : clique pour le remettre'
+                    }
+                    onClick={() => basculeEligible(alliance, ligue, m.uid)}
+                    onKeyDown={(e) => {
+                      if (e.key === ' ' || e.key === 'Enter') {
+                        e.preventDefault()
+                        basculeEligible(alliance, ligue, m.uid)
+                      }
+                    }}
+                  >
+                    <span className={actif ? 'nom' : 'tertiaire'}>{m.nom}</span>
+                    {actif && o && (
+                      <span className="tertiaire note-membre">
+                        {' '}
+                        · hors des trains (objectif : {o.jours.join(', ')})
+                      </span>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
+            {visibles.length === 0 && (
+              <tr>
+                <td className="tertiaire">Aucun membre ne correspond à « {filtre} ».</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }
 

@@ -40,7 +40,12 @@ export interface DossierLigue {
   semaines: Record<string, ReglageSemaine>
   /** La flotte de trains de la ligue SUIVANTE (`flotte.ts`). Absent d'un vieux brouillon. */
   trains?: ParametrageTrains
+  /** Les uid décochés dans l'onglet « Membres » : hors de la flotte. Absent d'un vieux brouillon. */
+  ineligibles?: string[]
 }
+
+/** 300 au plus, comme les règles (`firestore.rules`, bloc `train`). */
+export const INELIGIBLES_MAX = 300
 
 /** Les résultats calculés, figés au moment de l'enregistrement — pour qui les relira. */
 export type ResultatsLigue = Record<
@@ -123,6 +128,12 @@ export function enDossier(d: Record<string, unknown>): {
       ),
       semaines,
       trains: enParametrage(d.trains),
+      ineligibles: Array.isArray(d.ineligibles)
+        ? [...new Set(d.ineligibles.filter((u): u is string => typeof u === 'string'))].slice(
+            0,
+            INELIGIBLES_MAX,
+          )
+        : [],
     },
     enregistreAt: typeof ts?.toMillis === 'function' ? ts.toMillis() : null,
   }
@@ -141,6 +152,7 @@ export function corpsDossier(
     objectifs: d.objectifs.slice(0, JOURS_OBJECTIF),
     semaines: d.semaines,
     trains: d.trains ?? enParametrage(null),
+    ineligibles: (d.ineligibles ?? []).slice(0, INELIGIBLES_MAX),
     resultats,
   }
 }
