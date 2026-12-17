@@ -41,7 +41,15 @@ import { useAuth } from './data/auth'
 import { emulateurFirestore } from './data/firebase'
 import { useBots, useHorloge } from './data/hooks'
 import { battementFrais, SEUIL_MUET_MS } from './data/format'
-import { IconeRobot, IconeRoue } from './ui/Icones'
+import {
+  IconeDons,
+  IconeLoupe,
+  IconePuissance,
+  IconeRobot,
+  IconeRoue,
+  IconeTrain,
+  IconeVs,
+} from './ui/Icones'
 import { Toasts } from './ui/Toast'
 import { ZoneLog } from './ui/ZoneLog'
 import {
@@ -139,6 +147,7 @@ export function App() {
         l'ossature, comme le bandeau de provenance, et il est repliable mais pas fermable.
       */}
       <ZoneLog />
+      <BarreBas cle={cle} />
       {/* Les accusés de réception des gestes de ligne — ils se superposent, ils ne poussent rien. */}
       <Toasts />
     </div>
@@ -178,6 +187,54 @@ function Nav({ cle }: { cle: CleVue }) {
           {titreDe(c)}
         </a>
       ))}
+    </nav>
+  )
+}
+
+/**
+ * LA BARRE DU BAS, SUR TÉLÉPHONE — le visuel des onglets de l'APK (demande d'Anthony,
+ * 2026-12-17 : « un visuel comme on a sur l'apk »).
+ *
+ * Sur un écran étroit, la barre du haut passait à la ligne et mangeait un tiers de
+ * l'écran avant le premier chiffre. Les pages de données descendent donc en bas, à portée
+ * de pouce, exactement comme dans l'appli (`Ui.BarreOnglets`) : des cases de largeur
+ * égale, l'icône grise au repos, VERTE et légèrement grossie quand l'onglet est actif, et
+ * un liseret vert au-dessus de la case active. Une seule différence assumée : un libellé
+ * court sous l'icône, parce que le site a un onglet que l'APK n'a pas (Train) et qu'une
+ * icône nouvelle sans légende est une devinette.
+ *
+ * Bot et Réglages ne descendent pas : ce ne sont pas des pages de données, ils restent en
+ * icônes dans l'en-tête, comme sur ordinateur.
+ *
+ * Elle est TOUJOURS rendue et c'est la CSS qui la montre ou non (`max-width: 760px`) :
+ * pas d'écoute de la largeur en JavaScript, donc rien à resynchroniser quand on tourne
+ * le téléphone. Sur ordinateur elle est `display: none`, donc hors de l'arbre
+ * d'accessibilité — pas de navigation en double pour un lecteur d'écran.
+ */
+const ICONES_BARRE: Partial<Record<CleVue, () => ReactNode>> = {
+  vs: () => <IconeVs />,
+  dons: () => <IconeDons />,
+  puissance: () => <IconePuissance />,
+  train: () => <IconeTrain />,
+}
+
+function BarreBas({ cle }: { cle: CleVue }) {
+  return (
+    <nav className="barre-bas" aria-label="Pages">
+      {pagesDeLaBarre().map((c) => {
+        const icone = ICONES_BARRE[c] ?? (() => <IconeLoupe taille={22} />)
+        return (
+          <a
+            key={c}
+            href={`#${c}`}
+            className="barre-bas-case"
+            aria-current={c === cle ? 'page' : undefined}
+          >
+            <span className="barre-bas-icone">{icone()}</span>
+            <span className="barre-bas-titre">{titreDe(c)}</span>
+          </a>
+        )
+      })}
     </nav>
   )
 }
