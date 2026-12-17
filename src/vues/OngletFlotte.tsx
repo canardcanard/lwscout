@@ -30,6 +30,7 @@ import {
   infoType,
   modeleVs,
   horsTrains,
+  joursClos,
   planningTexte,
   sansExclus,
   TEXTE_MAX,
@@ -44,9 +45,9 @@ import {
   type TypeClassement,
 } from '../data/flotte'
 import { nombre } from '../data/format'
-import { useHorloge, useSemainesDons, usePuissances } from '../data/hooks'
+import { useSemainesDons, usePuissances } from '../data/hooks'
 import { datesDe, isoDeLigue, ligueDe } from '../data/ligue'
-import { cleAllianceDoc, jourDeJeu, puissancesDe } from '../data/membres'
+import { cleAllianceDoc, puissancesDe } from '../data/membres'
 import { lignesTrainVs, reglageVide } from '../data/train'
 import type { SemaineVs } from '../data'
 import { useT1 } from '../reglages/t1'
@@ -72,22 +73,20 @@ function useClassements(
   const dons = useSemainesDons()
   const puiss = usePuissances()
   const t1 = useT1(alliance, ligue)
-  // Le jour de jeu courant : il change au plus une fois par jour, la minute suffit.
-  const { semaineIso: isoDuJour, jour: jourDuJour } = jourDeJeu(useHorloge(60_000))
   return useMemo(() => {
     const dansLigue = (iso: string) => ligueDe(iso)?.ligue === ligue
     const semainesVs = vs
       .filter((s) => dansLigue(s.semaineIso))
       .map((s) => ({
         semaine: ligueDe(s.semaineIso)?.semaine ?? 0,
-        iso: s.semaineIso,
+        clos: joursClos(s),
         lignes: lignesTrainVs(
           s,
           dossier.semaines[s.semaineIso] ?? reglageVide(),
           dossier.objectifs,
         ),
       }))
-    const exclus = horsTrains(semainesVs, { semaineIso: isoDuJour, jour: jourDuJour })
+    const exclus = horsTrains(semainesVs)
     const tous: Classements = {
       vs: classementVs(semainesVs.map((s) => s.lignes)),
       dons: classementDons(
@@ -99,7 +98,7 @@ function useClassements(
       ),
     }
     return { classements: sansExclus(tous, exclus), exclus }
-  }, [alliance, ligue, vs, dossier, dons.donnees, puiss.donnees, t1.dossier, isoDuJour, jourDuJour])
+  }, [alliance, ligue, vs, dossier, dons.donnees, puiss.donnees, t1.dossier])
 }
 
 export function OngletFlotte({

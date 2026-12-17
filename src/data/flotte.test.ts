@@ -9,6 +9,7 @@ import {
   enParametrage,
   modeleVs,
   horsTrains,
+  joursClos,
   planningTexte,
   sansExclus,
   TEXTE_MAX,
@@ -16,7 +17,7 @@ import {
   type Classements,
 } from './flotte'
 import type { LigneTrainVs } from './train'
-import type { PuissanceAlliance, SemaineDons } from './types'
+import type { PuissanceAlliance, SemaineDons, SemaineVs } from './types'
 
 const ligne = (uid: string, nom: string, total: number): LigneTrainVs => ({
   uid,
@@ -155,21 +156,36 @@ describe('hors des trains', () => {
     expect(x).toEqual([{ uid: 'a', nom: 'A', jours: ['S1 mardi', 'S2 lundi'] }])
   })
 
-  it('ne juge ni le jour en cours ni les jours à venir', () => {
-    const semaines = [
-      { semaine: 1, iso: '2026-W51', lignes: [l('a', 'A', [true, false, true, false]), l('b', 'B', [true, true, true, false])] },
-    ]
-    // Jeudi (jour 4) en cours : le mardi raté compte, le jeudi pas encore.
-    expect(horsTrains(semaines, { semaineIso: '2026-W51', jour: '4' })).toEqual([
+  it('ne juge que les jours clos', () => {
+    const lignes = [l('a', 'A', [true, false, true, false]), l('b', 'B', [true, true, true, false])]
+    // Pas de points vendredi : le jeudi (i = 3) n'est pas clos, il ne juge personne.
+    expect(horsTrains([{ semaine: 1, clos: [true, true, true, false, false, false], lignes }])).toEqual([
       { uid: 'a', nom: 'A', jours: ['S1 mardi'] },
     ])
-    // Le vendredi venu, le jeudi est fini : il compte.
-    expect(horsTrains(semaines, { semaineIso: '2026-W51', jour: '5' })).toEqual([
+    expect(horsTrains([{ semaine: 1, clos: [true, true, true, true, false, false], lignes }])).toEqual([
       { uid: 'a', nom: 'A', jours: ['S1 mardi', 'S1 jeudi'] },
       { uid: 'b', nom: 'B', jours: ['S1 jeudi'] },
     ])
-    // Une semaine passée compte en entier.
-    expect(horsTrains(semaines, { semaineIso: '2026-W52', jour: '1' })).toHaveLength(2)
+  })
+
+  it('un jour est clos quand le suivant a des points ; le samedi au relevé du dimanche 2 h 58', () => {
+    const r = (quand: number) => ({ jour: 1, type: 0, quand, somme: 10, joueurs: [] })
+    const lundi = new Date(2026, 11, 14) // lundi 14/12/2026, semaine 2026-W51
+    const s = (dimanche: number) =>
+      ({
+        id: 'x', semaineIso: '2026-W51', royaume: 1, allianceId: 'a', alliance: '', tag: '',
+        publieAt: null, publiePar: '', source: '',
+        jours: { '1': r(0), '2': r(0), '3': r(0), '4': r(0), '5': r(0), '6': r(dimanche / 1000) },
+      }) as SemaineVs
+    const avant = new Date(2026, 11, 20, 2, 57).getTime()
+    const apres = new Date(2026, 11, 20, 2, 58).getTime()
+    expect(lundi.getDay()).toBe(1)
+    expect(joursClos(s(avant))).toEqual([true, true, true, true, true, false])
+    expect(joursClos(s(apres))).toEqual([true, true, true, true, true, true])
+    const sansVendredi = s(avant)
+    delete sansVendredi.jours['5']
+    delete sansVendredi.jours['6']
+    expect(joursClos(sansVendredi)).toEqual([true, true, true, false, false, false])
   })
 
   it('resserre les rangs de tous les classements', () => {
