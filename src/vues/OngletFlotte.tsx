@@ -61,7 +61,6 @@ import { Segments } from '../ui/Segments'
 type Sous = 'attribution' | 'parametrage'
 let sousMemoire: Sous = 'attribution'
 let typeMemoire: TypeClassement = 'vs'
-let roleMemoire: Role = 'c'
 
 /** Les classements de la ligue affichée, tels que l'attribution les lit. */
 function useClassements(
@@ -222,7 +221,6 @@ function Parametrage({
   p: ParametrageTrains
 }) {
   const [type, setType] = useState(typeMemoire)
-  const [role, setRole] = useState(roleMemoire)
   const posees = Object.keys(p.cases).length
 
   const clique = (cle: string, actuelle: CaseTrain | undefined) => {
@@ -254,15 +252,6 @@ function Parametrage({
             </button>
           ))}
         </div>
-        <Segments<Role>
-          label="Rôle"
-          valeur={role}
-          surChoix={(r) => {
-            roleMemoire = r
-            setRole(r)
-          }}
-          options={ROLES.map((r) => [r.cle, r.libelle])}
-        />
         <select
           className="select-modele"
           value=""
@@ -290,7 +279,7 @@ function Parametrage({
           ))}
         </select>
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
-          Clique une case {role === 'c' ? 'Conducteur' : 'VIP'} pour lui donner le classement{' '}
+          Clique une case (Conducteur ou VIP) pour lui donner le classement{' '}
           <strong>{infoType(type).libelle}</strong>, puis saisis le rang. {nombre(posees)} case(s)
           posée(s) sur {CASES_MAX}.
         </span>
@@ -314,13 +303,12 @@ function Parametrage({
           cellule={(j, h, r) => {
             const cle = cleCase(s, j, h, r)
             const c = p.cases[cle]
-            const grisee = r !== role
             return (
               <td
                 key={cle}
-                className={`case-flotte${grisee ? ' grisee' : ' cliquable'}`}
+                className="case-flotte cliquable"
                 style={c ? { background: fond(c.type), boxShadow: bord(c.type) } : undefined}
-                onClick={grisee ? undefined : () => clique(cle, c)}
+                onClick={() => clique(cle, c)}
               >
                 {c && (
                   <span className="contenu-case" onClick={(e) => e.stopPropagation()}>
@@ -330,7 +318,6 @@ function Parametrage({
                       min={1}
                       max={200}
                       value={c.rang ?? ''}
-                      disabled={grisee}
                       aria-label="Rang"
                       onChange={(e) => {
                         const n = Number(e.target.value)
@@ -340,16 +327,14 @@ function Parametrage({
                         })
                       }}
                     />
-                    {!grisee && (
-                      <button
-                        type="button"
-                        className="vider-case"
-                        title="Vider la case"
-                        onClick={() => fixeCase(alliance, ligue, cle, null)}
-                      >
-                        ×
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      className="vider-case"
+                      title="Vider la case"
+                      onClick={() => fixeCase(alliance, ligue, cle, null)}
+                    >
+                      ×
+                    </button>
                   </span>
                 )}
               </td>

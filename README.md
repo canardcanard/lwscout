@@ -22,7 +22,7 @@ la **ligue** en tête, puis quatre sous-onglets.
 - **Train** : la flotte de la ligue **suivante**.
   - **Paramétrage** : quatre semaines × sept jours × deux horaires (libellés à saisir),
     chacun avec un Conducteur et un VIP. On choisit un classement (Vs bleu, Dons rouge,
-    T1 jaune, THP vert, Jeu rose) et un rôle (l'autre rôle est grisé), puis on clique les
+    T1 jaune, THP vert, Jeu rose), puis on clique les
     cases : elles prennent la couleur du classement et un rang à saisir (« Vs #1 »).
   - **Attribution des trains** : la même grille, avec le joueur désigné par chaque case
     dans les classements de la ligue affichée (Vs = total retenu de la page Train sur la
