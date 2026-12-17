@@ -27,6 +27,7 @@ import { projetFirebase } from '../data/firebase'
 import { parametrageVide, type CaseTrain } from '../data/flotte'
 import { OBJECTIFS_DEFAUT, reglageVide, type ModeJour, type ReglageSemaine } from '../data/train'
 import {
+  INELIGIBLES_MAX,
   enregistreDossier,
   lisDossier,
   type DossierLigue,
@@ -93,6 +94,8 @@ function dossierNeuf(alliance: string): DossierLigue {
     objectifs: [...(voisins[0]?.[1].brouillon.objectifs ?? OBJECTIFS_DEFAUT)],
     semaines: {},
     trains: parametrageVide(),
+    // Un ancien membre le reste d'une ligue à l'autre.
+    ineligibles: [...(voisins[0]?.[1].brouillon.ineligibles ?? [])],
   }
 }
 
@@ -193,6 +196,16 @@ export const fixeCases = (alliance: string, ligue: number, cases: Record<string,
     ...d,
     trains: { ...(d.trains ?? parametrageVide()), cases: { ...cases } },
   }))
+
+/** Coche ou décoche un membre dans l'onglet « Membres » : décoché = hors de la flotte. */
+export const basculeEligible = (alliance: string, ligue: number, uid: string) =>
+  modifie(alliance, ligue, (d) => {
+    const actuels = d.ineligibles ?? []
+    const ineligibles = actuels.includes(uid)
+      ? actuels.filter((u) => u !== uid)
+      : [...actuels, uid].slice(0, INELIGIBLES_MAX)
+    return { ...d, ineligibles }
+  })
 
 /** Pose (ou vide, avec `null`) une case de la flotte. */
 export const fixeCase = (alliance: string, ligue: number, cle: string, c: CaseTrain | null) =>

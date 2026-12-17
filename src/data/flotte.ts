@@ -226,6 +226,30 @@ export function sansExclus(c: Classements, exclus: HorsTrains[]): Classements {
   return { vs: garde(c.vs), dons: garde(c.dons), t1: garde(c.t1), thp: garde(c.thp) }
 }
 
+/**
+ * LES MEMBRES DE LA LIGUE — tous ceux qu'au moins un classement connaît (Vs, Dons, T1,
+ * THP), triés par nom. C'est la liste de l'onglet « Membres ».
+ */
+export function membresDe(c: Classements): { uid: string; nom: string }[] {
+  const m = new Map<string, string>()
+  for (const l of [c.vs, c.dons, c.t1, c.thp])
+    for (const x of l) if (!m.has(x.uid) || m.get(x.uid) === x.uid) m.set(x.uid, x.nom || x.uid)
+  return [...m.entries()]
+    .map(([uid, nom]) => ({ uid, nom }))
+    .sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }))
+}
+
+/**
+ * INÉLIGIBLES (demande d'Anthony du 2026-12-17) : un membre décoché dans l'onglet
+ * « Membres » (un ancien membre, par exemple) sort de tous les classements de la flotte.
+ */
+export function sansIneligibles(c: Classements, uids: readonly string[]): Classements {
+  if (uids.length === 0) return c
+  const out = new Set(uids)
+  const garde = (l: Classe[]) => l.filter((x) => !out.has(x.uid))
+  return { vs: garde(c.vs), dons: garde(c.dons), t1: garde(c.t1), thp: garde(c.thp) }
+}
+
 /** Valeur décroissante, puis nom : un ordre stable. */
 function classe(m: Map<string, { nom: string; valeur: number }>): Classe[] {
   return [...m.entries()]

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  membresDe,
+  sansIneligibles,
   attribue,
   classementDons,
   classementT1,
@@ -371,5 +373,36 @@ const WRGS_S40: Record<string, { type: string; rang: number | null }> = {
 describe('le modèle Défaut Wrgs', () => {
   it('reproduit exactement le paramétrage S40 de WarRogues', () => {
     expect(modeleWrgs()).toEqual(WRGS_S40)
+  })
+})
+
+describe('les membres', () => {
+  const c = {
+    vs: [
+      { uid: 'u2', nom: 'Zed', valeur: 9 },
+      { uid: 'u1', nom: 'Alice', valeur: 5 },
+    ],
+    dons: [
+      { uid: 'u3', nom: 'u3', valeur: 2 },
+      { uid: 'u1', nom: 'Alice', valeur: 1 },
+    ],
+    t1: [{ uid: 'u3', nom: 'Bob', valeur: 1 }],
+    thp: [],
+  }
+
+  it('réunit tous les classements, triés par nom, avec le meilleur nom connu', () => {
+    expect(membresDe(c)).toEqual([
+      { uid: 'u1', nom: 'Alice' },
+      { uid: 'u3', nom: 'Bob' },
+      { uid: 'u2', nom: 'Zed' },
+    ])
+  })
+
+  it('un membre décoché sort de tous les classements, les rangs se resserrent', () => {
+    const r = sansIneligibles(c, ['u2', 'u3'])
+    expect(r.vs.map((x) => x.uid)).toEqual(['u1'])
+    expect(r.dons.map((x) => x.uid)).toEqual(['u1'])
+    expect(r.t1).toEqual([])
+    expect(sansIneligibles(c, [])).toBe(c)
   })
 })

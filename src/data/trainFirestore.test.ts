@@ -32,6 +32,7 @@ describe('l’aller-retour d’un dossier', () => {
     objectifs: [7_200_000, null, 7_200_000, 7_200_000, 7_200_000, 5_000_000],
     semaines: { '2026-W51': r },
     trains: { horaires: ['12:00', ''], cases: { '1-0-0-c': { type: 'vs', rang: 1 } } },
+    ineligibles: ['u9'],
   }
 
   it('relit exactement ce qu’il écrit', () => {
@@ -52,6 +53,12 @@ describe('l’aller-retour d’un dossier', () => {
     expect(lu.dossier.semaines.w.modes[0]).toBe('normal')
     expect(lu.dossier.semaines.w.eco).toBeNull()
     expect(lu.dossier).not.toHaveProperty('t1')
+    expect(lu.dossier.ineligibles).toEqual([])
+  })
+
+  it('garde les inéligibles, sans doublon ni valeur qui ne soit pas un uid', () => {
+    const lu = enDossier({ ineligibles: ['u1', 'u1', 3, 'u2'] })
+    expect(lu.dossier.ineligibles).toEqual(['u1', 'u2'])
   })
 })
 
