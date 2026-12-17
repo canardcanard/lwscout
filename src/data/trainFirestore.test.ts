@@ -29,7 +29,7 @@ describe('l’aller-retour d’un dossier', () => {
   r.modes[2] = 'push'
   r.derogations.u1 = [false, true, false, false, false, false]
   const d: DossierLigue = {
-    objectifs: [7_200_000, null, 7_200_000, 7_200_000, 7_200_000],
+    objectifs: [7_200_000, null, 7_200_000, 7_200_000, 7_200_000, 5_000_000],
     semaines: { '2026-W51': r },
     trains: { horaires: ['12:00', ''], cases: { '1-0-0-c': { type: 'vs', rang: 1 } } },
   }
@@ -48,7 +48,7 @@ describe('l’aller-retour d’un dossier', () => {
       semaines: { w: { modes: ['turbo'], eco: 'beaucoup' } },
       t1: { u: 'abc' },
     })
-    expect(lu.dossier.objectifs).toEqual([null, null, null, null, null])
+    expect(lu.dossier.objectifs).toEqual([null, null, null, null, null, null])
     expect(lu.dossier.semaines.w.modes[0]).toBe('normal')
     expect(lu.dossier.semaines.w.eco).toBeNull()
     expect(lu.dossier).not.toHaveProperty('t1')

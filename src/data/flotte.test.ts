@@ -8,6 +8,10 @@ import {
   cleCase,
   enParametrage,
   modeleVs,
+  horsTrains,
+  planningTexte,
+  sansExclus,
+  TEXTE_MAX,
   recapitulatif,
   type Classements,
 } from './flotte'
@@ -134,5 +138,73 @@ describe('le modèle', () => {
     expect(m['4-5-1-c']).toEqual({ type: 'vs', rang: 48 })
     expect(m['4-5-1-v']).toEqual({ type: 'vs', rang: 24 })
     expect(m['2-6-1-v']).toEqual({ type: 'jeu', rang: null })
+  })
+})
+
+describe('hors des trains', () => {
+  const l = (uid: string, nom: string, atteints: (boolean | null)[]): LigneTrainVs => ({
+    ...ligne(uid, nom, 1),
+    jours: atteints.map((a) => ({ brut: 1, retenu: 1, atteint: a, derogation: false })),
+  })
+
+  it('sort un joueur sous l’objectif un seul jour, et dit lequel', () => {
+    const x = horsTrains([
+      { semaine: 1, lignes: [l('a', 'A', [true, false, null]), l('b', 'B', [true, true, true])] },
+      { semaine: 2, lignes: [l('a', 'A', [false, true]), l('b', 'B', [null, null])] },
+    ])
+    expect(x).toEqual([{ uid: 'a', nom: 'A', jours: ['S1 mardi', 'S2 lundi'] }])
+  })
+
+  it('resserre les rangs de tous les classements', () => {
+    const c = {
+      vs: [
+        { uid: 'a', nom: 'A', valeur: 3 },
+        { uid: 'b', nom: 'B', valeur: 2 },
+      ],
+      dons: [{ uid: 'a', nom: 'A', valeur: 9 }],
+      t1: [],
+      thp: [],
+    }
+    const r = sansExclus(c, [{ uid: 'a', nom: 'A', jours: [] }])
+    expect(r.vs).toEqual([{ uid: 'b', nom: 'B', valeur: 2 }])
+    expect(r.dons).toEqual([])
+  })
+})
+
+describe('le planning en texte', () => {
+  const vs = Array.from({ length: 72 }, (_, i) => ({
+    uid: 'u' + i,
+    nom: 'Joueur au nom très long numéro ' + (i + 1),
+    valeur: 100 - i,
+  }))
+  const cl = { vs, dons: [], t1: [], thp: [] }
+
+  it('ne dépasse jamais 500 caractères, même avec des noms longs', () => {
+    const t = planningTexte(
+      'Trains S41 – Semaine 1 (21/12 au 27/12)',
+      1,
+      {
+        horaires: ['12:00', '21:00'],
+        cases: modeleVs(),
+      },
+      cl,
+    )
+    expect(t.length).toBeLessThanOrEqual(TEXTE_MAX)
+    expect(t.split('\n')).toHaveLength(8)
+    expect(t).toContain('Dim jeu')
+  })
+
+  it('garde les noms entiers quand ça tient', () => {
+    const court = vs.map((x, i) => ({ ...x, nom: 'J' + (i + 1) }))
+    const t = planningTexte(
+      'T',
+      1,
+      { horaires: ['12:00', ''], cases: modeleVs() },
+      {
+        ...cl,
+        vs: court,
+      },
+    )
+    expect(t.split('\n')[1]).toBe('Lun 12:00 C J1 V J49 | H2 C J25 V J1')
   })
 })

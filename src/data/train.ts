@@ -8,9 +8,10 @@
  *      • Normal : le score tel quel ;
  *      • Éco    : le score du jour est BLOQUÉ à 7,2 M — `MIN(brut ; 7 200 000)` ;
  *      • Push   : +10 % — `brut × 1,1`.
- * 2. **La dérogation se calque sur l'objectif du jour** (onglet Objectif) : cochée, le
- *    score compté ce jour-là EST l'objectif du jour, quel que soit le score réel. Sans
- *    objectif ce jour-là, elle ne s'applique pas (la case est grisée).
+ * 2. **La dérogation se calque sur l'objectif du jour** (onglet Objectif) : cochée, un
+ *    score compté SOUS l'objectif du jour est remonté à l'objectif ; un score déjà au-dessus
+ *    est gardé tel quel (demande d'Anthony du 2026-12-17 : la case ne doit plus faire
+ *    baisser un bon score). Sans objectif ce jour-là, elle ne s'applique pas (case grisée).
  * 3. **L'objectif est atteint** quand le score retenu vaut au moins l'objectif. En Push,
  *    c'est le BRUT qui doit l'atteindre (le +10 % ne compte pas). Une dérogation l'atteint
  *    toujours.
@@ -34,8 +35,8 @@ export const MODES_JOUR: { cle: ModeJour; libelle: string }[] = [
 export const PLAFOND_ECO_JOUR = 7_200_000
 export const BONUS_PUSH = 1.1
 
-/** Les objectifs se fixent du lundi au vendredi (le samedi n'en a pas). */
-export const JOURS_OBJECTIF = 5
+/** Les objectifs se fixent du lundi au samedi (le samedi depuis le 2026-12-17). */
+export const JOURS_OBJECTIF = 6
 export const OBJECTIFS_DEFAUT: (number | null)[] = Array(JOURS_OBJECTIF).fill(7_200_000)
 
 /** Ce qu'on personnalise sur UNE semaine d'une alliance. */
@@ -54,7 +55,7 @@ export const reglageVide = (): ReglageSemaine => ({
   derogations: {},
 })
 
-/** L'objectif d'un jour (index 0 = lundi). Samedi et cases vides : `null`. */
+/** L'objectif d'un jour (index 0 = lundi). Case vide : `null`. */
 export const objectifDuJour = (objectifs: (number | null)[], i: number): number | null =>
   i < JOURS_OBJECTIF ? (objectifs[i] ?? null) : null
 
@@ -66,10 +67,14 @@ export function scoreRetenu(
   derogation: boolean,
 ): number | null {
   if (brut === null) return null
-  if (derogation && objectif !== null) return objectif
-  if (mode === 'push') return Math.round(brut * BONUS_PUSH)
-  if (mode === 'eco') return Math.min(brut, PLAFOND_ECO_JOUR)
-  return brut
+  const compte =
+    mode === 'push'
+      ? Math.round(brut * BONUS_PUSH)
+      : mode === 'eco'
+        ? Math.min(brut, PLAFOND_ECO_JOUR)
+        : brut
+  if (derogation && objectif !== null) return Math.max(compte, objectif)
+  return compte
 }
 
 /** Règle 3. `null` = rien à juger (pas d'objectif, ou jour non relevé). */

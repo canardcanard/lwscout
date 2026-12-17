@@ -5,7 +5,7 @@
  * En tête : l'alliance et la LIGUE. Dessous, quatre sous-onglets :
  *
  *   • **Vs** — « Personnalisation » (la semaine, son économie, le mode de chaque jour, les
- *     dérogations par joueur) et « Objectif » (le minimum du lundi au vendredi) ;
+ *     dérogations par joueur) et « Objectif » (le minimum du lundi au samedi) ;
  *   • **Dons** — la page Dons, telle quelle ;
  *   • **Puissance** — « T1 » (report du T1 enregistré ; il s'importe depuis la page
  *     Puissance, collection `t1`) et « THP » (la page Puissance, telle quelle) ;
@@ -422,8 +422,9 @@ function Personnalisation({
               : `Le total de chaque joueur est bloqué à ${nombre(reglage.eco)}.`}{' '}
             Un jour en <strong>Éco</strong> bloque chaque score du jour à {nombre(PLAFOND_ECO_JOUR)}
             , un jour en <strong>Push</strong> ajoute 10 %. La case à côté d’un score est la{' '}
-            <strong>dérogation</strong> : cochée, le score compté ce jour-là est l’objectif du jour
-            (onglet Objectif).
+            <strong>dérogation</strong> : cochée, un score sous l’objectif du jour (onglet Objectif)
+            est remonté à l’objectif ; un score au-dessus est gardé. Ce tableau est celui que lit
+            l’attribution des trains.
           </span>
         </div>
       </div>
@@ -520,7 +521,7 @@ function Personnalisation({
                                   ? 'Jour non relevé : rien à déroger pour l’instant.'
                                   : sansObjectif
                                     ? 'Pas d’objectif ce jour-là : rien à déroger.'
-                                    : 'Dérogation : compter l’objectif minimal du jour'
+                                    : 'Dérogation : compter au moins l’objectif minimal du jour'
                               }
                               aria-label={`Dérogation ${l.nom} ${NOMS_JOURS[i]}`}
                               onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
@@ -581,11 +582,12 @@ function Personnalisation({
 function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
   const objectifs = useDossier(alliance, ligue).objectifs
   return (
-    <div className="carte" style={{ maxWidth: 760 }}>
+    <div className="carte" style={{ maxWidth: 920 }}>
       <h2 style={{ marginTop: 0 }}>Objectif minimal par jour</h2>
       <p className="tertiaire" style={{ fontSize: 11.5 }}>
         Le score qu’un joueur doit atteindre chaque jour. Il vaut pour toutes les semaines de
-        l’alliance. Une case vide = pas d’objectif ce jour-là.
+        l’alliance, du lundi au samedi. Un joueur sous l’objectif un seul jour de la ligue sort des
+        trains (sauf dérogation). Une case vide = pas d’objectif ce jour-là.
       </p>
       <table className="donnees">
         <thead>

@@ -1922,3 +1922,25 @@ table.table-flotte th.horaire {
   line-height: 1;
   padding: 0 2px;
 }
+
+.tete-flotte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.tete-flotte h3 {
+  margin: 0;
+}
+
+.select-modele {
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--txt);
+  font: inherit;
+  font-size: 12.5px;
+  padding: 6px 8px;
+}

@@ -10,10 +10,11 @@ la **ligue** en tête, puis quatre sous-onglets.
 - **Vs › Personnalisation** : la semaine de la ligue, une **économie** facultative qui
   **plafonne le total de la semaine** de chaque joueur (vide = pas de plafond), le **mode de
   chaque jour** sous son en-tête (Normal, Éco = score du jour bloqué à 7 200 000, Push =
-  +10 %), et une case de **dérogation** à côté de chaque score : cochée, le score compté ce
-  jour-là **est l'objectif du jour** (onglet Objectif). ✔ / ✘ = objectif atteint ou non ; en
+  +10 %), et une case de **dérogation** à côté de chaque score : cochée, un score compté
+  **sous** l'objectif du jour (onglet Objectif) est remonté à l'objectif, un score au-dessus
+  est gardé. L'attribution des trains lit ce tableau tel quel. ✔ / ✘ = objectif atteint ou non ; en
   Push, c'est le score brut qui doit l'atteindre.
-- **Vs › Objectif** : l'objectif minimal du lundi au vendredi (7 200 000 par défaut).
+- **Vs › Objectif** : l'objectif minimal du lundi au samedi (7 200 000 par défaut).
 - **Dons** : la page Dons, telle quelle.
 - **Puissance › T1** : le **report** du T1 enregistré pour la ligue. Il s'importe depuis la
   page **Puissance**, onglet T1 (voir plus bas).
@@ -28,6 +29,13 @@ la **ligue** en tête, puis quatre sous-onglets.
     ligue ; Dons = somme des weekly ; T1 = valeur importée ; THP = puissance héros du
     dernier relevé ; Jeu = désigné en jeu), et un récapitulatif par joueur. Égalité
     départagée par le nom ; un rang au-delà du classement est signalé, jamais comblé.
+  - « Appliquer un modèle » › « Défaut TsWs » remplit les 112 cases (tout en Vs ; Horaire 1 :
+    Conducteur #1…#24, VIP #49…#72 ; Horaire 2 : Conducteur #25…#48, VIP #1…#24 ; dimanche
+    en Jeu).
+  - **Hors des trains** : un joueur sous l'objectif minimal un seul jour de la ligue sort de
+    tous les classements de la flotte (les rangs se resserrent) ; une dérogation l'y remet.
+  - Chaque semaine de l'attribution se copie en texte (icône de copie), en 500 caractères au
+    plus : les noms sont raccourcis s'il le faut, jamais retirés.
   - Le paramétrage rejoint le brouillon et part avec « Enregistrer » (champ `trains`).
 
 ### Le bouton « Enregistrer »
