@@ -20,7 +20,7 @@
  */
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
 import {
   accesDe,
   estR4R5,
@@ -29,7 +29,15 @@ import {
   peutAdministrer,
   type Acces,
 } from '../data/acces'
-import { deverrouille, estAdminMotDePasse, reverrouille, useAuth, emailAdmin } from '../data/auth'
+import {
+  assureConnexion,
+  deverrouille,
+  emailAdmin,
+  estAdminMotDePasse,
+  reverrouille,
+  uidConnecte,
+  useAuth,
+} from '../data/auth'
 import { firestore } from '../data/firebase'
 import { useSemainesDons, useSemainesVs } from '../data/hooks'
 import { UID_LONGUEUR, uidValide, useUid } from '../reglages/uid'
@@ -43,6 +51,8 @@ interface ContexteAcces {
   admin: boolean
   /** Super-utilisateur : toutes les alliances. */
   tout: boolean
+  /** R3 ouvert à l'administration par les R4/R5 de son alliance. */
+  deroge: boolean
 }
 
 const Contexte = createContext<ContexteAcces>({
@@ -50,6 +60,7 @@ const Contexte = createContext<ContexteAcces>({
   motDePasse: false,
   admin: false,
   tout: false,
+  deroge: false,
 })
 
 export const useAcces = (): ContexteAcces => useContext(Contexte)
@@ -73,16 +84,17 @@ export function FournisseurAcces({ children }: { children: ReactNode }) {
     [uid, dons.donnees, vs.donnees, charge],
   )
   const motDePasse = estAdminMotDePasse(auth)
-  const admin = peutAdministrer(acces, motDePasse)
   const tout = estSuperUtilisateur(uid)
+  const derogations = useDerogations(acces.etat === 'membre' ? acces.allianceId : '')
+  const deroge = acces.etat === 'membre' && derogations.uids[acces.uid] !== undefined
+  const admin = peutAdministrer(acces, motDePasse) || deroge
 
-  // La déclaration pour les règles : seulement un R4/R5 en session anonyme, une fois par
-  // couple (session, uid, document).
+  // La déclaration pour les règles : tout membre en session anonyme (un R3 peut être mis
+  // en dérogation à tout moment), une fois par couple (session, uid, document).
   const authUid = auth.etat === 'connectee' && !auth.admin ? auth.uid : null
   const donsDoc = acces.etat === 'membre' ? acces.donsDoc : null
-  const r4r5 = estR4R5(acces) || tout
   useEffect(() => {
-    if (!authUid || !r4r5) return
+    if (!authUid) return
     if (!tout && (!donsDoc || acces.etat !== 'membre')) return
     setDoc(doc(firestore(), 'acces', authUid), {
       uid,
@@ -94,13 +106,83 @@ export function FournisseurAcces({ children }: { children: ReactNode }) {
       /* règles pas encore déployées : l'écriture du train le dira, elle */
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authUid, r4r5, donsDoc, uid])
+  }, [authUid, tout, donsDoc, uid])
 
   const valeur = useMemo(
-    () => ({ acces, motDePasse, admin, tout }),
-    [acces, motDePasse, admin, tout],
+    () => ({ acces, motDePasse, admin, tout, deroge }),
+    [acces, motDePasse, admin, tout, deroge],
   )
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>
+}
+
+// ──────────────────────────────────────────────────────────────── les dérogations
+
+/** `derogations/{allianceId}` — les R3 ouverts à l'administration, uid → pseudo. */
+export interface Derogations {
+  statut: 'chargement' | 'pret' | 'erreur'
+  uids: Record<string, string>
+  majAt: number | null
+}
+
+const COLLECTION_DEROGATIONS = 'derogations'
+
+/** L'abonnement à la liste d'une alliance. `''` = aucune alliance, liste vide. */
+export function useDerogations(allianceId: string): Derogations {
+  const [etat, setEtat] = useState<Derogations>({ statut: 'chargement', uids: {}, majAt: null })
+  useEffect(() => {
+    if (!allianceId) {
+      setEtat({ statut: 'pret', uids: {}, majAt: null })
+      return
+    }
+    let fin = false
+    let desabonne: (() => void) | null = null
+    setEtat({ statut: 'chargement', uids: {}, majAt: null })
+    assureConnexion()
+      .then(() => {
+        if (fin) return
+        desabonne = onSnapshot(
+          doc(firestore(), COLLECTION_DEROGATIONS, allianceId),
+          (snap) => {
+            const d = snap.data() ?? {}
+            const uids: Record<string, string> = {}
+            if (d.uids && typeof d.uids === 'object')
+              for (const [k, v] of Object.entries(d.uids as Record<string, unknown>))
+                uids[k] = typeof v === 'string' ? v : ''
+            const t = d.majAt as { toMillis?: () => number } | undefined
+            setEtat({ statut: 'pret', uids, majAt: t?.toMillis ? t.toMillis() : null })
+          },
+          () => setEtat({ statut: 'erreur', uids: {}, majAt: null }),
+        )
+      })
+      .catch(() => !fin && setEtat({ statut: 'erreur', uids: {}, majAt: null }))
+    return () => {
+      fin = true
+      desabonne?.()
+    }
+  }, [allianceId])
+  return etat
+}
+
+/** Enregistre la liste entière, en une écriture. Rend `null` si c'est bon, sinon la phrase. */
+export async function enregistreDerogations(
+  allianceId: string,
+  uids: Record<string, string>,
+): Promise<string | null> {
+  try {
+    await assureConnexion()
+    await setDoc(doc(firestore(), COLLECTION_DEROGATIONS, allianceId), {
+      allianceId,
+      uids,
+      majAt: serverTimestamp(),
+      majPar: uidConnecte(),
+    })
+    return null
+  } catch (e) {
+    const code = typeof e === 'object' && e && 'code' in e ? String((e as { code: unknown }).code) : ''
+    return code === 'permission-denied'
+      ? 'Refusé par les règles Firestore : seuls les R4/R5 de l’alliance (ou le mot de passe) tiennent cette liste. Si tu es R4/R5, les règles ne sont peut-être pas encore déployées.'
+      : `Échec de l’enregistrement (${code || String(e)}).`
+  }
 }
 
 // ──────────────────────────────────────────────────────────────── la porte d'alliance
@@ -249,6 +331,10 @@ export function PorteAdmin({
           Réservé aux <strong>R4 et R5</strong> de l’alliance : {quoi}. {rang}
           {acces.etat === 'membre' && acces.rang === 0 &&
             ' Le rang se lit dans les dons publiés par l’application : il apparaîtra à la prochaine synchro.'}
+          {acces.etat === 'membre' &&
+            acces.rang > 0 &&
+            acces.rang < 4 &&
+            ' Un R4 ou R5 peut t’ouvrir l’accès depuis les Réglages (dérogation).'}
         </p>
         <p className="aide">Ou, avec le mot de passe d’administration :</p>
         <FormulaireMotDePasse />
@@ -259,7 +345,7 @@ export function PorteAdmin({
 
 /** Le rappel en haut de page : qui on est, et le bouton pour reverrouiller. */
 export function BadgeAcces() {
-  const { acces, motDePasse, admin, tout } = useAcces()
+  const { acces, motDePasse, admin, tout, deroge } = useAcces()
   if (acces.etat !== 'membre' && !motDePasse && !tout) return null
   const qui = tout
     ? 'super-utilisateur · toutes les alliances'
@@ -279,6 +365,7 @@ export function BadgeAcces() {
     >
       {qui}
       {admin && <span style={{ color: 'var(--acc)' }}> · admin</span>}
+      {deroge && !estR4R5(acces) && <span className="tertiaire"> (dérogation)</span>}
       {motDePasse && (
         <button
           type="button"
