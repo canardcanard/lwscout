@@ -13,6 +13,7 @@
  */
 
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
+import { redeclare } from '../data/declaration'
 import { projetFirebase } from '../data/firebase'
 import { expliqueErreur } from '../data/sourceFirestore'
 import { dossierT1Vide, enregistreT1, fusionneT1, lisT1, type DossierT1 } from '../data/t1Firestore'
@@ -58,8 +59,9 @@ function refus(err: unknown, geste: 'lecture' | 'ecriture'): string {
   if (code.endsWith('permission-denied')) {
     return (
       `${geste === 'lecture' ? 'Lecture' : 'Enregistrement'} du T1 refusé par les règles ` +
-      `Firestore (${code}) sur ${projetFirebase() ?? '(projet inconnu)'} : la collection ` +
-      '`t1` n’est pas autorisée par les règles déployées.'
+      `Firestore (${code}) sur ${projetFirebase() ?? '(projet inconnu)'} : soit ton accès ` +
+      'n’est pas reconnu (UID non déclaré, ou ni R4/R5 ni dérogation dans cette alliance), ' +
+      'soit les règles déployées sont anciennes.'
     )
   }
   return `${geste === 'lecture' ? 'Lecture' : 'Enregistrement'} du T1 impossible — ${expliqueErreur(err)}`
@@ -87,6 +89,7 @@ async function ecris(alliance: string, ligue: number, suivant: DossierT1): Promi
   const k = cleDe(alliance, ligue)
   pose(k, { statut: { etat: 'ecriture' } })
   try {
+    await redeclare()
     await enregistreT1(alliance, ligue, suivant)
     pose(k, {
       dossier: { ...suivant, importeAt: Date.now() },

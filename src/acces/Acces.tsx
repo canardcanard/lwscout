@@ -38,6 +38,7 @@ import {
   uidConnecte,
   useAuth,
 } from '../data/auth'
+import { declare, redeclare } from '../data/declaration'
 import { firestore } from '../data/firebase'
 import { useSemainesDons, useSemainesVs } from '../data/hooks'
 import { UID_LONGUEUR, uidValide, useUid } from '../reglages/uid'
@@ -94,17 +95,17 @@ export function FournisseurAcces({ children }: { children: ReactNode }) {
   const authUid = auth.etat === 'connectee' && !auth.admin ? auth.uid : null
   const donsDoc = acces.etat === 'membre' ? acces.donsDoc : null
   useEffect(() => {
-    if (!authUid) return
-    if (!tout && (!donsDoc || acces.etat !== 'membre')) return
-    setDoc(doc(firestore(), 'acces', authUid), {
-      uid,
-      // Le super-utilisateur n'a pas besoin d'un rang publié : les règles le reconnaissent
-      // à son UID. Le champ reste au format attendu.
-      dons: donsDoc ?? 'super_0000_00',
-      at: serverTimestamp(),
-    }).catch(() => {
-      /* règles pas encore déployées : l'écriture du train le dira, elle */
-    })
+    if (!authUid) {
+      void declare(null)
+      return
+    }
+    if (!tout && (!donsDoc || acces.etat !== 'membre')) {
+      void declare(null)
+      return
+    }
+    // Le super-utilisateur n'a pas besoin d'un rang publié : les règles le reconnaissent
+    // à son UID. Le champ reste au format attendu.
+    void declare({ authUid, uid, dons: donsDoc ?? 'super_0000_00' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authUid, tout, donsDoc, uid])
 
@@ -170,6 +171,7 @@ export async function enregistreDerogations(
 ): Promise<string | null> {
   try {
     await assureConnexion()
+    await redeclare()
     await setDoc(doc(firestore(), COLLECTION_DEROGATIONS, allianceId), {
       allianceId,
       uids,
