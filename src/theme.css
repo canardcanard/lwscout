@@ -2484,3 +2484,161 @@ table.donnees thead th .fleche {
 .case-membre .note-membre {
   font-size: 11px;
 }
+
+/* ── sur téléphone : la barre d'onglets descend en bas, comme dans l'APK ───────────── */
+
+/*
+ * LE VISUEL EST CELUI DE `Ui.BarreOnglets` (APK), PAS UN MENU INVENTÉ.
+ *
+ *   • des cases de LARGEUR FIXE groupées au centre, et non étalées : le pouce n'a pas à
+ *     traverser l'écran pour passer d'une page à l'autre (même arbitrage que l'APK) ;
+ *   • l'icône est grise (`--off`) au repos, VERTE et grossie de 12 % quand elle est
+ *     active, avec un liseret vert de 2 px en tête de case ;
+ *   • fond `--card`, un filet au-dessus.
+ *
+ * En dessous de 760 px, l'en-tête ne garde que la marque, le badge LIVE et ses icônes
+ * (accès, bot, réglages) : la ligne « source : … » est un détail d'ordinateur, et la
+ * barre d'onglets du haut passait à la ligne en mangeant l'écran.
+ */
+.barre-bas {
+  display: none;
+}
+
+:root {
+  --barre-bas-h: 58px;
+}
+
+@media (max-width: 760px) {
+  .entete-barre {
+    padding: 0 12px;
+    gap: 10px;
+    min-height: 48px;
+  }
+
+  .entete .nav,
+  .etat-source {
+    display: none;
+  }
+
+  .nav-icones {
+    gap: 2px;
+    min-width: 0;
+  }
+
+  /* Le badge d'accès se tronque plutôt que de pousser les icônes hors de l'écran ; son
+     infobulle et la page Réglages disent le reste. */
+  .badge-acces {
+    min-width: 0;
+    max-width: 40vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 11px;
+    margin-right: 4px;
+  }
+
+  .contenu {
+    padding: 14px 12px 24px;
+  }
+
+  .appli {
+    padding-bottom: calc(var(--barre-bas-h) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Le journal reste collé en bas… mais AU-DESSUS de la barre, jamais dessous. */
+  .zone-log {
+    bottom: calc(var(--barre-bas-h) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .zone-log-barre {
+    padding: 5px 12px;
+    min-height: 34px;
+  }
+
+  /* Sur téléphone, le journal se réduit à son titre, son compteur et « Vider » : la
+     phrase d'explication et l'aperçu de la dernière ligne prenaient quatre lignes. */
+  .zone-log-quoi,
+  .zone-log-apercu {
+    display: none;
+  }
+
+  .zone-log-bascule {
+    white-space: nowrap;
+  }
+
+  .toasts {
+    left: 12px;
+    right: 12px;
+    bottom: calc(var(--barre-bas-h) + 52px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .barre-bas {
+    display: flex;
+    justify-content: center;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    height: calc(var(--barre-bas-h) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(26, 31, 42, 0.94);
+    backdrop-filter: blur(10px) saturate(140%);
+    -webkit-backdrop-filter: blur(10px) saturate(140%);
+    border-top: 1px solid var(--line);
+  }
+
+  .barre-bas-case {
+    position: relative;
+    flex: 0 1 80px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--off);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color 0.16s;
+  }
+
+  /* Le liseret vit DANS la case, comme dans l'APK : rien à mesurer, rien à recalculer. */
+  .barre-bas-case::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 10px;
+    right: 10px;
+    height: 2px;
+    border-radius: 0 0 2px 2px;
+    background: transparent;
+    transition: background-color 0.16s;
+  }
+
+  .barre-bas-case[aria-current='page'] {
+    color: var(--acc);
+  }
+
+  .barre-bas-case[aria-current='page']::before {
+    background: var(--acc);
+  }
+
+  .barre-bas-icone {
+    display: inline-flex;
+    transition: transform 0.16s var(--doux);
+  }
+
+  .barre-bas-case[aria-current='page'] .barre-bas-icone {
+    transform: scale(1.12);
+  }
+
+  .barre-bas-case:active .barre-bas-icone {
+    transform: scale(0.92);
+  }
+
+  .barre-bas-titre {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+}

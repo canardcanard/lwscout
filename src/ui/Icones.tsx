@@ -120,3 +120,50 @@ export function IconeCroix({ taille = 11 }: { taille?: number }) {
     </svg>
   )
 }
+
+/*
+ * LES ICÔNES DE LA BARRE DU BAS (mobile) — reprises TRAIT POUR TRAIT des onglets de l'APK
+ * (`res/drawable/ic_vs.xml`, `ic_dons.xml`, `ic_puissance.xml`). Même outil, même
+ * pictogramme : quelqu'un qui passe de l'appli au site retrouve ses repères au pouce.
+ * Le train n'a pas d'onglet dans l'APK : il est dessiné dans la même facture (trait 1.8,
+ * extrémités rondes, aucune couleur figée).
+ */
+
+export function IconeVs({ taille = 22 }: { taille?: number }) {
+  return (
+    <svg {...COMMUN} strokeWidth={1.7} width={taille} height={taille}>
+      <path d="M4.2 3.6V19.9H20.3" />
+      <path d="M8.5 19.9V13.6M13 19.9V9.2M17.5 19.9V5.8" strokeWidth={2.4} />
+    </svg>
+  )
+}
+
+export function IconeDons({ taille = 22 }: { taille?: number }) {
+  return (
+    <svg {...COMMUN} width={taille} height={taille}>
+      <path d="M4 10h16v10H4Z" />
+      <path d="M3 7h18v3H3ZM12 7v13" />
+      <path d="M12 7c-2-3.5-5.5-2.5-4 0M12 7c2-3.5 5.5-2.5 4 0" />
+    </svg>
+  )
+}
+
+export function IconePuissance({ taille = 22 }: { taille?: number }) {
+  return (
+    <svg {...COMMUN} width={taille} height={taille}>
+      <path d="M13.5 2.5 5.5 13.5h6l-1 8 8-11h-6Z" />
+    </svg>
+  )
+}
+
+export function IconeTrain({ taille = 22 }: { taille?: number }) {
+  return (
+    <svg {...COMMUN} width={taille} height={taille}>
+      <rect x="5.5" y="3" width="13" height="14" rx="3" />
+      <path d="M5.5 10.5h13M9.5 3v7.5M14.5 3v7.5" />
+      <circle cx="9" cy="14" r="0.6" fill="currentColor" />
+      <circle cx="15" cy="14" r="0.6" fill="currentColor" />
+      <path d="M8.5 17 6.5 21M15.5 17l2 4" />
+    </svg>
+  )
+}
