@@ -34,8 +34,8 @@ export const MODES_JOUR: { cle: ModeJour; libelle: string }[] = [
 export const PLAFOND_ECO_JOUR = 7_200_000
 export const BONUS_PUSH = 1.1
 
-/** Les objectifs se fixent du lundi au vendredi (le samedi n'en a pas). */
-export const JOURS_OBJECTIF = 5
+/** Les objectifs se fixent du lundi au samedi (le samedi depuis le 2026-12-17). */
+export const JOURS_OBJECTIF = 6
 export const OBJECTIFS_DEFAUT: (number | null)[] = Array(JOURS_OBJECTIF).fill(7_200_000)
 
 /** Ce qu'on personnalise sur UNE semaine d'une alliance. */
@@ -54,7 +54,7 @@ export const reglageVide = (): ReglageSemaine => ({
   derogations: {},
 })
 
-/** L'objectif d'un jour (index 0 = lundi). Samedi et cases vides : `null`. */
+/** L'objectif d'un jour (index 0 = lundi). Case vide : `null`. */
 export const objectifDuJour = (objectifs: (number | null)[], i: number): number | null =>
   i < JOURS_OBJECTIF ? (objectifs[i] ?? null) : null
 

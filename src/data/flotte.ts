@@ -132,6 +132,44 @@ export interface Classe {
 }
 export type Classements = Record<Exclude<TypeClassement, 'jeu'>, Classe[]>
 
+/** Un joueur sorti des trains, et les jours qui l'en ont sorti (« S40-1 mardi »). */
+export interface HorsTrains {
+  uid: string
+  nom: string
+  jours: string[]
+}
+
+const NOMS_JOURS_VS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
+
+/**
+ * HORS DES TRAINS (demande d'Anthony du 2026-12-17) : un joueur qui a fini UN jour de la
+ * ligue sous l'objectif minimal sort de TOUS les classements de la flotte, tant que ce
+ * jour n'est pas rempli. Une dérogation remplit le jour ; un jour non relevé ou sans
+ * objectif ne juge personne. `semaines` : les lignes Train de chaque semaine, avec son
+ * numéro dans la ligue.
+ */
+export function horsTrains(semaines: { semaine: number; lignes: LigneTrainVs[] }[]): HorsTrains[] {
+  const m = new Map<string, HorsTrains>()
+  for (const { semaine, lignes } of [...semaines].sort((x, y) => x.semaine - y.semaine)) {
+    for (const l of lignes) {
+      l.jours.forEach((c, i) => {
+        if (c.atteint !== false) return
+        const x = m.get(l.uid) ?? { uid: l.uid, nom: l.nom, jours: [] }
+        x.jours.push(`S${semaine} ${NOMS_JOURS_VS[i] ?? i + 1}`)
+        m.set(l.uid, x)
+      })
+    }
+  }
+  return [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }))
+}
+
+/** Retire les joueurs hors des trains de chaque classement : les rangs se resserrent. */
+export function sansExclus(c: Classements, exclus: HorsTrains[]): Classements {
+  const out = new Set(exclus.map((x) => x.uid))
+  const garde = (l: Classe[]) => l.filter((x) => !out.has(x.uid))
+  return { vs: garde(c.vs), dons: garde(c.dons), t1: garde(c.t1), thp: garde(c.thp) }
+}
+
 /** Valeur décroissante, puis nom : un ordre stable. */
 function classe(m: Map<string, { nom: string; valeur: number }>): Classe[] {
   return [...m.entries()]
@@ -224,4 +262,56 @@ export function recapitulatif(
       b.conducteur + b.vip - (a.conducteur + a.vip) ||
       a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }),
   )
+}
+
+// ──────────────────────────────────────────────────────────────── le texte à copier
+
+/** La limite du texte copié (le chat du jeu) : espaces et sauts de ligne compris. */
+export const TEXTE_MAX = 500
+const JOURS_TEXTE = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
+
+/**
+ * LE PLANNING D'UNE SEMAINE, EN TEXTE, ≤ 500 caractères. Une ligne par jour :
+ * « Lun 12:00 C Razor V Fenrir | 21:00 C Bob V Zoé ». Un jour entièrement « Jeu » s'écrit
+ * « Dim jeu ». Si le texte dépasse, les noms sont raccourcis (jamais retirés), du plus long
+ * au plus court autorisé, puis le texte est coupé en dernier recours.
+ */
+export function planningTexte(
+  titre: string,
+  semaine: number,
+  p: ParametrageTrains,
+  classements: Classements,
+): string {
+  const nomDe = (cle: string): string | null => {
+    const c = p.cases[cle]
+    if (!c) return null
+    const a = attribue(c, classements)
+    return a.etat === 'joueur'
+      ? a.nom
+      : a.etat === 'jeu'
+        ? 'jeu'
+        : a.etat === 'sans-rang'
+          ? '?'
+          : '-'
+  }
+  const ecrit = (max: number) => {
+    const court = (n: string | null) =>
+      n === null ? '-' : n.length > max ? n.slice(0, Math.max(1, max - 1)) + '.' : n
+    const lignes = JOURS_TEXTE.map((jour, j) => {
+      const noms = [0, 1].flatMap((h) =>
+        (['c', 'v'] as const).map((r) => nomDe(cleCase(semaine, j, h, r))),
+      )
+      if (noms.every((n) => n === null)) return null
+      if (noms.every((n) => n === 'jeu')) return `${jour} jeu`
+      const partie = (h: number) =>
+        `${p.horaires[h] || `H${h + 1}`} C ${court(noms[h * 2])} V ${court(noms[h * 2 + 1])}`
+      return `${jour} ${partie(0)} | ${partie(1)}`
+    }).filter((l): l is string => l !== null)
+    return [titre, ...lignes].join('\n')
+  }
+  for (let max = 40; max >= 3; max--) {
+    const t = ecrit(max)
+    if (t.length <= TEXTE_MAX) return t
+  }
+  return ecrit(3).slice(0, TEXTE_MAX)
 }

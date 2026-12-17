@@ -581,11 +581,12 @@ function Personnalisation({
 function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
   const objectifs = useDossier(alliance, ligue).objectifs
   return (
-    <div className="carte" style={{ maxWidth: 760 }}>
+    <div className="carte" style={{ maxWidth: 920 }}>
       <h2 style={{ marginTop: 0 }}>Objectif minimal par jour</h2>
       <p className="tertiaire" style={{ fontSize: 11.5 }}>
         Le score qu’un joueur doit atteindre chaque jour. Il vaut pour toutes les semaines de
-        l’alliance. Une case vide = pas d’objectif ce jour-là.
+        l’alliance, du lundi au samedi. Un joueur sous l’objectif un seul jour de la ligue sort des
+        trains (sauf dérogation). Une case vide = pas d’objectif ce jour-là.
       </p>
       <table className="donnees">
         <thead>

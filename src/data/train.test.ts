@@ -127,9 +127,11 @@ describe('le tableau de la semaine', () => {
     expect(zoe.total).toBe(8_000_000)
   })
 
-  it('n’a pas d’objectif le samedi', () => {
+  it('juge aussi le samedi, et pas un samedi laissé sans objectif', () => {
     const s2 = semaine({ '6': releve([j('u1', 'Zoé', 10)]) })
-    expect(lignesTrainVs(s2, reglageVide(), OBJECTIFS_DEFAUT)[0].jours[5].atteint).toBeNull()
+    expect(lignesTrainVs(s2, reglageVide(), OBJECTIFS_DEFAUT)[0].jours[5].atteint).toBe(false)
+    const sansSamedi = [...OBJECTIFS_DEFAUT.slice(0, 5), null]
+    expect(lignesTrainVs(s2, reglageVide(), sansSamedi)[0].jours[5].atteint).toBeNull()
   })
 
   it('ne devine pas nos joueurs sans allianceId', () => {
