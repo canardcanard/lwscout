@@ -28,7 +28,7 @@ import {
   classementVs,
   cleCase,
   infoType,
-  modeleVs,
+  MODELES_FLOTTE,
   horsTrains,
   joursClos,
   planningTexte,
@@ -267,23 +267,27 @@ function Parametrage({
           className="select-modele"
           value=""
           aria-label="Appliquer un modèle"
-          title="Défaut TsWs — Horaire 1 : Conducteur #1…#24, VIP #49…#72 ; Horaire 2 : Conducteur #25…#48, VIP #1…#24 ; dimanche : Jeu. Tout dans le classement Vs."
+          title="Défaut TsWs : tout en Vs, dimanche en Jeu. Défaut Wrgs : pareil, mais le dimanche va aux Dons."
           onChange={(e) => {
-            const choix = e.target.value
-            if (choix !== 'tsws') return
+            const m = MODELES_FLOTTE.find((x) => x.cle === e.target.value)
+            if (!m) return
             if (
               posees === 0 ||
               window.confirm(
-                `Appliquer « Défaut TsWs » remplace les ${posees} case(s) déjà posée(s). Continuer ?`,
+                `Appliquer « ${m.libelle} » remplace les ${posees} case(s) déjà posée(s). Continuer ?`,
               )
             )
-              fixeCases(alliance, ligue, modeleVs())
+              fixeCases(alliance, ligue, m.cases())
           }}
         >
           <option value="" disabled>
             Appliquer un modèle
           </option>
-          <option value="tsws">Défaut TsWs</option>
+          {MODELES_FLOTTE.map((m) => (
+            <option key={m.cle} value={m.cle}>
+              {m.libelle}
+            </option>
+          ))}
         </select>
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
           Clique une case {role === 'c' ? 'Conducteur' : 'VIP'} pour lui donner le classement{' '}
@@ -409,7 +413,6 @@ function AttributionFlotte({
           .join(' · ')}{' '}
         joueur(s). Égalité départagée par le nom.
       </p>
-
 
       {Array.from({ length: SEMAINES_FLOTTE }, (_, i) => i + 1).map((s) => (
         <Grille

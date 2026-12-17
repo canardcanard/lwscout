@@ -8,6 +8,7 @@ import {
   cleCase,
   enParametrage,
   modeleVs,
+  modeleWrgs,
   horsTrains,
   joursClos,
   planningTexte,
@@ -159,10 +160,12 @@ describe('hors des trains', () => {
   it('ne juge que les jours clos', () => {
     const lignes = [l('a', 'A', [true, false, true, false]), l('b', 'B', [true, true, true, false])]
     // Pas de points vendredi : le jeudi (i = 3) n'est pas clos, il ne juge personne.
-    expect(horsTrains([{ semaine: 1, clos: [true, true, true, false, false, false], lignes }])).toEqual([
-      { uid: 'a', nom: 'A', jours: ['S1 mardi'] },
-    ])
-    expect(horsTrains([{ semaine: 1, clos: [true, true, true, true, false, false], lignes }])).toEqual([
+    expect(
+      horsTrains([{ semaine: 1, clos: [true, true, true, false, false, false], lignes }]),
+    ).toEqual([{ uid: 'a', nom: 'A', jours: ['S1 mardi'] }])
+    expect(
+      horsTrains([{ semaine: 1, clos: [true, true, true, true, false, false], lignes }]),
+    ).toEqual([
       { uid: 'a', nom: 'A', jours: ['S1 mardi', 'S1 jeudi'] },
       { uid: 'b', nom: 'B', jours: ['S1 jeudi'] },
     ])
@@ -173,8 +176,15 @@ describe('hors des trains', () => {
     const lundi = new Date(2026, 11, 14) // lundi 14/12/2026, semaine 2026-W51
     const s = (dimanche: number) =>
       ({
-        id: 'x', semaineIso: '2026-W51', royaume: 1, allianceId: 'a', alliance: '', tag: '',
-        publieAt: null, publiePar: '', source: '',
+        id: 'x',
+        semaineIso: '2026-W51',
+        royaume: 1,
+        allianceId: 'a',
+        alliance: '',
+        tag: '',
+        publieAt: null,
+        publiePar: '',
+        source: '',
         jours: { '1': r(0), '2': r(0), '3': r(0), '4': r(0), '5': r(0), '6': r(dimanche / 1000) },
       }) as SemaineVs
     const avant = new Date(2026, 11, 20, 2, 57).getTime()
@@ -239,5 +249,127 @@ describe('le planning en texte', () => {
       },
     )
     expect(t.split('\n')[1]).toBe('Lun 12:00 C J1 V J49 | H2 C J25 V J1')
+  })
+})
+
+/** Le paramétrage S40 de WarRogues, relu dans Firestore le 2026-12-17. */
+const WRGS_S40: Record<string, { type: string; rang: number | null }> = {
+  '1-0-0-c': { type: 'vs', rang: 1 },
+  '1-0-0-v': { type: 'vs', rang: 49 },
+  '1-0-1-c': { type: 'vs', rang: 25 },
+  '1-0-1-v': { type: 'vs', rang: 1 },
+  '1-1-0-c': { type: 'vs', rang: 2 },
+  '1-1-0-v': { type: 'vs', rang: 50 },
+  '1-1-1-c': { type: 'vs', rang: 26 },
+  '1-1-1-v': { type: 'vs', rang: 2 },
+  '1-2-0-c': { type: 'vs', rang: 3 },
+  '1-2-0-v': { type: 'vs', rang: 51 },
+  '1-2-1-c': { type: 'vs', rang: 27 },
+  '1-2-1-v': { type: 'vs', rang: 3 },
+  '1-3-0-c': { type: 'vs', rang: 4 },
+  '1-3-0-v': { type: 'vs', rang: 52 },
+  '1-3-1-c': { type: 'vs', rang: 28 },
+  '1-3-1-v': { type: 'vs', rang: 4 },
+  '1-4-0-c': { type: 'vs', rang: 5 },
+  '1-4-0-v': { type: 'vs', rang: 53 },
+  '1-4-1-c': { type: 'vs', rang: 29 },
+  '1-4-1-v': { type: 'vs', rang: 5 },
+  '1-5-0-c': { type: 'vs', rang: 6 },
+  '1-5-0-v': { type: 'vs', rang: 54 },
+  '1-5-1-c': { type: 'vs', rang: 30 },
+  '1-5-1-v': { type: 'vs', rang: 6 },
+  '1-6-0-c': { type: 'dons', rang: 1 },
+  '1-6-0-v': { type: 'dons', rang: 9 },
+  '1-6-1-c': { type: 'dons', rang: 2 },
+  '1-6-1-v': { type: 'dons', rang: 10 },
+  '2-0-0-c': { type: 'vs', rang: 7 },
+  '2-0-0-v': { type: 'vs', rang: 55 },
+  '2-0-1-c': { type: 'vs', rang: 31 },
+  '2-0-1-v': { type: 'vs', rang: 7 },
+  '2-1-0-c': { type: 'vs', rang: 8 },
+  '2-1-0-v': { type: 'vs', rang: 56 },
+  '2-1-1-c': { type: 'vs', rang: 32 },
+  '2-1-1-v': { type: 'vs', rang: 8 },
+  '2-2-0-c': { type: 'vs', rang: 9 },
+  '2-2-0-v': { type: 'vs', rang: 57 },
+  '2-2-1-c': { type: 'vs', rang: 33 },
+  '2-2-1-v': { type: 'vs', rang: 9 },
+  '2-3-0-c': { type: 'vs', rang: 10 },
+  '2-3-0-v': { type: 'vs', rang: 58 },
+  '2-3-1-c': { type: 'vs', rang: 34 },
+  '2-3-1-v': { type: 'vs', rang: 10 },
+  '2-4-0-c': { type: 'vs', rang: 11 },
+  '2-4-0-v': { type: 'vs', rang: 59 },
+  '2-4-1-c': { type: 'vs', rang: 35 },
+  '2-4-1-v': { type: 'vs', rang: 11 },
+  '2-5-0-c': { type: 'vs', rang: 12 },
+  '2-5-0-v': { type: 'vs', rang: 60 },
+  '2-5-1-c': { type: 'vs', rang: 36 },
+  '2-5-1-v': { type: 'vs', rang: 12 },
+  '2-6-0-c': { type: 'dons', rang: 3 },
+  '2-6-0-v': { type: 'dons', rang: 11 },
+  '2-6-1-c': { type: 'dons', rang: 4 },
+  '2-6-1-v': { type: 'dons', rang: 12 },
+  '3-0-0-c': { type: 'vs', rang: 13 },
+  '3-0-0-v': { type: 'vs', rang: 61 },
+  '3-0-1-c': { type: 'vs', rang: 37 },
+  '3-0-1-v': { type: 'vs', rang: 13 },
+  '3-1-0-c': { type: 'vs', rang: 14 },
+  '3-1-0-v': { type: 'vs', rang: 62 },
+  '3-1-1-c': { type: 'vs', rang: 38 },
+  '3-1-1-v': { type: 'vs', rang: 14 },
+  '3-2-0-c': { type: 'vs', rang: 15 },
+  '3-2-0-v': { type: 'vs', rang: 63 },
+  '3-2-1-c': { type: 'vs', rang: 39 },
+  '3-2-1-v': { type: 'vs', rang: 15 },
+  '3-3-0-c': { type: 'vs', rang: 16 },
+  '3-3-0-v': { type: 'vs', rang: 64 },
+  '3-3-1-c': { type: 'vs', rang: 40 },
+  '3-3-1-v': { type: 'vs', rang: 16 },
+  '3-4-0-c': { type: 'vs', rang: 17 },
+  '3-4-0-v': { type: 'vs', rang: 65 },
+  '3-4-1-c': { type: 'vs', rang: 41 },
+  '3-4-1-v': { type: 'vs', rang: 17 },
+  '3-5-0-c': { type: 'vs', rang: 18 },
+  '3-5-0-v': { type: 'vs', rang: 66 },
+  '3-5-1-c': { type: 'vs', rang: 42 },
+  '3-5-1-v': { type: 'vs', rang: 18 },
+  '3-6-0-c': { type: 'dons', rang: 5 },
+  '3-6-0-v': { type: 'dons', rang: 13 },
+  '3-6-1-c': { type: 'dons', rang: 6 },
+  '3-6-1-v': { type: 'dons', rang: 14 },
+  '4-0-0-c': { type: 'vs', rang: 19 },
+  '4-0-0-v': { type: 'vs', rang: 67 },
+  '4-0-1-c': { type: 'vs', rang: 43 },
+  '4-0-1-v': { type: 'vs', rang: 19 },
+  '4-1-0-c': { type: 'vs', rang: 20 },
+  '4-1-0-v': { type: 'vs', rang: 68 },
+  '4-1-1-c': { type: 'vs', rang: 44 },
+  '4-1-1-v': { type: 'vs', rang: 20 },
+  '4-2-0-c': { type: 'vs', rang: 21 },
+  '4-2-0-v': { type: 'vs', rang: 69 },
+  '4-2-1-c': { type: 'vs', rang: 45 },
+  '4-2-1-v': { type: 'vs', rang: 21 },
+  '4-3-0-c': { type: 'vs', rang: 22 },
+  '4-3-0-v': { type: 'vs', rang: 70 },
+  '4-3-1-c': { type: 'vs', rang: 46 },
+  '4-3-1-v': { type: 'vs', rang: 22 },
+  '4-4-0-c': { type: 'vs', rang: 23 },
+  '4-4-0-v': { type: 'vs', rang: 71 },
+  '4-4-1-c': { type: 'vs', rang: 47 },
+  '4-4-1-v': { type: 'vs', rang: 23 },
+  '4-5-0-c': { type: 'vs', rang: 24 },
+  '4-5-0-v': { type: 'vs', rang: 72 },
+  '4-5-1-c': { type: 'vs', rang: 48 },
+  '4-5-1-v': { type: 'vs', rang: 24 },
+  '4-6-0-c': { type: 'dons', rang: 7 },
+  '4-6-0-v': { type: 'dons', rang: 15 },
+  '4-6-1-c': { type: 'dons', rang: 8 },
+  '4-6-1-v': { type: 'dons', rang: 16 },
+}
+
+describe('le modèle Défaut Wrgs', () => {
+  it('reproduit exactement le paramétrage S40 de WarRogues', () => {
+    expect(modeleWrgs()).toEqual(WRGS_S40)
   })
 })

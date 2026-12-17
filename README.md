@@ -32,6 +32,9 @@ la **ligue** en tête, puis quatre sous-onglets.
   - « Appliquer un modèle » › « Défaut TsWs » remplit les 112 cases (tout en Vs ; Horaire 1 :
     Conducteur #1…#24, VIP #49…#72 ; Horaire 2 : Conducteur #25…#48, VIP #1…#24 ; dimanche
     en Jeu).
+    « Défaut Wrgs » est le paramétrage S40 de WarRogues : le même du lundi au samedi, et le
+    dimanche aux Dons (Horaire 1 : Conducteur #1, #3, #5, #7, VIP #9, #11, #13, #15 ;
+    Horaire 2 : Conducteur #2, #4, #6, #8, VIP #10, #12, #14, #16, semaine par semaine).
   - **Hors des trains** : un joueur sous l'objectif minimal un seul jour de la ligue sort de
     tous les classements de la flotte (les rangs se resserrent) ; une dérogation l'y remet.
   - Chaque semaine de l'attribution se copie en texte (icône de copie), en 500 caractères au
