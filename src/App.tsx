@@ -27,7 +27,7 @@
  * c'est assumé : savoir d'un coup d'œil qu'aucun bot ne bat vaut sa lecture.
  */
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BadgeAcces,
   CarteUid,
@@ -121,13 +121,7 @@ export function App() {
             LW<span>SCOUT</span>
           </div>
           <BadgeSource />
-          <nav className="nav">
-            {pagesDeLaBarre().map((c) => (
-              <a key={c} href={`#${c}`} className="onglet" aria-current={c === cle ? 'page' : undefined}>
-                {titreDe(c)}
-              </a>
-            ))}
-          </nav>
+          <Nav cle={cle} />
           <div className="nav-icones">
             <BadgeAcces />
             <EtatSource />
@@ -145,9 +139,12 @@ export function App() {
         </div>
       </header>
       <main className="contenu">
-        <Porte cle={cle}>
-          <Vue />
-        </Porte>
+        {/* La clé rejoue l'entrée à chaque changement de page : la vue glisse en place. */}
+        <div key={cle} className="vue-entree">
+          <Porte cle={cle}>
+            <Vue />
+          </Porte>
+        </div>
       </main>
       {/*
         LE JOURNAL EST HORS DES VUES, ET IL LE RESTE.
@@ -160,6 +157,42 @@ export function App() {
       <Toasts />
     </div>
     </FournisseurAcces>
+  )
+}
+
+/**
+ * LA BARRE D'ONGLETS, AVEC UN SURLIGNAGE QUI GLISSE d'un onglet à l'autre au lieu de
+ * sauter. Le surlignage est mesuré sur l'onglet actif ; tant qu'il n'est pas mesuré (ou
+ * sur une page hors barre, comme les Réglages), il reste caché et l'onglet actif garde
+ * son propre fond — la barre ne dépend jamais du JavaScript pour dire où l'on est.
+ */
+function Nav({ cle }: { cle: CleVue }) {
+  const nav = useRef<HTMLElement>(null)
+  const [pos, setPos] = useState<{ x: number; y: number; l: number; h: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const mesure = () => {
+      const actif = nav.current?.querySelector<HTMLElement>('.onglet[aria-current="page"]')
+      setPos(actif ? { x: actif.offsetLeft, y: actif.offsetTop, l: actif.offsetWidth, h: actif.offsetHeight } : null)
+    }
+    mesure()
+    window.addEventListener('resize', mesure)
+    return () => window.removeEventListener('resize', mesure)
+  }, [cle])
+
+  return (
+    <nav ref={nav} className={`nav${pos ? ' avec-glisseur' : ''}`}>
+      <span
+        className="nav-glisseur"
+        aria-hidden="true"
+        style={pos ? { transform: `translate(${pos.x}px, ${pos.y}px)`, width: pos.l, height: pos.h } : { opacity: 0 }}
+      />
+      {pagesDeLaBarre().map((c) => (
+        <a key={c} href={`#${c}`} className="onglet" aria-current={c === cle ? 'page' : undefined}>
+          {titreDe(c)}
+        </a>
+      ))}
+    </nav>
   )
 }
 

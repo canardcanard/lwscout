@@ -693,8 +693,10 @@ table.donnees tbody tr.notre .nom {
 }
 
 /*
- * CE QUI NE BOUGE PAS : une donnée qu'on lit ne bouge jamais sous les yeux. Seul
- * l'anneau de chargement tourne, et il tourne À CÔTÉ du texte, pas à sa place.
+ * CE QUI NE BOUGE PAS : une donnée qu'on lit ne bouge jamais EN CONTINU sous les yeux.
+ * Le mouvement du site (section « V4 — le mouvement », en fin de fichier) est un mouvement
+ * d'ARRIVÉE : la page glisse en place, les chiffres montent jusqu'à leur valeur, puis tout
+ * se tient tranquille. Seuls les témoins de vie (LIVE, robot) respirent en boucle.
  */
 @media (prefers-reduced-motion: reduce) {
   .anneau {
@@ -1975,4 +1977,482 @@ table.table-flotte th.horaire {
   max-height: 360px;
   overflow: auto;
   margin-top: 8px;
+}
+
+/* ════════════════════════════════════════════════════════════════════════════════
+   V4 — LE MOUVEMENT (demande d'Anthony, 2026-12-17 : « que ça bouge un peu »)
+   ════════════════════════════════════════════════════════════════════════════════
+ *
+ * Trois familles, et une règle commune : rien ne bouge en continu sur une donnée.
+ *   1. L'ARRIVÉE — la vue glisse en place, ses cartes et ses lignes s'enchaînent, les
+ *      jauges du duel se remplissent, les totaux montent (ChiffreAnime).
+ *   2. LA RÉPONSE AU GESTE — survols, appuis, onglet qui glisse, boîtes qui s'ouvrent.
+ *   3. LES TÉMOINS DE VIE — le point LIVE et la tête de robot respirent, parce qu'ils
+ *      disent justement « ça tourne ».
+ * Tout s'éteint sous `prefers-reduced-motion` (bloc final).
+ */
+
+:root {
+  --doux: cubic-bezier(0.22, 1, 0.36, 1); /* sortie rapide, pose douce */
+  --ressort: cubic-bezier(0.34, 1.56, 0.64, 1); /* un léger rebond */
+  --lueur: 0 0 0 1px rgba(61, 220, 132, 0.35), 0 8px 28px rgba(61, 220, 132, 0.12);
+}
+
+/* ── l'ambiance : deux halos fixes derrière tout, pour que le fond ne soit plus un aplat ── */
+
+body {
+  background:
+    radial-gradient(1100px 600px at 12% -10%, rgba(61, 220, 132, 0.07), transparent 60%),
+    radial-gradient(900px 520px at 100% 0%, rgba(80, 130, 255, 0.06), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+.entete {
+  background: rgba(26, 31, 42, 0.82);
+  backdrop-filter: blur(10px) saturate(140%);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+}
+
+/* La marque se dessine à l'ouverture : un reflet balaie « SCOUT », une seule fois. */
+.marque span {
+  background: linear-gradient(100deg, var(--acc) 0%, var(--acc) 40%, #d8ffe9 50%, var(--acc) 60%, var(--acc) 100%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: reflet 1.6s 0.3s var(--doux) both;
+}
+
+@keyframes reflet {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+.marque:hover span {
+  animation: reflet 1.2s var(--doux) both;
+}
+
+/* ── la barre : l'onglet actif est surligné par un pavé qui GLISSE ─────────────────── */
+
+.nav {
+  position: relative;
+}
+
+.nav-glisseur {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: var(--r);
+  background: rgba(61, 220, 132, 0.13);
+  box-shadow: inset 0 0 0 1px rgba(61, 220, 132, 0.22);
+  pointer-events: none;
+  transition:
+    transform 0.42s var(--doux),
+    width 0.42s var(--doux),
+    height 0.42s var(--doux),
+    opacity 0.2s;
+}
+
+.onglet {
+  position: relative;
+  transition:
+    color 0.2s,
+    background-color 0.2s;
+}
+
+/* Le glisseur mesuré prend le relais du fond de l'onglet actif. */
+.nav.avec-glisseur .onglet[aria-current='page'] {
+  background: transparent;
+}
+
+.onglet:active,
+.icone-nav:active {
+  transform: scale(0.95);
+}
+
+.icone-nav {
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    transform 0.15s;
+}
+
+.icone-nav:hover svg {
+  transform: rotate(-8deg) scale(1.08);
+}
+
+.icone-nav svg {
+  transition: transform 0.3s var(--ressort);
+}
+
+.icone-nav[aria-label='Réglages']:hover svg {
+  transform: rotate(90deg);
+}
+
+/* ── les témoins de vie ───────────────────────────────────────────────────────── */
+
+.badge-source.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.badge-source.live::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--on-acc);
+  animation: pouls-point 1.8s ease-out infinite;
+}
+
+@keyframes pouls-point {
+  0% {
+    box-shadow: 0 0 0 0 rgba(13, 17, 23, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(13, 17, 23, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(13, 17, 23, 0);
+  }
+}
+
+/* Tous les bots battent : la tête de robot bat avec eux. */
+.icone-nav.robot.vert svg {
+  animation: battement 2.4s ease-in-out infinite;
+}
+
+@keyframes battement {
+  0%,
+  40%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(61, 220, 132, 0));
+  }
+  10% {
+    transform: scale(1.14);
+    filter: drop-shadow(0 0 6px rgba(61, 220, 132, 0.7));
+  }
+  22% {
+    transform: scale(1.04);
+  }
+  30% {
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 4px rgba(61, 220, 132, 0.5));
+  }
+}
+
+.pilule.vert::before {
+  animation: pouls-vert 2s ease-out infinite;
+}
+
+@keyframes pouls-vert {
+  0% {
+    box-shadow: 0 0 0 0 rgba(61, 220, 132, 0.6);
+  }
+  70% {
+    box-shadow: 0 0 0 5px rgba(61, 220, 132, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(61, 220, 132, 0);
+  }
+}
+
+/* ── l'arrivée d'une vue ──────────────────────────────────────────────────────── */
+
+.vue-entree {
+  animation: entree-vue 0.5s var(--doux) both;
+}
+
+@keyframes entree-vue {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes monte {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes apparait {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Le titre, puis les cartes et le tableau, s'enchaînent au lieu d'arriver en bloc. */
+.vue-entree .titre-vue,
+.vue-entree .sous-titre {
+  animation: monte 0.5s var(--doux) both;
+}
+.vue-entree .sous-titre {
+  animation-delay: 0.05s;
+}
+
+.vue-entree .carte,
+.vue-entree .cadre-tableau,
+.vue-entree .vide,
+.vue-entree .avertissement,
+.vue-entree .barre-filtres,
+.vue-entree .rangee {
+  animation: monte 0.55s var(--doux) both;
+  animation-delay: 0.1s;
+}
+.vue-entree .cadre-tableau {
+  animation-delay: 0.18s;
+}
+.vue-entree .grille-cartes > :nth-child(2) {
+  animation-delay: 0.16s;
+}
+.vue-entree .grille-cartes > :nth-child(3) {
+  animation-delay: 0.22s;
+}
+.vue-entree .grille-cartes > :nth-child(4) {
+  animation-delay: 0.28s;
+}
+.vue-entree .grille-cartes > :nth-child(n + 5) {
+  animation-delay: 0.34s;
+}
+
+/* Les premières lignes d'un tableau défilent en cascade ; au-delà, elles sont là d'emblée. */
+table.donnees tbody tr {
+  animation: apparait 0.4s var(--doux) both;
+}
+table.donnees tbody tr:nth-child(1) { animation-delay: 0.20s; }
+table.donnees tbody tr:nth-child(2) { animation-delay: 0.23s; }
+table.donnees tbody tr:nth-child(3) { animation-delay: 0.26s; }
+table.donnees tbody tr:nth-child(4) { animation-delay: 0.29s; }
+table.donnees tbody tr:nth-child(5) { animation-delay: 0.32s; }
+table.donnees tbody tr:nth-child(6) { animation-delay: 0.35s; }
+table.donnees tbody tr:nth-child(7) { animation-delay: 0.38s; }
+table.donnees tbody tr:nth-child(8) { animation-delay: 0.41s; }
+table.donnees tbody tr:nth-child(9) { animation-delay: 0.44s; }
+table.donnees tbody tr:nth-child(10) { animation-delay: 0.47s; }
+table.donnees tbody tr:nth-child(11) { animation-delay: 0.50s; }
+table.donnees tbody tr:nth-child(12) { animation-delay: 0.53s; }
+table.donnees tbody tr:nth-child(n + 13) { animation-delay: 0.56s; }
+
+table.donnees tbody td {
+  transition: background-color 0.18s;
+}
+
+table.donnees thead th.triable {
+  transition: color 0.2s;
+}
+
+table.donnees thead th .fleche {
+  display: inline-block;
+  animation: monte 0.3s var(--ressort) both;
+}
+
+/* ── les cartes répondent au survol ───────────────────────────────────────────── */
+
+.carte,
+.cadre-tableau {
+  transition:
+    border-color 0.25s,
+    box-shadow 0.3s var(--doux),
+    transform 0.3s var(--doux);
+}
+
+.carte:hover {
+  border-color: rgba(61, 220, 132, 0.28);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(61, 220, 132, 0.06);
+}
+
+/* Pas de soulèvement au survol : une carte transformée deviendrait le repère des boîtes
+   en `position: fixed` qu'elle ouvre, et la boîte s'afficherait dans la carte. */
+
+/* ── le duel : les jauges se remplissent, et suivent le jour choisi ────────────── */
+
+.duel-jauge i {
+  transform-origin: left center;
+  animation: remplit 1s var(--doux) both;
+  transition: width 0.7s var(--doux);
+}
+
+.duel-ligne:nth-child(2) .duel-jauge i {
+  animation-delay: 0.12s;
+}
+
+.duel-ligne.notre .duel-jauge i {
+  background: linear-gradient(90deg, var(--acc-d), var(--acc) 70%, #8ff5bd);
+  box-shadow: 0 0 12px rgba(61, 220, 132, 0.45);
+}
+
+@keyframes remplit {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.duel-ligne {
+  animation: monte 0.5s var(--doux) both;
+  animation-delay: 0.15s;
+}
+.duel-ligne:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+.somme-jour:not(.somme-vide) {
+  text-shadow: 0 0 18px rgba(61, 220, 132, 0.35);
+}
+
+/* ── les boutons et les segments répondent au doigt ───────────────────────────── */
+
+.bouton,
+.segment,
+.lien,
+.badge-source {
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s,
+    box-shadow 0.25s var(--doux),
+    transform 0.15s var(--doux);
+}
+
+.bouton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+}
+
+.bouton:active:not(:disabled),
+.segment:active {
+  transform: translateY(0) scale(0.96);
+}
+
+.bouton.primaire:hover:not(:disabled) {
+  box-shadow: var(--lueur);
+}
+
+/* Un reflet passe sur le bouton principal au survol. */
+.bouton.primaire {
+  position: relative;
+  overflow: hidden;
+}
+
+.bouton.primaire::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.bouton.primaire:hover:not(:disabled)::after {
+  transform: translateX(120%);
+  transition: transform 0.7s var(--doux);
+}
+
+.segment[aria-pressed='true'] {
+  box-shadow: 0 2px 10px rgba(61, 220, 132, 0.35);
+  animation: choisi 0.35s var(--ressort);
+}
+
+@keyframes choisi {
+  from {
+    transform: scale(0.9);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.champ select,
+.champ input {
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.champ select:focus,
+.champ input:focus {
+  box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.15);
+}
+
+/* ── boîtes, toasts, états vides ─────────────────────────────────────────────── */
+
+.voile {
+  animation: apparait 0.2s ease-out both;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.boite {
+  animation: surgit 0.32s var(--ressort) both;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes surgit {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.toast {
+  animation: glisse-toast 0.4s var(--ressort) both;
+}
+
+@keyframes glisse-toast {
+  from {
+    opacity: 0;
+    transform: translateX(30px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.chargement {
+  animation: apparait 0.3s 0.15s both;
+}
+
+/* ── et rien de tout ça pour qui a demandé moins de mouvement ─────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+  }
+  .anneau {
+    animation-duration: 3s !important;
+    animation-iteration-count: infinite !important;
+  }
 }
