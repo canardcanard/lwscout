@@ -35,6 +35,7 @@ import {
   type ColPuissance,
 } from '../data/membres'
 import { useAllianceVs } from '../reglages/allianceVs'
+import { PorteAdmin, useAllianceAutorisee } from '../acces/Acces'
 import { useSemaineChoisie } from '../reglages/semaineLigue'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { EnteteVue, Flux, Vide } from '../ui/Briques'
@@ -83,7 +84,11 @@ export function VuePuissance({ integree }: { integree?: Integration } = {}) {
   const memorisee = integree?.allianceCle ?? memoire
   const semaineChoisie = useSemaineChoisie()
 
-  const alliances = useMemo(() => alliancesDesDocs(flux.donnees), [flux.donnees])
+  const autorisee = useAllianceAutorisee()
+  const alliances = useMemo(
+    () => alliancesDesDocs(flux.donnees).filter((a) => autorisee(a.cle)),
+    [flux.donnees, autorisee],
+  )
   const alliance = allianceSuivieRetenue(alliances, memorisee)
   const cle = alliance?.cle
   const parSemaine = useMemo(
@@ -159,7 +164,9 @@ export function VuePuissance({ integree }: { integree?: Integration } = {}) {
             />
             {voitT1 ? (
               cle !== undefined && ligue > 0 ? (
-                <PanneauT1 alliance={cle} ligue={ligue} vs={semainesVs} />
+                <PorteAdmin quoi="l’import du T1">
+                  <PanneauT1 alliance={cle} ligue={ligue} vs={semainesVs} />
+                </PorteAdmin>
               ) : (
                 <Vide ton="ambre" titre="Pas de ligue" quoi="Choisis une semaine d’une ligue." />
               )

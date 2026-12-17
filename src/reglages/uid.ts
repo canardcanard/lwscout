@@ -47,22 +47,33 @@ export function lisUid(): string {
   }
 }
 
+/** Les composants montés qui lisent l'UID : une écriture les prévient tous. */
+const ecouteurs = new Set<(v: string) => void>()
+
 /** Le hook de lecture/écriture. L'uid invalide n'est JAMAIS mémorisé — deux portes, un juge. */
 export function useUid(): {
   uid: string
   memorise: (v: string) => boolean
   efface: () => void
 } {
-  const [uid, setUid] = useState<string>(lisUid)
+  const [uid, setUidLocal] = useState<string>(lisUid)
 
-  // Deux onglets ouverts sur la console ne doivent pas afficher deux uid différents.
+  // Deux onglets ouverts sur la console ne doivent pas afficher deux uid différents — ni
+  // deux composants de la MÊME page (la porte d'accès et l'en-tête lisent tous deux l'UID).
   useEffect(() => {
     const surStockage = (e: StorageEvent) => {
-      if (e.key === CLE) setUid(e.newValue ?? '')
+      if (e.key === CLE) setUidLocal(e.newValue ?? '')
     }
     window.addEventListener('storage', surStockage)
-    return () => window.removeEventListener('storage', surStockage)
+    ecouteurs.add(setUidLocal)
+    return () => {
+      window.removeEventListener('storage', surStockage)
+      ecouteurs.delete(setUidLocal)
+    }
   }, [])
+  const setUid = (v: string) => {
+    for (const e of ecouteurs) e(v)
+  }
 
   const memorise = useCallback((v: string) => {
     if (!uidValide(v)) return false

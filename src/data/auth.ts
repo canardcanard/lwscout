@@ -42,7 +42,9 @@ import {
   getAuth,
   onAuthStateChanged,
   signInAnonymously,
+  signInWithEmailAndPassword,
   type Auth,
+  type User,
 } from 'firebase/auth'
 import { useSyncExternalStore } from 'react'
 import { appFirebase, emulateurAuth, projetFirebase } from './firebase'
@@ -51,7 +53,7 @@ import { appFirebase, emulateurAuth, projetFirebase } from './firebase'
 export type EtatAuth =
   | { etat: 'absente' }
   | { etat: 'connexion' }
-  | { etat: 'connectee'; uid: string }
+  | { etat: 'connectee'; uid: string; admin: boolean }
   | { etat: 'echec'; code: string; message: string }
 
 let etat: EtatAuth = { etat: 'absente' }
@@ -79,7 +81,7 @@ function auth(): Auth {
     // écoute pour que l'état de l'écran suive, y compris une déconnexion provoquée
     // ailleurs — sans ça, l'écran annoncerait « connecté » sur un jeton mort.
     onAuthStateChanged(instance, (u) => {
-      if (u) pose({ etat: 'connectee', uid: u.uid })
+      if (u) pose({ etat: 'connectee', uid: u.uid, admin: estCompteAdmin(u) })
       else if (etat.etat === 'connectee') {
         promesse = null
         pose({ etat: 'absente' })
@@ -142,7 +144,7 @@ export function assureConnexion(): Promise<string> {
   pose({ etat: 'connexion' })
   promesse = signInAnonymously(auth())
     .then((c) => {
-      pose({ etat: 'connectee', uid: c.user.uid })
+      pose({ etat: 'connectee', uid: c.user.uid, admin: estCompteAdmin(c.user) })
       return c.user.uid
     })
     .catch((e) => {
@@ -171,4 +173,60 @@ const lis = () => etat
 /** L'état de la connexion, dans React. */
 export function useAuth(): EtatAuth {
   return useSyncExternalStore(abonne, lis, lis)
+}
+
+// ──────────────────────────────────────── le mot de passe d'administration (2026-12-17)
+//
+// UN COMPTE, UN MOT DE PASSE. L'adresse est FIXE et dérivée du projet — elle ne reçoit
+// aucun courrier et n'en a pas besoin : Firebase ne vérifie pas l'adresse d'un compte
+// e-mail/mot de passe. Seul le mot de passe se tape. Le compte se crée une fois dans la
+// console Firebase (Authentication → Users → Add user), avec cette adresse.
+//
+// Les règles Firestore reconnaissent ce compte à son adresse ET à son fournisseur
+// (`password`) : un anonyme ne peut pas s'en réclamer, et l'adresse est unique dans le
+// projet, donc personne d'autre ne peut créer un compte qui la porte.
+
+/** L'adresse du compte d'administration. `VITE_ADMIN_EMAIL` la remplace si besoin. */
+export function emailAdmin(): string {
+  const v = import.meta.env.VITE_ADMIN_EMAIL
+  if (typeof v === 'string' && v.trim()) return v.trim()
+  return `admin@${projetFirebase() ?? 'lwscout'}.firebaseapp.com`
+}
+
+function estCompteAdmin(u: User): boolean {
+  return !u.isAnonymous && (u.email ?? '').toLowerCase() === emailAdmin().toLowerCase()
+}
+
+/** Le mot de passe a-t-il été donné sur ce navigateur ? */
+export const estAdminMotDePasse = (e: EtatAuth): boolean => e.etat === 'connectee' && e.admin
+
+/**
+ * DÉVERROUILLE avec le mot de passe. Rend `null` si c'est bon, sinon la phrase à afficher.
+ *
+ * On passe directement du compte anonyme au compte d'administration, sans déconnexion
+ * intermédiaire : un instant sans jeton ferait refuser (et couper) les abonnements ouverts.
+ */
+export async function deverrouille(motDePasse: string): Promise<string | null> {
+  if (!motDePasse) return 'Tape le mot de passe.'
+  try {
+    await signInWithEmailAndPassword(auth(), emailAdmin(), motDePasse)
+    return null
+  } catch (e) {
+    const code = typeof e === 'object' && e && 'code' in e ? String((e as { code: unknown }).code) : ''
+    if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/invalid-login-credentials')
+      return 'Mot de passe incorrect.'
+    if (code === 'auth/user-not-found')
+      return `Le compte d'administration n'existe pas encore : crée-le dans la console Firebase (Authentication → Users → Add user) avec l'adresse ${emailAdmin()}.`
+    if (code === 'auth/operation-not-allowed')
+      return 'Le fournisseur « E-mail/Mot de passe » n’est pas activé : console Firebase → Authentication → Sign-in method.'
+    if (code === 'auth/too-many-requests') return 'Trop d’essais : réessaie dans quelques minutes.'
+    return expliqueErreurAuth(e).message
+  }
+}
+
+/** REVERROUILLE : on repasse en anonyme (même raison : jamais d'instant sans jeton). */
+export async function reverrouille(): Promise<void> {
+  promesse = null
+  const c = await signInAnonymously(auth())
+  pose({ etat: 'connectee', uid: c.user.uid, admin: false })
 }

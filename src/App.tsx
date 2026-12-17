@@ -27,7 +27,8 @@
  * c'est assumé : savoir d'un coup d'œil qu'aucun bot ne bat vaut sa lecture.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { BadgeAcces, FournisseurAcces, PorteAdmin, PorteAlliance } from './acces/Acces'
 import { useSourceActive } from './data'
 import { useAuth } from './data/auth'
 import { emulateurFirestore, projetFirebase } from './data/firebase'
@@ -83,6 +84,7 @@ export function App() {
   const Vue = renduDe(cle)
 
   return (
+    <FournisseurAcces>
     <div className="appli">
       <header className="entete">
         {/*
@@ -120,6 +122,7 @@ export function App() {
             ))}
           </nav>
           <div className="nav-icones">
+            <BadgeAcces />
             <EtatSource />
             <TeteBot actif={cle === 'bot'} />
             <a
@@ -135,7 +138,9 @@ export function App() {
         </div>
       </header>
       <main className="contenu">
-        <Vue />
+        <Porte cle={cle}>
+          <Vue />
+        </Porte>
       </main>
       {/*
         LE JOURNAL EST HORS DES VUES, ET IL LE RESTE.
@@ -147,7 +152,24 @@ export function App() {
       {/* Les accusés de réception des gestes de ligne — ils se superposent, ils ne poussent rien. */}
       <Toasts />
     </div>
+    </FournisseurAcces>
   )
+}
+
+/**
+ * LES PORTES, PAGE PAR PAGE (2026-12-17). Les Réglages — source, projet
+ * Firebase, connexion — sont réservés à l'administration en entier ; toutes les autres pages
+ * demandent d'abord une alliance. Les blocs d'administration À L'INTÉRIEUR d'une page
+ * (personnalisation VS, flotte, import T1) ont leur propre porte, dans leur vue.
+ */
+function Porte({ cle, children }: { cle: CleVue; children: ReactNode }) {
+  if (cle === 'reglages')
+    return (
+      <PorteAdmin quoi="les réglages" pleinePage>
+        {children}
+      </PorteAdmin>
+    )
+  return <PorteAlliance>{children}</PorteAlliance>
 }
 
 /**
