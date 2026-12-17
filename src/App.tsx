@@ -38,7 +38,7 @@ import {
 } from './acces/Acces'
 import { useSourceActive } from './data'
 import { useAuth } from './data/auth'
-import { emulateurFirestore, projetFirebase } from './data/firebase'
+import { emulateurFirestore } from './data/firebase'
 import { useBots, useHorloge } from './data/hooks'
 import { battementFrais, SEUIL_MUET_MS } from './data/format'
 import { IconeRobot, IconeRoue } from './ui/Icones'
@@ -94,28 +94,14 @@ export function App() {
     <FournisseurAcces>
     <div className="appli">
       <header className="entete">
-        {/*
-          LE BANDEAU LIVE DIT LES DEUX CHOSES QU'ON A BESOIN DE SAVOIR : d'où viennent les
-          chiffres, et ce que la console peut déclencher. Le mode démo a été retiré : le
-          site lit toujours Firestore.
-        */}
-        <div className={`bandeau-live${emulateurFirestore() ? ' emulateur' : ''}`}>
-          {emulateurFirestore() ? (
-            <>
-              <strong>Émulateur Firestore</strong> — lecture sur{' '}
-              <code>{emulateurFirestore()}</code>, PAS sur le projet réel. Les chiffres
-              affichés sont ceux de la base locale de test.
-            </>
-          ) : (
-            <>
-              <strong>Données réelles</strong> — abonnement Firestore en direct sur{' '}
-              <code>{projetFirebase() ?? '(projet inconnu)'}</code>. Les boutons de recherche
-              créent de <strong>vraies tâches</strong> <code>effect: "read"</code> qu’un bot
-              exécute dans le jeu ; <strong>aucun message n’est posté dans le chat</strong> —
-              le partage n’est pas branché.
-            </>
-          )}
-        </div>
+        {/* Le bandeau ne reste que sur l'émulateur de test : sur le vrai projet, le badge
+            LIVE suffit (demande d'Anthony, 2026-12-17). */}
+        {emulateurFirestore() && (
+          <div className="bandeau-live emulateur">
+            <strong>Émulateur Firestore</strong> — lecture sur <code>{emulateurFirestore()}</code>,
+            PAS sur le projet réel.
+          </div>
+        )}
         <div className="entete-barre">
           <div className="marque">
             LW<span>SCOUT</span>

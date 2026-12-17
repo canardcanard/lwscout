@@ -23,8 +23,10 @@
  */
 
 import { CLES_JOURS_DONS } from './membres'
+import { lundiDe } from './ligue'
 import type { LigneTrainVs } from './train'
-import type { PuissanceAlliance, SemaineDons } from './types'
+import type { PuissanceAlliance, SemaineDons, SemaineVs } from './types'
+import { CLES_JOURS, VS_JOURS, releveVide } from './vs'
 
 export type TypeClassement = 'vs' | 'dons' | 't1' | 'thp' | 'jeu'
 export const TYPES_CLASSEMENT: { cle: TypeClassement; libelle: string; couleur: string }[] = [
@@ -148,12 +150,15 @@ const NOMS_JOURS_VS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samed
  * objectif ne juge personne. `semaines` : les lignes Train de chaque semaine, avec son
  * numéro dans la ligue.
  */
-export function horsTrains(semaines: { semaine: number; lignes: LigneTrainVs[] }[]): HorsTrains[] {
+export function horsTrains(
+  semaines: { semaine: number; clos?: boolean[]; lignes: LigneTrainVs[] }[],
+): HorsTrains[] {
   const m = new Map<string, HorsTrains>()
-  for (const { semaine, lignes } of [...semaines].sort((x, y) => x.semaine - y.semaine)) {
+  for (const { semaine, clos, lignes } of [...semaines].sort((x, y) => x.semaine - y.semaine)) {
     for (const l of lignes) {
       l.jours.forEach((c, i) => {
         if (c.atteint !== false) return
+        if (clos && !clos[i]) return
         const x = m.get(l.uid) ?? { uid: l.uid, nom: l.nom, jours: [] }
         x.jours.push(`S${semaine} ${NOMS_JOURS_VS[i] ?? i + 1}`)
         m.set(l.uid, x)
@@ -161,6 +166,27 @@ export function horsTrains(semaines: { semaine: number; lignes: LigneTrainVs[] }
     }
   }
   return [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }))
+}
+
+/**
+ * UN JOUR NE JUGE PERSONNE TANT QU'IL N'EST PAS CLOS (règle d'Anthony, 2026-12-17).
+ *
+ * Lu dans les DONNÉES, pas dans l'horloge : un jour est clos quand un jour suivant a déjà
+ * des points (pas de points vendredi = jeudi pas encore clôturé). Le samedi, sans jour
+ * suivant dans le duel, n'est clos qu'à partir d'un relevé pris le dimanche à 2 h 58 ou
+ * plus tard (heure locale). Rend un booléen par jour, lundi → samedi.
+ */
+export function joursClos(semaine: SemaineVs): boolean[] {
+  const ont = CLES_JOURS.slice(0, VS_JOURS).map((c) => !releveVide(semaine.jours[c]))
+  const lundi = lundiDe(semaine.semaineIso)
+  let samediClos = false
+  if (lundi !== null) {
+    const l = new Date(lundi)
+    // Dimanche 2 h 58, heure LOCALE du navigateur (celle du jeu pour l'alliance).
+    const seuil = new Date(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + 6, 2, 58).getTime()
+    samediClos = Object.values(semaine.jours).some((r) => r?.quand != null && r.quand * 1000 >= seuil)
+  }
+  return ont.map((_, i) => (i + 1 < ont.length ? ont.slice(i + 1).some(Boolean) : samediClos))
 }
 
 /** Retire les joueurs hors des trains de chaque classement : les rangs se resserrent. */

@@ -30,6 +30,7 @@ import {
   infoType,
   modeleVs,
   horsTrains,
+  joursClos,
   planningTexte,
   sansExclus,
   TEXTE_MAX,
@@ -52,7 +53,7 @@ import type { SemaineVs } from '../data'
 import { useT1 } from '../reglages/t1'
 import { fixeCase, fixeCases, fixeHoraire, useDossier } from '../reglages/train'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
-import { Avertissement, Vide } from '../ui/Briques'
+import { Vide } from '../ui/Briques'
 import { IconeCopier } from '../ui/Icones'
 import { toast } from '../ui/Toast'
 import { Segments } from '../ui/Segments'
@@ -78,6 +79,7 @@ function useClassements(
       .filter((s) => dansLigue(s.semaineIso))
       .map((s) => ({
         semaine: ligueDe(s.semaineIso)?.semaine ?? 0,
+        clos: joursClos(s),
         lignes: lignesTrainVs(
           s,
           dossier.semaines[s.semaineIso] ?? reglageVide(),
@@ -112,7 +114,7 @@ export function OngletFlotte({
   const { admin } = useAcces()
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
-  const { classements, exclus } = useClassements(alliance, ligue, vs)
+  const { classements } = useClassements(alliance, ligue, vs)
   const suivante = ligue + 1
 
   return (
@@ -140,7 +142,7 @@ export function OngletFlotte({
           <Parametrage alliance={alliance} ligue={ligue} p={p} />
         </PorteAdmin>
       ) : (
-        <AttributionFlotte ligue={ligue} p={p} classements={classements} exclus={exclus} />
+        <AttributionFlotte ligue={ligue} p={p} classements={classements} />
       )}
     </>
   )
@@ -383,12 +385,10 @@ function AttributionFlotte({
   ligue,
   p,
   classements,
-  exclus,
 }: {
   ligue: number
   p: ParametrageTrains
   classements: Classements
-  exclus: HorsTrains[]
 }) {
   const recap = useMemo(() => recapitulatif(p, classements), [p, classements])
 
@@ -410,13 +410,6 @@ function AttributionFlotte({
         joueur(s). Égalité départagée par le nom.
       </p>
 
-      {exclus.length > 0 && (
-        <Avertissement ton="ambre">
-          Hors des trains, sous l’objectif minimal un jour de la ligue S{ligue} (rangs resserrés
-          sans eux ; une dérogation les y remet) :{' '}
-          {exclus.map((x) => `${x.nom} (${x.jours.join(', ')})`).join(' · ')}.
-        </Avertissement>
-      )}
 
       {Array.from({ length: SEMAINES_FLOTTE }, (_, i) => i + 1).map((s) => (
         <Grille
