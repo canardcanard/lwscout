@@ -1971,3 +1971,8 @@ table.table-flotte th.horaire {
   font: inherit;
   text-decoration: underline;
 }
+.tableau-derogations {
+  max-height: 360px;
+  overflow: auto;
+  margin-top: 8px;
+}

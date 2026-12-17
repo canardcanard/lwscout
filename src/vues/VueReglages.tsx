@@ -40,6 +40,7 @@ import { indicateurAlliance, royaumeDOrigine, UID_LONGUEUR, uidValide, useUid } 
 import { EnteteVue, Pilule, Vide } from '../ui/Briques'
 import { LanceurTache } from '../ui/LanceurTache'
 import { EchecDeLot, SuiviFile } from '../ui/SuiviFile'
+import { CarteDerogations } from '../acces/CarteDerogations'
 
 /** Le nom de cette vue, tel que le journal et le suivi de file la nomment. */
 const VUE = 'Réglages'
@@ -134,6 +135,8 @@ export function VueReglages() {
         titre="Réglages"
         quoi="Ton UID de jeu : il sert à te retrouver sur la carte (donc à lire ton alliance) et à recevoir un partage en privé. Il ne signe rien — l’expéditeur d’un message reste le compte du bot."
       />
+
+      <CarteDerogations />
 
       <div className="grille-reglages">
         <CarteSource />
