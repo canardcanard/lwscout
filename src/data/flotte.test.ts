@@ -155,6 +155,23 @@ describe('hors des trains', () => {
     expect(x).toEqual([{ uid: 'a', nom: 'A', jours: ['S1 mardi', 'S2 lundi'] }])
   })
 
+  it('ne juge ni le jour en cours ni les jours à venir', () => {
+    const semaines = [
+      { semaine: 1, iso: '2026-W51', lignes: [l('a', 'A', [true, false, true, false]), l('b', 'B', [true, true, true, false])] },
+    ]
+    // Jeudi (jour 4) en cours : le mardi raté compte, le jeudi pas encore.
+    expect(horsTrains(semaines, { semaineIso: '2026-W51', jour: '4' })).toEqual([
+      { uid: 'a', nom: 'A', jours: ['S1 mardi'] },
+    ])
+    // Le vendredi venu, le jeudi est fini : il compte.
+    expect(horsTrains(semaines, { semaineIso: '2026-W51', jour: '5' })).toEqual([
+      { uid: 'a', nom: 'A', jours: ['S1 mardi', 'S1 jeudi'] },
+      { uid: 'b', nom: 'B', jours: ['S1 jeudi'] },
+    ])
+    // Une semaine passée compte en entier.
+    expect(horsTrains(semaines, { semaineIso: '2026-W52', jour: '1' })).toHaveLength(2)
+  })
+
   it('resserre les rangs de tous les classements', () => {
     const c = {
       vs: [

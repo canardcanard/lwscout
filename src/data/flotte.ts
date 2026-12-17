@@ -148,12 +148,16 @@ const NOMS_JOURS_VS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samed
  * objectif ne juge personne. `semaines` : les lignes Train de chaque semaine, avec son
  * numéro dans la ligue.
  */
-export function horsTrains(semaines: { semaine: number; lignes: LigneTrainVs[] }[]): HorsTrains[] {
+export function horsTrains(
+  semaines: { semaine: number; iso?: string; lignes: LigneTrainVs[] }[],
+  aujourdhui?: { semaineIso: string; jour: string },
+): HorsTrains[] {
   const m = new Map<string, HorsTrains>()
-  for (const { semaine, lignes } of [...semaines].sort((x, y) => x.semaine - y.semaine)) {
+  for (const { semaine, iso, lignes } of [...semaines].sort((x, y) => x.semaine - y.semaine)) {
     for (const l of lignes) {
       l.jours.forEach((c, i) => {
         if (c.atteint !== false) return
+        if (enCoursOuAVenir(iso, i, aujourdhui)) return
         const x = m.get(l.uid) ?? { uid: l.uid, nom: l.nom, jours: [] }
         x.jours.push(`S${semaine} ${NOMS_JOURS_VS[i] ?? i + 1}`)
         m.set(l.uid, x)
@@ -161,6 +165,22 @@ export function horsTrains(semaines: { semaine: number; lignes: LigneTrainVs[] }
     }
   }
   return [...m.values()].sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }))
+}
+
+/**
+ * UN JOUR PAS ENCORE FINI NE JUGE PERSONNE (2026-12-17). Le jeudi en cours sortait des
+ * trains presque toute l'alliance, parce que les scores du jour montent jusqu'au soir.
+ * `i` : 0 = lundi. Le jour de jeu courant (`jourDeJeu`) et les suivants sont ignorés.
+ * Sans `iso` ou sans `aujourdhui`, tous les jours comptent (comportement d'origine).
+ */
+function enCoursOuAVenir(
+  iso: string | undefined,
+  i: number,
+  aujourdhui: { semaineIso: string; jour: string } | undefined,
+): boolean {
+  if (!iso || !aujourdhui) return false
+  if (iso !== aujourdhui.semaineIso) return iso > aujourdhui.semaineIso
+  return i + 1 >= Number(aujourdhui.jour)
 }
 
 /** Retire les joueurs hors des trains de chaque classement : les rangs se resserrent. */
