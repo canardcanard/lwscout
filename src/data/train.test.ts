@@ -58,10 +58,11 @@ describe('le score retenu (règles 1 et 2)', () => {
   it('Push ajoute 10 %', () => {
     expect(scoreRetenu(1_000_000, 'push', null, false)).toBe(1_100_000)
   })
-  it('la dérogation se calque sur l’objectif du jour, même au-dessus', () => {
+  it('la dérogation remonte à l’objectif un score en dessous, et garde un score au-dessus', () => {
     expect(scoreRetenu(3_000_000, 'eco', 7_200_000, true)).toBe(7_200_000)
-    expect(scoreRetenu(9_000_000, 'normal', 6_000_000, true)).toBe(6_000_000)
-    expect(scoreRetenu(9_000_000, 'push', 6_000_000, true)).toBe(6_000_000)
+    expect(scoreRetenu(9_000_000, 'normal', 6_000_000, true)).toBe(9_000_000)
+    expect(scoreRetenu(9_000_000, 'push', 6_000_000, true)).toBe(9_900_000)
+    expect(scoreRetenu(9_000_000, 'eco', 8_000_000, true)).toBe(8_000_000)
   })
   it('sans objectif, la dérogation ne s’applique pas', () => {
     expect(scoreRetenu(3_000_000, 'normal', null, true)).toBe(3_000_000)

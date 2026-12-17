@@ -10,8 +10,9 @@ la **ligue** en tête, puis quatre sous-onglets.
 - **Vs › Personnalisation** : la semaine de la ligue, une **économie** facultative qui
   **plafonne le total de la semaine** de chaque joueur (vide = pas de plafond), le **mode de
   chaque jour** sous son en-tête (Normal, Éco = score du jour bloqué à 7 200 000, Push =
-  +10 %), et une case de **dérogation** à côté de chaque score : cochée, le score compté ce
-  jour-là **est l'objectif du jour** (onglet Objectif). ✔ / ✘ = objectif atteint ou non ; en
+  +10 %), et une case de **dérogation** à côté de chaque score : cochée, un score compté
+  **sous** l'objectif du jour (onglet Objectif) est remonté à l'objectif, un score au-dessus
+  est gardé. L'attribution des trains lit ce tableau tel quel. ✔ / ✘ = objectif atteint ou non ; en
   Push, c'est le score brut qui doit l'atteindre.
 - **Vs › Objectif** : l'objectif minimal du lundi au samedi (7 200 000 par défaut).
 - **Dons** : la page Dons, telle quelle.
