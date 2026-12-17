@@ -400,3 +400,8 @@ export function BadgeAcces() {
     </span>
   )
 }
+
+/** Réservé au super-utilisateur : rien ne s'affiche pour les autres (journal, source, identification). */
+export function SuperSeulement({ children }: { children: ReactNode }) {
+  return useAcces().tout ? <>{children}</> : null
+}

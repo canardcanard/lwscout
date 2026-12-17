@@ -34,6 +34,7 @@ import {
   FournisseurAcces,
   PorteAdmin,
   PorteAlliance,
+  SuperSeulement,
   useAcces,
 } from './acces/Acces'
 import { useSourceActive } from './data'
@@ -146,7 +147,9 @@ export function App() {
         ce filtre coûte-t-il ? » se compare d'un écran à l'autre. Il vit donc au niveau de
         l'ossature, comme le bandeau de provenance, et il est repliable mais pas fermable.
       */}
-      <ZoneLog />
+      <SuperSeulement>
+        <ZoneLog />
+      </SuperSeulement>
       <BarreBas cle={cle} />
       {/* Les accusés de réception des gestes de ligne — ils se superposent, ils ne poussent rien. */}
       <Toasts />

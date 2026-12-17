@@ -41,6 +41,7 @@ import { EnteteVue, Pilule, Vide } from '../ui/Briques'
 import { LanceurTache } from '../ui/LanceurTache'
 import { EchecDeLot, SuiviFile } from '../ui/SuiviFile'
 import { CarteDerogations } from '../acces/CarteDerogations'
+import { SuperSeulement } from '../acces/Acces'
 
 /** Le nom de cette vue, tel que le journal et le suivi de file la nomment. */
 const VUE = 'Réglages'
@@ -139,7 +140,9 @@ export function VueReglages() {
       <CarteDerogations />
 
       <div className="grille-reglages">
-        <CarteSource />
+        <SuperSeulement>
+          <CarteSource />
+        </SuperSeulement>
 
         <section className="carte">
           <h2 className="carte-titre">UID — l’identité et la cible</h2>
@@ -220,6 +223,7 @@ export function VueReglages() {
 
         </section>
 
+        <SuperSeulement>
         <section className="carte">
           <h2 className="carte-titre">Identification sur la carte</h2>
 
@@ -304,6 +308,7 @@ export function VueReglages() {
             </>
           )}
         </section>
+        </SuperSeulement>
       </div>
     </>
   )
