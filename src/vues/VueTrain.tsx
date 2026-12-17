@@ -42,6 +42,7 @@ import { resultatsDe } from '../data/trainFirestore'
 import { NOMS_JOURS, VS_JOURS, JOURS_COURTS, cleAlliance } from '../data/vs'
 import type { SemaineVs } from '../data'
 import { useAllianceVs } from '../reglages/allianceVs'
+import { PorteAdmin, useAcces, useAllianceAutorisee } from '../acces/Acces'
 import { choisisSemaine, useSemaineChoisie } from '../reglages/semaineLigue'
 import {
   basculeDerogation,
@@ -94,9 +95,13 @@ export function VueTrain() {
   const semaineChoisie = useSemaineChoisie()
   const [onglet, setOnglet] = useOnglet('onglet')
 
+  const autorisee = useAllianceAutorisee()
   const alliances = useMemo(
-    () => alliancesDesDocs([...vs.donnees, ...dons.donnees, ...puiss.donnees]),
-    [vs.donnees, dons.donnees, puiss.donnees],
+    () =>
+      alliancesDesDocs([...vs.donnees, ...dons.donnees, ...puiss.donnees]).filter(
+        (a) => autorisee(a.cle),
+      ),
+    [vs.donnees, dons.donnees, puiss.donnees, autorisee],
   )
   const alliance = allianceSuivieRetenue(alliances, memorisee)
   const cle = alliance?.cle ?? ''
@@ -182,28 +187,39 @@ export function VueTrain() {
       </div>
 
       {alliance && ligue > 0 && (
-        <BarreEnregistrement alliance={cle} ligue={ligue} semaines={semainesVs} />
+        <AdminSeulement>
+          <BarreEnregistrement alliance={cle} ligue={ligue} semaines={semainesVs} />
+        </AdminSeulement>
       )}
 
       {alliance &&
         (onglet === 'vs' ? (
-          <OngletVs
-            flux={vs}
-            alliance={cle}
-            ligue={ligue}
-            semaines={semainesVs}
-            ouverte={ouverte}
-            courante={courante}
-          />
+          <PorteAdmin quoi="la personnalisation VS et les objectifs">
+            <OngletVs
+              flux={vs}
+              alliance={cle}
+              ligue={ligue}
+              semaines={semainesVs}
+              ouverte={ouverte}
+              courante={courante}
+            />
+          </PorteAdmin>
         ) : onglet === 'dons' ? (
           <VueDons integree={{ allianceCle: cle, semaine: ouverte }} />
         ) : onglet === 'puissance' ? (
           <OngletPuissance alliance={cle} ligue={ligue} ouverte={ouverte} vs={semainesVs} />
         ) : (
-          <OngletFlotte alliance={cle} ligue={ligue} vs={semainesVs} />
+          <PorteAdmin quoi="l’attribution et le paramétrage des trains">
+            <OngletFlotte alliance={cle} ligue={ligue} vs={semainesVs} />
+          </PorteAdmin>
         ))}
     </>
   )
+}
+
+/** Rien du tout hors administration : la porte est déjà dite par le sous-onglet. */
+function AdminSeulement({ children }: { children: React.ReactNode }) {
+  return useAcces().admin ? <>{children}</> : null
 }
 
 // ──────────────────────────────────────────────────────────────── l'enregistrement

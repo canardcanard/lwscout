@@ -1944,3 +1944,30 @@ table.table-flotte th.horaire {
   font-size: 12.5px;
   padding: 6px 8px;
 }
+
+/* ── L'accès (UID → alliance) et l'administration (2026-12-17) ───────────────────── */
+.carte.porte {
+  max-width: 640px;
+  margin-bottom: 16px;
+}
+.carte.porte .rangee {
+  margin: 10px 0;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.carte.porte input[type='password'] {
+  min-width: 220px;
+}
+.badge-acces {
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.lien-bouton {
+  background: none;
+  border: 0;
+  padding: 0 0 0 8px;
+  color: var(--acc);
+  cursor: pointer;
+  font: inherit;
+  text-decoration: underline;
+}

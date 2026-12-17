@@ -77,6 +77,7 @@ import {
   type OrigineReleve,
 } from '../data/vs'
 import { useAllianceVs } from '../reglages/allianceVs'
+import { useAllianceAutorisee } from '../acces/Acces'
 import { useSemaineChoisie } from '../reglages/semaineLigue'
 import { BoutonCopier } from '../ui/BoutonCopier'
 import { Avertissement, EnteteVue, Flux, Vide } from '../ui/Briques'
@@ -121,7 +122,11 @@ export function VueSuiviVs() {
 
   // LES ALLIANCES D'ABORD, LES SEMAINES ENSUITE. L'ordre compte : filtrer les semaines sur
   // l'alliance retenue évite qu'un document d'en face se présente comme « la semaine 50 ».
-  const alliances = useMemo(() => alliancesPubliantes(toutes), [toutes])
+  const autorisee = useAllianceAutorisee()
+  const alliances = useMemo(
+    () => alliancesPubliantes(toutes).filter((a) => autorisee(a.cle)),
+    [toutes, autorisee],
+  )
   const alliance = allianceRetenue(alliances, allianceMemorisee)
   const semaines = useMemo(
     () => (alliance ? semainesDe(toutes, alliance.cle) : []),

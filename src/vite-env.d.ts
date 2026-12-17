@@ -14,6 +14,8 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_STORAGE_BUCKET?: string
   readonly VITE_FIREBASE_MESSAGING_SENDER_ID?: string
   readonly VITE_FIREBASE_APP_ID?: string
+  /** L'adresse du compte d'administration (mot de passe). Défaut : `admin@<projet>.firebaseapp.com`. */
+  readonly VITE_ADMIN_EMAIL?: string
   /** `127.0.0.1:8080` pour lire l'émulateur local au lieu du vrai projet. Jamais en prod. */
   readonly VITE_FIREBASE_EMULATEUR?: string
   /**
