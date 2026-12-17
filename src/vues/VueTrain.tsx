@@ -70,7 +70,7 @@ type OngletPuissance = 't1' | 'thp'
 
 // Les sous-onglets survivent à un passage sur une autre page, le temps de la visite.
 const memoire: { onglet: Onglet; vs: OngletVs; puissance: OngletPuissance } = {
-  onglet: 'vs',
+  onglet: 'train',
   vs: 'perso',
   puissance: 't1',
 }
@@ -122,7 +122,18 @@ export function VueTrain() {
   )
   const publieesVs = semainesVs.map((s) => s.semaineIso)
   const courante = jourDeJeu(maintenant).semaineIso
-  const ouverte = semaineOuverte(semaineChoisie, publieesVs, courante)
+  // Sans choix, la page s'ouvre sur la LIGUE PRÉCÉDENTE (demande d'Anthony du 2026-12-17) :
+  // c'est elle qui fait la flotte de la ligue en cours. Sa dernière semaine publiée, sinon
+  // sa semaine 4.
+  const precedente = (ligueDe(courante)?.ligue ?? 1) - 1
+  const parDefaut =
+    precedente > 0
+      ? (toutesSemaines
+          .filter((i) => ligueDe(i)?.ligue === precedente)
+          .sort()
+          .pop() ?? isoDeLigue(precedente, 4))
+      : null
+  const ouverte = semaineOuverte(semaineChoisie ?? parDefaut, publieesVs, courante)
   const ligue = ligueDe(ouverte)?.ligue ?? 0
 
   const ouvreLigue = (l: number) => {
@@ -543,10 +554,10 @@ function Personnalisation({
                                 !admin
                                   ? VERROU
                                   : sansReleve
-                                  ? 'Jour non relevé : rien à déroger pour l’instant.'
-                                  : sansObjectif
-                                    ? 'Pas d’objectif ce jour-là : rien à déroger.'
-                                    : 'Dérogation : compter au moins l’objectif minimal du jour'
+                                    ? 'Jour non relevé : rien à déroger pour l’instant.'
+                                    : sansObjectif
+                                      ? 'Pas d’objectif ce jour-là : rien à déroger.'
+                                      : 'Dérogation : compter au moins l’objectif minimal du jour'
                               }
                               aria-label={`Dérogation ${l.nom} ${NOMS_JOURS[i]}`}
                               onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
