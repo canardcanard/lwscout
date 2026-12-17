@@ -1879,14 +1879,6 @@ table.table-flotte th.horaire {
   outline-offset: -1px;
 }
 
-.case-flotte.grisee {
-  opacity: 0.35;
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 6px,
-    rgba(255, 255, 255, 0.04) 6px 12px
-  );
-}
 
 .case-flotte .contenu-case {
   display: inline-flex;

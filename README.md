@@ -22,7 +22,7 @@ la **ligue** en tête, puis quatre sous-onglets.
 - **Train** : la flotte de la ligue **suivante**.
   - **Paramétrage** : quatre semaines × sept jours × deux horaires (libellés à saisir),
     chacun avec un Conducteur et un VIP. On choisit un classement (Vs bleu, Dons rouge,
-    T1 jaune, THP vert, Jeu rose) et un rôle (l'autre rôle est grisé), puis on clique les
+    T1 jaune, THP vert, Jeu rose), puis on clique les
     cases : elles prennent la couleur du classement et un rang à saisir (« Vs #1 »).
   - **Attribution des trains** : la même grille, avec le joueur désigné par chaque case
     dans les classements de la ligue affichée (Vs = total retenu de la page Train sur la
@@ -32,6 +32,9 @@ la **ligue** en tête, puis quatre sous-onglets.
   - « Appliquer un modèle » › « Défaut TsWs » remplit les 112 cases (tout en Vs ; Horaire 1 :
     Conducteur #1…#24, VIP #49…#72 ; Horaire 2 : Conducteur #25…#48, VIP #1…#24 ; dimanche
     en Jeu).
+    « Défaut Wrgs » est le paramétrage S40 de WarRogues : le même du lundi au samedi, et le
+    dimanche aux Dons (Horaire 1 : Conducteur #1, #3, #5, #7, VIP #9, #11, #13, #15 ;
+    Horaire 2 : Conducteur #2, #4, #6, #8, VIP #10, #12, #14, #16, semaine par semaine).
   - **Hors des trains** : un joueur sous l'objectif minimal un seul jour de la ligue sort de
     tous les classements de la flotte (les rangs se resserrent) ; une dérogation l'y remet.
   - Chaque semaine de l'attribution se copie en texte (icône de copie), en 500 caractères au

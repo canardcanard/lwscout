@@ -125,6 +125,34 @@ export function modeleVs(): Record<string, CaseTrain> {
   return cases
 }
 
+/**
+ * « DÉFAUT WRGS » : le paramétrage que WarRogues a enregistré pour la ligue S40 (lu dans
+ * `train/016c…_S40` le 2026-12-17). C'est « Défaut TsWs » du lundi au samedi ; le dimanche,
+ * les quatre cases vont aux Dons de la semaine `s` :
+ *   • Horaire 1 — Conducteur Dons #(2s − 1), VIP Dons #(2s + 7) ;
+ *   • Horaire 2 — Conducteur Dons #2s,       VIP Dons #(2s + 8).
+ */
+export function modeleWrgs(): Record<string, CaseTrain> {
+  const cases = modeleVs()
+  for (let s = 1; s <= SEMAINES_FLOTTE; s++) {
+    cases[cleCase(s, 6, 0, 'c')] = { type: 'dons', rang: 2 * s - 1 }
+    cases[cleCase(s, 6, 0, 'v')] = { type: 'dons', rang: 2 * s + 7 }
+    cases[cleCase(s, 6, 1, 'c')] = { type: 'dons', rang: 2 * s }
+    cases[cleCase(s, 6, 1, 'v')] = { type: 'dons', rang: 2 * s + 8 }
+  }
+  return cases
+}
+
+/** Les modèles proposés par « Appliquer un modèle ». */
+export const MODELES_FLOTTE: {
+  cle: string
+  libelle: string
+  cases: () => Record<string, CaseTrain>
+}[] = [
+  { cle: 'tsws', libelle: 'Défaut TsWs', cases: modeleVs },
+  { cle: 'wrgs', libelle: 'Défaut Wrgs', cases: modeleWrgs },
+]
+
 // ──────────────────────────────────────────────────────────────── les classements
 
 export interface Classe {
@@ -184,7 +212,9 @@ export function joursClos(semaine: SemaineVs): boolean[] {
     const l = new Date(lundi)
     // Dimanche 2 h 58, heure LOCALE du navigateur (celle du jeu pour l'alliance).
     const seuil = new Date(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + 6, 2, 58).getTime()
-    samediClos = Object.values(semaine.jours).some((r) => r?.quand != null && r.quand * 1000 >= seuil)
+    samediClos = Object.values(semaine.jours).some(
+      (r) => r?.quand != null && r.quand * 1000 >= seuil,
+    )
   }
   return ont.map((_, i) => (i + 1 < ont.length ? ont.slice(i + 1).some(Boolean) : samediClos))
 }
