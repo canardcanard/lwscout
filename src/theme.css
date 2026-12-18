@@ -2763,8 +2763,8 @@ table.donnees thead th .fleche {
     right var(--seg-t-d, 0.4s) var(--seg-e-d, var(--doux)) var(--seg-r-d, 0s),
     --seg-cg var(--seg-t-g, 0.4s) var(--trainee) var(--seg-r-g, 0s),
     --seg-cd var(--seg-t-d, 0.4s) var(--trainee) var(--seg-r-d, 0s),
-    top 0.5s var(--gelee),
-    bottom 0.5s var(--gelee);
+    top 0.32s var(--gelee),
+    bottom 0.32s var(--gelee);
 }
 
 /* En route : la goutte s'amincit d'un coup, puis se regonfle avec un rebond. */

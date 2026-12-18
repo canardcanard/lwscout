@@ -51,9 +51,9 @@ export function rameneActif(rangee: HTMLElement, doux: boolean): void {
 const precedente = new WeakMap<HTMLElement, number>()
 const minuteries = new WeakMap<HTMLElement, number>()
 /** Le bord d'arrivée : vite, et il dépasse un peu sa cible avant de revenir (`--gelee`). */
-const RAPIDE = '0.38s'
+const RAPIDE = '0.24s'
 /** Le bord de départ : il décolle un instant après, et traîne (`--trainee`). */
-const LENT = '0.7s'
+const LENT = '0.42s'
 
 export function placePastille(rangee: HTMLElement): void {
   const actif = rangee.querySelector<HTMLElement>(ACTIF)
@@ -79,14 +79,14 @@ export function placePastille(rangee: HTMLElement): void {
     st.setProperty('--seg-t-d', versDroite ? RAPIDE : LENT)
     st.setProperty('--seg-e-g', versDroite ? 'var(--trainee)' : 'var(--gelee)')
     st.setProperty('--seg-e-d', versDroite ? 'var(--gelee)' : 'var(--trainee)')
-    st.setProperty('--seg-r-g', versDroite ? '0.05s' : '0s')
-    st.setProperty('--seg-r-d', versDroite ? '0s' : '0.05s')
+    st.setProperty('--seg-r-g', versDroite ? '0.03s' : '0s')
+    st.setProperty('--seg-r-d', versDroite ? '0s' : '0.03s')
     // La goutte s'amincit pendant qu'elle s'étire, puis reprend son épaisseur en se posant.
     rangee.classList.add('pastille-en-route')
     clearTimeout(minuteries.get(rangee))
     minuteries.set(
       rangee,
-      window.setTimeout(() => rangee.classList.remove('pastille-en-route'), 200),
+      window.setTimeout(() => rangee.classList.remove('pastille-en-route'), 120),
     )
   }
   // La couleur du choix : `data-couleur` sur le bouton (les classements de la flotte),

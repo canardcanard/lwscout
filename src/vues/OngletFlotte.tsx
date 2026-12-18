@@ -261,11 +261,9 @@ function Parametrage({
               aria-pressed={t.cle === type}
               // La pastille liquide des segments prend cette couleur (ui/segmentsVisibles.ts).
               data-couleur={t.couleur}
-              style={
-                t.cle === type
-                  ? { background: t.couleur, color: '#0d1117' }
-                  : { boxShadow: `inset 0 -2px 0 ${t.couleur}` }
-              }
+              // Plus de souligné de couleur sur les choix inactifs (demande d'Anthony du
+              // 2026-12-18) : c'est la pastille qui porte la couleur du choix.
+              style={t.cle === type ? { background: t.couleur, color: '#0d1117' } : undefined}
               onClick={() => {
                 typeMemoire = t.cle
                 setType(t.cle)
