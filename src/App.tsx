@@ -260,6 +260,10 @@ function Porte({ cle, children }: { cle: CleVue; children: ReactNode }) {
   if (cle === 'reglages')
     return (
       <>
+        {/* Sur téléphone, le badge d'accès (et « verrouiller ») quitte l'en-tête : il est ici. */}
+        <div className="seulement-mobile acces-mobile">
+          <BadgeAcces />
+        </div>
         {/* L'UID se change TOUJOURS ici, même sans droit d'administrer : c'est lui qui
             ouvre l'alliance. Les administrateurs le retrouvent dans la page elle-même. */}
         {!admin && <CarteUid />}

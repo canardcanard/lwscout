@@ -98,6 +98,10 @@ export const fr = {
 
   // ── commun
   'commun.total': 'Total',
+  'commun.trier-par': 'Trier par',
+  'commun.tri-croissant': 'Ordre croissant',
+  'commun.tri-decroissant': 'Ordre décroissant',
+  'commun.en-savoir-plus': 'En savoir plus',
   'commun.alliance': 'Alliance',
   'commun.jour-n': 'jour {n}',
   'commun.onglet': 'Onglet',

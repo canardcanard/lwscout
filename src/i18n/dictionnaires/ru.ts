@@ -84,6 +84,14 @@ export const ru: Record<Cle, string> = {
   'admin.quoi-parametrage': 'настройка поездов',
 
   'commun.total': 'Итого',
+
+  'commun.trier-par': 'Сортировать по',
+
+  'commun.tri-croissant': 'По возрастанию',
+
+  'commun.tri-decroissant': 'По убыванию',
+
+  'commun.en-savoir-plus': 'Подробнее',
   'commun.alliance': 'Альянс',
   'commun.jour-n': 'день {n}',
   'commun.onglet': 'Вкладка',

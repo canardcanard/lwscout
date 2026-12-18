@@ -79,6 +79,14 @@ export const ko: Record<Cle, string> = {
   'admin.quoi-parametrage': '열차 설정',
 
   'commun.total': '합계',
+
+  'commun.trier-par': '정렬',
+
+  'commun.tri-croissant': '오름차순',
+
+  'commun.tri-decroissant': '내림차순',
+
+  'commun.en-savoir-plus': '자세히',
   'commun.alliance': '연맹',
   'commun.jour-n': '{n}일차',
   'commun.onglet': '탭',

@@ -84,6 +84,14 @@ export const tr: Record<Cle, string> = {
   'admin.quoi-parametrage': 'tren ayarları',
 
   'commun.total': 'Toplam',
+
+  'commun.trier-par': 'Sırala',
+
+  'commun.tri-croissant': 'Artan',
+
+  'commun.tri-decroissant': 'Azalan',
+
+  'commun.en-savoir-plus': 'Daha fazla bilgi',
   'commun.alliance': 'İttifak',
   'commun.jour-n': '{n}. gün',
   'commun.onglet': 'Sekme',

@@ -184,7 +184,10 @@ function Grille({
   entete,
   cellule,
   action,
+  cacheMobile,
 }: {
+  /** Sur téléphone, une seule semaine est montrée à la fois. */
+  cacheMobile?: boolean
   ligue: number
   semaine: number
   horaires: string[]
@@ -194,7 +197,7 @@ function Grille({
 }) {
   const iso = isoDeLigue(ligue + 1, semaine)
   return (
-    <div className="carte flotte-semaine">
+    <div className={`carte flotte-semaine${cacheMobile ? ' cache-mobile' : ''}`}>
       <div className="tete-flotte">
         <h3>
           {libelleLigue(iso)} <span className="tertiaire">· {datesDe(iso)}</span>
@@ -246,6 +249,7 @@ function Parametrage({
   p: ParametrageTrains
 }) {
   const [type, setType] = useState(typeMemoire)
+  const [semMobile, setSemMobile] = useState(1)
   const posees = Object.keys(p.cases).length
 
   const clique = (cle: string, actuelle: CaseTrain | undefined) => {
@@ -310,9 +314,11 @@ function Parametrage({
         </span>
       </div>
 
+      <ChoixSemaineMobile ligue={ligue} valeur={semMobile} surChoix={setSemMobile} />
       {Array.from({ length: SEMAINES_FLOTTE }, (_, i) => i + 1).map((s) => (
         <Grille
           key={s}
+          cacheMobile={s !== semMobile}
           ligue={ligue}
           semaine={s}
           horaires={p.horaires}
@@ -520,6 +526,7 @@ function AttributionFlotte({
   classements: Classements
 }) {
   const recap = useMemo(() => recapitulatif(p, classements), [p, classements])
+  const [semMobile, setSemMobile] = useState(1)
 
   if (Object.keys(p.cases).length === 0)
     return (
@@ -540,9 +547,11 @@ function AttributionFlotte({
         })}
       </p>
 
+      <ChoixSemaineMobile ligue={ligue} valeur={semMobile} surChoix={setSemMobile} />
       {Array.from({ length: SEMAINES_FLOTTE }, (_, i) => i + 1).map((s) => (
         <Grille
           key={s}
+          cacheMobile={s !== semMobile}
           ligue={ligue}
           semaine={s}
           horaires={p.horaires}
@@ -630,5 +639,33 @@ function AttributionFlotte({
         </>
       )}
     </>
+  )
+}
+
+/** Sur téléphone : les quatre semaines de la flotte se choisissent, au lieu de s'empiler. */
+function ChoixSemaineMobile({
+  ligue,
+  valeur,
+  surChoix,
+}: {
+  ligue: number
+  valeur: number
+  surChoix: (s: number) => void
+}) {
+  return (
+    <div className="seulement-mobile" style={{ marginBottom: 12 }}>
+      <Segments<string>
+        label={t('ligue.semaine-de-la-ligue')}
+        valeur={String(valeur)}
+        surChoix={(v) => surChoix(Number(v))}
+        options={Array.from({ length: SEMAINES_FLOTTE }, (_, i): [string, string] => [
+          String(i + 1),
+          t('ligue.semaine-n', { n: i + 1 }),
+        ])}
+      />
+      <div className="tertiaire" style={{ marginTop: 6 }}>
+        {datesDe(isoDeLigue(ligue + 1, valeur))}
+      </div>
+    </div>
   )
 }

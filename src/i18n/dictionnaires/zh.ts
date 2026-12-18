@@ -78,6 +78,14 @@ export const zh: Record<Cle, string> = {
   'admin.quoi-parametrage': '列車設定',
 
   'commun.total': '總計',
+
+  'commun.trier-par': '排序',
+
+  'commun.tri-croissant': '遞增',
+
+  'commun.tri-decroissant': '遞減',
+
+  'commun.en-savoir-plus': '了解更多',
   'commun.alliance': '聯盟',
   'commun.jour-n': '第 {n} 天',
   'commun.onglet': '分頁',

@@ -83,6 +83,14 @@ export const ja: Record<Cle, string> = {
   'admin.quoi-parametrage': '列車の設定',
 
   'commun.total': '合計',
+
+  'commun.trier-par': '並べ替え',
+
+  'commun.tri-croissant': '昇順',
+
+  'commun.tri-decroissant': '降順',
+
+  'commun.en-savoir-plus': '詳細',
   'commun.alliance': '同盟',
   'commun.jour-n': '{n}日目',
   'commun.onglet': 'タブ',

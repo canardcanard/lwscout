@@ -84,6 +84,14 @@ export const de: Record<Cle, string> = {
   'admin.quoi-parametrage': 'die Zugeinrichtung',
 
   'commun.total': 'Gesamt',
+
+  'commun.trier-par': 'Sortieren nach',
+
+  'commun.tri-croissant': 'Aufsteigend',
+
+  'commun.tri-decroissant': 'Absteigend',
+
+  'commun.en-savoir-plus': 'Mehr erfahren',
   'commun.alliance': 'Allianz',
   'commun.jour-n': 'Tag {n}',
   'commun.onglet': 'Reiter',

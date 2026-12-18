@@ -79,6 +79,7 @@ import {
 import { useAllianceVs } from '../reglages/allianceVs'
 import { useAllianceAutorisee } from '../acces/Acces'
 import { useSemaineChoisie } from '../reglages/semaineLigue'
+import { ListeMobile } from '../ui/ListeMobile'
 import { BoutonCopier } from '../ui/BoutonCopier'
 import { ChiffreAnime } from '../ui/ChiffreAnime'
 import { Avertissement, EnteteVue, Flux, Vide } from '../ui/Briques'
@@ -437,7 +438,17 @@ function Semaine({
               ])}
             />
           </div>
-          <div className="cadre-tableau">
+          <ListeMobile
+            lignes={retenus.map((j, i) => ({
+              cle: `${j.uid}-${i}`,
+              rang: j.rang,
+              titre: j.nom,
+              sous: [j.tag, j.serveur].filter(Boolean).join(' · '),
+              valeur: nombre(j.score),
+              notre: Boolean(camps.notreAid && j.alliance_id === camps.notreAid),
+            }))}
+          />
+          <div className="cadre-tableau remplace-mobile">
             <table className="donnees">
               <thead>
                 <tr>

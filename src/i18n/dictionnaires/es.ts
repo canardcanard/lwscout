@@ -84,6 +84,14 @@ export const es: Record<Cle, string> = {
   'admin.quoi-parametrage': 'la configuración de los trenes',
 
   'commun.total': 'Total',
+
+  'commun.trier-par': 'Ordenar por',
+
+  'commun.tri-croissant': 'Ascendente',
+
+  'commun.tri-decroissant': 'Descendente',
+
+  'commun.en-savoir-plus': 'Más información',
   'commun.alliance': 'Alianza',
   'commun.jour-n': 'día {n}',
   'commun.onglet': 'Pestaña',

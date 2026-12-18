@@ -83,6 +83,14 @@ export const vi: Record<Cle, string> = {
   'admin.quoi-parametrage': 'thiết lập tàu',
 
   'commun.total': 'Tổng',
+
+  'commun.trier-par': 'Sắp xếp theo',
+
+  'commun.tri-croissant': 'Tăng dần',
+
+  'commun.tri-decroissant': 'Giảm dần',
+
+  'commun.en-savoir-plus': 'Tìm hiểu thêm',
   'commun.alliance': 'Liên minh',
   'commun.jour-n': 'ngày {n}',
   'commun.onglet': 'Thẻ',
