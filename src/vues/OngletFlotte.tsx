@@ -54,6 +54,7 @@ import { cleAllianceDoc, puissancesDe } from '../data/membres'
 import { lignesTrainVs, reglageVide } from '../data/train'
 import type { SemaineVs } from '../data'
 import { useT1 } from '../reglages/t1'
+import { useVsLigue } from '../reglages/vsLigue'
 import { basculeEligible, fixeCase, fixeCases, fixeHoraire, useDossier } from '../reglages/train'
 import { BoutonCopier, TeteTableau } from '../ui/BoutonCopier'
 import { Vide } from '../ui/Briques'
@@ -79,6 +80,7 @@ export function useClassements(
   const dons = useSemainesDons()
   const puiss = usePuissances()
   const t1 = useT1(alliance, ligue)
+  const vsLigue = useVsLigue(alliance, ligue)
   return useMemo(() => {
     const dansLigue = (iso: string) => ligueDe(iso)?.ligue === ligue
     const semainesVs = vs
@@ -94,7 +96,12 @@ export function useClassements(
       }))
     const exclus = horsTrains(semainesVs)
     const tous: Classements = {
-      vs: classementVs(semainesVs.map((s) => s.lignes)),
+      // Une ligue sans AUCUNE semaine VS (jouée avant LWScout) se classe sur le total
+      // importé (`vsLigue`) ; dès qu'une semaine existe, ce sont les relevés qui comptent.
+      vs:
+        semainesVs.length > 0
+          ? classementVs(semainesVs.map((s) => s.lignes))
+          : classementT1(vsLigue.valeurs, vsLigue.noms),
       dons: classementDons(
         dons.donnees.filter((d) => cleAllianceDoc(d) === alliance && dansLigue(d.semaineIso)),
       ),
@@ -108,7 +115,7 @@ export function useClassements(
       exclus,
       membres: membresDe(tous),
     }
-  }, [alliance, ligue, vs, dossier, dons.donnees, puiss.donnees, t1.dossier])
+  }, [alliance, ligue, vs, dossier, dons.donnees, puiss.donnees, t1.dossier, vsLigue])
 }
 
 export function OngletFlotte({
