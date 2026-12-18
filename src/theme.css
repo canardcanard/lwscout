@@ -2858,3 +2858,1164 @@ table.donnees thead th .fleche {
     font-size: 16px; /* sous 16 px, Safari iOS zoome sur le champ au focus */
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════
+ * LE SITE SUR TÉLÉPHONE, REPENSÉ (2026-12-18) — Material Design 3 et Apple HIG.
+ *
+ * Demande d'Anthony : « la vue mobile n'est pas assez mobile ». L'audit à 360 px disait
+ * pourquoi : 350 à 400 px d'explications et de menus avant le premier chiffre, 85 à 95 %
+ * des cibles sous 40 px, un quart du texte sous 12 px, des champs sous 16 px (zoom iOS),
+ * et des tableaux de 700 à 945 px qui défilaient en largeur.
+ *
+ * Les règles retenues, et d'où elles viennent :
+ *   • cible tactile ≥ 44 px (HIG) / 48 px (M3) ;
+ *   • texte courant ≥ 13 px, chiffres clés ≥ 15 px, champs à 16 px ;
+ *   • un tableau large devient une LISTE : nom à gauche, LE chiffre à droite, le détail
+ *     à un appui (`ui/ListeMobile.tsx`) ;
+ *   • l'explication d'une page se replie derrière « i » ;
+ *   • l'en-tête ne garde que la marque et deux icônes.
+ *
+ * TOUT est sous `max-width: 760px`, sauf les trois lignes qui masquent sur ordinateur ce
+ * qui n'existe que pour le téléphone : le rendu ordinateur ne bouge pas.
+ * ══════════════════════════════════════════════════════════════════════════════════ */
+
+.liste-mobile,
+.bouton-info,
+.seulement-mobile {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  /* ── l'en-tête ── */
+  .entete .badge-acces,
+  .zone-log {
+    display: none;
+  }
+
+  .entete-barre {
+    min-height: 52px;
+  }
+
+  .nav-icones .icone-nav {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* La langue se réduit à son drapeau : le nom de la langue est dans le menu ouvert. */
+  .menu-langue {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 38px;
+    max-width: 38px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0 0 0 6px;
+    font-size: 20px !important;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+  }
+
+  .menu-langue option {
+    color: var(--txt);
+    background: var(--card);
+    font-size: 16px;
+  }
+
+  .toasts {
+    bottom: calc(var(--barre-bas-h) + 12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .seulement-mobile {
+    display: block;
+  }
+
+  /* ── le titre de page et son explication repliée ── */
+  .titre-vue {
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .titre-vue h1 {
+    font-size: 24px;
+    font-weight: 700;
+  }
+
+  .bouton-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin: -6px 0; /* zone de 44 px sans pousser la ligne */
+    padding: 0;
+    box-sizing: content-box;
+    border: 6px solid transparent;
+    background-clip: padding-box;
+    border-radius: 999px;
+    background-color: var(--field);
+    color: var(--dim);
+    font: italic 700 14px/1 Georgia, serif;
+    cursor: pointer;
+  }
+
+  .bouton-info[aria-expanded='true'] {
+    background-color: var(--acc);
+    color: var(--on-acc);
+  }
+
+  .sous-titre {
+    display: none;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .sous-titre.deplie {
+    display: block;
+    animation: apparait 0.2s var(--doux);
+  }
+
+  .titre-vue {
+    margin-bottom: 14px;
+  }
+
+  /* ── l'alliance : une ligne, le champ sur toute la largeur, l'aide masquée ── */
+  .entete-alliance {
+    border-left: 0;
+    padding: 0;
+    font-size: 14px;
+  }
+
+  .entete-alliance > .tertiaire,
+  .entete-alliance .tertiaire {
+    display: none;
+  }
+
+  .entete-alliance .champ {
+    width: 100%;
+  }
+
+  .entete-alliance .champ > span {
+    display: none;
+  }
+
+  .entete-alliance select {
+    flex: 1;
+    width: 100%;
+  }
+
+  /* ── tailles : cibles et textes ── */
+  .segment {
+    min-height: 40px;
+    padding: 8px 16px;
+    font-size: 14px;
+  }
+
+  .segments {
+    padding: 2px;
+  }
+
+  .bouton,
+  button.bouton {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px !important;
+    min-height: 44px;
+  }
+
+  input[type='checkbox'] {
+    width: 22px;
+    height: 22px;
+  }
+
+  .tertiaire,
+  .secondaire {
+    font-size: max(12.5px, 1em);
+  }
+
+  [style*='font-size: 11'],
+  [style*='font-size: 12px'] {
+    font-size: 13px !important;
+  }
+
+  .selecteur-ligue > .tertiaire {
+    width: 100%;
+    font-size: 13px !important;
+  }
+
+  .champ-en-ligne > .tertiaire {
+    display: none;
+  }
+
+  /* Les identifiants techniques du pied de page : un détail d'ordinateur. */
+  .journal {
+    display: none;
+  }
+
+  /* ── les cartes de tête (total de la semaine, du jour) ── */
+  .entete-releve h2 {
+    text-transform: none;
+    font-size: 16px;
+  }
+
+  .somme-jour {
+    font-size: 24px;
+  }
+
+  /* Une pilule longue (Réglages) passe à la ligne au lieu de pousser la page. */
+  .pilule {
+    white-space: normal;
+    font-size: 12.5px;
+  }
+
+  /* ── le tableau large cède la place à la liste ── */
+  .cadre-tableau.remplace-mobile {
+    display: none;
+  }
+
+  .liste-mobile {
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  .liste-mobile-tri {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .liste-mobile-tri label {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+
+  .liste-mobile-tri select {
+    flex: 1;
+    min-width: 0;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--txt);
+    padding: 0 12px;
+  }
+
+  .liste-mobile-sens {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--acc);
+    font-size: 14px;
+  }
+
+  .liste-mobile ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .liste-mobile li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .lm-ligne {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 60px;
+    padding: 10px 14px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button.lm-ligne:active {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .lm-rang {
+    flex: none;
+    min-width: 26px;
+    color: var(--dim);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  .lm-corps {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .lm-titre {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--txt);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .lm-sous {
+    font-size: 13px;
+    color: var(--dim);
+  }
+
+  .lm-valeur {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 16px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--txt);
+  }
+
+  .lm-valeur-sous {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .lm-chevron {
+    flex: none;
+    color: var(--off);
+    font-size: 20px;
+    transition: transform 0.18s var(--doux);
+  }
+
+  li.ouvert .lm-chevron {
+    transform: rotate(90deg);
+  }
+
+  .liste-mobile li.notre .lm-titre {
+    color: var(--acc);
+  }
+
+  .liste-mobile li.notre .lm-ligne {
+    box-shadow: inset 3px 0 0 var(--acc);
+  }
+
+  .lm-details {
+    margin: 0;
+    padding: 4px 14px 14px 52px;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    animation: apparait 0.2s var(--doux);
+  }
+
+  .lm-details div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+  }
+
+  .lm-details dt {
+    color: var(--dim);
+  }
+
+  .lm-details dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lm-total {
+    display: flex;
+    justify-content: space-between;
+    padding: 14px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+}
+
+@media (max-width: 760px) {
+  .acces-mobile {
+    margin: 0 0 14px;
+    font-size: 14px;
+  }
+
+  .acces-mobile .badge-acces {
+    max-width: none;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  /* Réglages : la grille posait une colonne de 380 px minimum, plus large que l'écran. */
+  .grille-reglages {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .badge-acces {
+    white-space: normal;
+  }
+}
+
+/* ── Train sur téléphone ─────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  /* Les quatre onglets de la page : des onglets Material (pleine largeur, soulignés),
+     plus une pilule de plus parmi les pilules. Ils passent sous la ligue. */
+  .segments.onglets-principaux {
+    width: 100%;
+    max-width: none;
+    display: flex;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .segments.onglets-principaux .segment {
+    flex: 1 1 0;
+    min-height: 48px;
+    border-radius: 0;
+    padding: 0 6px;
+    font-size: 15px;
+    color: var(--dim);
+    background: transparent !important;
+  }
+
+  .segments.onglets-principaux .segment[aria-pressed='true'] {
+    color: var(--acc);
+    font-weight: 700;
+    box-shadow: inset 0 -3px 0 var(--acc);
+  }
+
+  .segments.onglets-principaux.avec-pastille::before {
+    top: auto;
+    bottom: 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    box-shadow: none;
+  }
+
+  .segments.onglets-principaux.avec-pastille .segment[aria-pressed='true'] {
+    box-shadow: none;
+  }
+
+  .selecteur-ligue {
+    row-gap: 12px;
+  }
+
+  /* L'explication de l'économie : deux lignes, le reste à l'appui. */
+  .explication-eco {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .explication-eco.deplie {
+    display: block;
+  }
+
+  .champ-eco {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .champ-eco .champ-nombre {
+    flex: 1;
+    width: auto;
+  }
+
+  /* Personnalisation, un jour à la fois. */
+  .perso-mobile > .segments {
+    margin-bottom: 12px;
+  }
+
+  .perso-mobile-jour {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .perso-mobile-jour .champ {
+    margin: 0;
+    font-size: 13px;
+    color: var(--dim);
+  }
+
+  .perso-mobile-jour select {
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    color: var(--txt);
+    padding: 0 12px;
+  }
+
+  .perso-mobile-obj {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 13px;
+    color: var(--dim);
+  }
+
+  .perso-mobile-obj strong {
+    color: var(--acc);
+    font-size: 15px;
+  }
+
+  .perso-mobile-liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .perso-mobile-liste li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .perso-mobile-liste label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+  }
+
+  .perso-mobile-liste .atteint {
+    color: var(--acc);
+  }
+
+  .perso-mobile-liste .manque {
+    color: var(--err);
+  }
+}
+
+@media (max-width: 760px) {
+  .flotte-semaine.cache-mobile {
+    display: none;
+  }
+
+  /* La grille de flotte garde son tableau (c'est un éditeur), mais à doigt : cases de 44 px. */
+  table.table-flotte td,
+  table.table-flotte th {
+    min-width: 64px;
+    height: 44px;
+  }
+
+  table.table-membres td.case-membre {
+    min-height: 48px;
+    padding: 12px 14px;
+    font-size: 15px;
+  }
+
+  .recherche-membre {
+    width: 100%;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════════════
+ * TÉLÉPHONE, DEUXIÈME PASSE (2026-12-18) — téléphone seulement.
+ * Pastille de contexte + panneau du bas, carte de duel, pouls de la semaine, tri en
+ * pastilles, barres de comparaison, Train en cartes par jour.
+ * ══════════════════════════════════════════════════════════════════════════════════ */
+
+.contexte-pastille,
+.duel-mobile,
+.pouls,
+.flotte-jours {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .ordi-seulement {
+    display: none !important;
+  }
+
+  /* ── l'en-tête : la marque se resserre pour laisser la place à la pastille ── */
+  .entete-barre {
+    gap: 6px;
+  }
+
+  .entete-barre .marque {
+    font-size: 15px;
+  }
+
+  .entete-barre .badge-source,
+  .entete-barre:has(.contexte-pastille) .menu-langue {
+    display: none;
+  }
+
+  .panneau-bas .menu-langue {
+    display: block;
+    appearance: auto;
+    width: 100%;
+    max-width: none;
+    height: 48px;
+    padding: 0 12px;
+    font-size: 16px !important;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .contexte-pastille {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 0 1 auto;
+    min-height: 36px;
+    padding: 0 12px;
+    margin-right: auto;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--acc) 45%, var(--line));
+    background: color-mix(in srgb, var(--acc) 12%, var(--field));
+    color: var(--txt);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .contexte-pastille > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .contexte-pastille svg {
+    flex: none;
+    color: var(--acc);
+  }
+
+  /* La pastille remplace les menus d'alliance, de ligue et de semaine des pages. */
+  .entete-alliance,
+  .selecteur-ligue > .champ-en-ligne,
+  .selecteur-ligue > .segments:not(.onglets-principaux),
+  .selecteur-ligue > .tertiaire {
+    display: none !important;
+  }
+
+  .selecteur-ligue {
+    margin: 0;
+  }
+
+  body.panneau-ouvert {
+    overflow: hidden;
+  }
+
+  .panneau-fond {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(0, 0, 0, 0.55);
+    display: flex;
+    align-items: flex-end;
+    animation: apparait 0.2s ease;
+  }
+
+  .panneau-bas {
+    width: 100%;
+    max-height: 85vh;
+    overflow-y: auto;
+    background: var(--card);
+    border-radius: 24px 24px 0 0;
+    border-top: 1px solid var(--line);
+    padding: 8px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    animation: monte-panneau 0.28s var(--doux);
+  }
+
+  @keyframes monte-panneau {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+
+  .panneau-poignee {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--off);
+    margin: 4px auto 14px;
+  }
+
+  .panneau-bas h2 {
+    font-size: 20px;
+    margin: 0 0 8px;
+  }
+
+  .panneau-rubrique {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 18px 0 8px;
+  }
+
+  .panneau-choix {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .panneau-alliance {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--txt);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .panneau-alliance[aria-pressed='true'] {
+    border-color: var(--acc);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .panneau-coche {
+    color: var(--acc);
+    font-weight: 700;
+  }
+
+  .panneau-puces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .panneau-fini {
+    width: 100%;
+    margin-top: 22px;
+    min-height: 50px;
+    font-size: 16px;
+  }
+
+  /* ── la puce : le choix exclusif « à la Material » ── */
+  .puce {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--txt);
+    font: inherit;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .puce[aria-pressed='true'] {
+    background: var(--acc);
+    border-color: var(--acc);
+    color: var(--on-acc);
+    font-weight: 650;
+  }
+
+  .puce.puce-vide:not([aria-pressed='true']) {
+    color: var(--off);
+  }
+
+  .puce-sens {
+    font-size: 10px;
+  }
+
+  /* ── la liste : tri en pastilles, recherche, barres ── */
+  .liste-mobile-tri {
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .liste-mobile-tri::-webkit-scrollbar {
+    display: none;
+  }
+
+  .liste-mobile-recherche {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+    padding: 0 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--field);
+    color: var(--txt);
+  }
+
+  .liste-mobile-vide {
+    color: var(--dim);
+    font-size: 14px;
+    text-align: center;
+    padding: 24px 0;
+  }
+
+  .lm-barre {
+    display: block;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+  }
+
+  .lm-barre i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--off);
+  }
+
+  .liste-mobile li.notre .lm-barre i,
+  .liste-mobile:not(:has(li.notre)) .lm-barre i {
+    background: var(--acc);
+  }
+
+  /* ── la carte du duel ── */
+  .carte-duel > :not(.duel-mobile) {
+    display: none;
+  }
+
+  .carte-duel {
+    touch-action: pan-y;
+  }
+
+  .duel-mobile {
+    display: block;
+  }
+
+  .dm-tete {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .dm-jour {
+    font-size: 18px;
+    font-weight: 700;
+    text-transform: capitalize;
+  }
+
+  .dm-quand {
+    font-size: 12.5px;
+    color: var(--dim);
+    text-align: right;
+  }
+
+  .dm-camps {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .dm-camp {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .dm-camp.adverse {
+    text-align: right;
+    align-items: flex-end;
+  }
+
+  .dm-nom {
+    font-size: 14px;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dm-camp.notre .dm-nom,
+  .dm-avance .notre {
+    color: var(--acc);
+  }
+
+  .dm-camp.adverse .dm-nom,
+  .dm-avance .adverse {
+    color: #a98bff;
+  }
+
+  .dm-part {
+    font-size: 26px;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+
+  .dm-score {
+    font-size: 13px;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dm-jauge {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+    margin: 12px 0;
+  }
+
+  .dm-jauge i {
+    display: block;
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.5s var(--doux);
+  }
+
+  .dm-jauge .notre {
+    background: var(--acc);
+  }
+
+  .dm-jauge .adverse {
+    background: #a98bff;
+  }
+
+  .dm-avance {
+    font-size: 14px;
+    color: var(--dim);
+  }
+
+  .dm-avance strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dm-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+    color: var(--dim);
+  }
+
+  .dm-total strong {
+    font-size: 18px;
+    color: var(--txt);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dm-aide {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--off);
+    text-align: center;
+  }
+
+  /* ── le pouls de la semaine ── */
+  .pouls {
+    display: block;
+    margin: 0 0 16px;
+  }
+
+  .pouls-titre {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+
+  .pouls-jours {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+  }
+
+  .pouls-jour {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    min-height: 88px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--dim);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .pouls-jour[aria-pressed='true'] {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--txt);
+  }
+
+  .pouls-barres {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 56px;
+  }
+
+  .pouls-barres i {
+    display: block;
+    width: 9px;
+    border-radius: 3px 3px 1px 1px;
+  }
+
+  .pouls-barres .notre {
+    background: var(--acc);
+  }
+
+  .pouls-barres .adverse {
+    background: #a98bff;
+  }
+
+  .pouls-lib {
+    font-size: 12.5px;
+  }
+
+  /* ── Train › Attribution : une carte par jour ── */
+  .flotte-jours {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .flotte-copier {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .flotte-jour {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  .flotte-jour-tete {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .flotte-postes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .flotte-poste {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-height: 64px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    min-width: 0;
+  }
+
+  .flotte-poste > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .flotte-role {
+    font-size: 11.5px !important;
+    color: var(--dim);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .flotte-poste .nom {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 760px) {
+  .entete-barre {
+    padding: 0 8px 0 12px;
+  }
+
+  .entete-barre .marque {
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .nav-icones .icone-nav {
+    min-width: 40px;
+  }
+
+  .contexte-pastille {
+    padding: 0 10px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 760px) {
+  .flotte-horaire {
+    grid-column: 1 / -1;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--dim);
+    margin-top: 2px;
+  }
+
+  .flotte-copier {
+    font-size: 14px;
+    width: 100%;
+  }
+}

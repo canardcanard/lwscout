@@ -84,6 +84,36 @@ export const de: Record<Cle, string> = {
   'admin.quoi-parametrage': 'die Zugeinrichtung',
 
   'commun.total': 'Gesamt',
+
+  'commun.trier-par': 'Sortieren nach',
+
+  'commun.tri-croissant': 'Aufsteigend',
+
+  'commun.tri-decroissant': 'Absteigend',
+
+  'commun.en-savoir-plus': 'Mehr erfahren',
+
+  'contexte.sem': "Wo. {n}",
+
+  'contexte.titre': "Deine Auswahl",
+
+  'contexte.termine': "Fertig",
+
+  'vs.part-alliance': "Anteil der Allianz",
+
+  'vs.ecart-premier': "Abstand zu Nr. 1",
+
+  'vs.avance-de': "Vorsprung von {nom}",
+
+  'vs.total-du-jour': "Tagessumme",
+
+  'vs.pouls': "Woche im Überblick",
+
+  'vs.rechercher': "Spieler suchen",
+
+  'vs.aucun-resultat': "Kein Spieler passt zu „{q}“.",
+
+  'vs.glisser': "Karte wischen, um den Tag zu wechseln",
   'commun.alliance': 'Allianz',
   'commun.jour-n': 'Tag {n}',
   'commun.onglet': 'Reiter',
@@ -299,4 +329,45 @@ export const de: Record<Cle, string> = {
     'Keine Stärke- oder VS-Erfassung nennt die Mitglieder der Allianz: die Vorlage wäre leer.',
   't1.lecture': 'Gespeicherter T1 wird gelesen…',
   't1.renseignes': '{n} von {total} T1 ausgefüllt',
+  'mobile.fermer': "Schließen",
+  'mobile.n-semaines': "{n} Woche(n)",
+  'mobile.semaine-dates': "Woche · {dates}",
+  'mobile.vs-titre': "Duell der Woche",
+  'mobile.vs-sous': "Beide Allianzen im direkten Vergleich, Tag für Tag. Wische über die Karten, um den Tag zu wechseln.",
+  'mobile.total-calcule': "Summe der erfassten Tage · die Rangliste des Spiels ist noch nicht veröffentlicht",
+  'mobile.total-publie': "Vom Spiel veröffentlichte Rangliste · enthält nicht erfasste Tage",
+  'mobile.enregistre': "Erfasst {quand} · vor {duree}",
+  'mobile.pas-encore': "Noch nicht erfasst",
+  'mobile.jour-pas-enregistre': "Dieser Tag ist noch nicht erfasst.",
+  'mobile.scores-arrivent': "Die Punkte kommen nach Ende des Spieltags.",
+  'mobile.non-enregistre': "nicht erfasst",
+  'mobile.top': "Top {n} · {total} Spieler",
+  'mobile.touchez-detail': "Tippe auf eine Zeile für Details",
+  'mobile.serveur': "Server {n}",
+  'mobile.publie': "Veröffentlicht am {date} um {heure} · nur lesen",
+  'mobile.chargement': "Wird geladen…",
+  'mobile.chargement-texte': "Veröffentlichte Erfassungen werden gelesen.",
+  'mobile.pas-commence': "Diese Woche hat noch nicht begonnen",
+  'mobile.pas-commence-texte': "Die ersten Zahlen kommen nach dem ersten Spieltag, am {date}.",
+  'mobile.rien': "Hier gibt es noch nichts",
+  'mobile.rien-texte': "Für diese Allianz ist diese Woche nichts veröffentlicht. Öffne oben die Auswahl, um eine andere zu wählen.",
+  'mobile.dons-sous': "Die Spenden jedes Mitglieds in dieser Woche.",
+  'mobile.total-semaine': "Wochensumme",
+  'mobile.donateurs': "{n} Spender von {total} Mitgliedern",
+  'mobile.dons-manquants': "Keine Erfassung am {jours}: die Summe berücksichtigt das",
+  'mobile.par-total': "Nach Summe",
+  'mobile.par-nom': "Nach Name",
+  'mobile.puissance-sous': "Die Heldenstärke der Mitglieder.",
+  'mobile.puissance-heros': "Heldenstärke · {n} Mitglieder",
+  'mobile.progression-depuis': "Fortschritt seit {ref}",
+  'mobile.progression-sans': "Fortschritt: keine Erfassung in {ref}",
+  'mobile.aucun-t1': "Kein T1-Spieler in dieser Liga.",
+  'mobile.heros': "Helden",
+  'mobile.armee': "Armee",
+  'mobile.niveau': "Stufe",
+  'mobile.train-sous': "Wer fährt, wer ist VIP, Tag für Tag.",
+  'mobile.attribution': "Zuteilung",
+  'mobile.personnalisation': "Anpassung",
+  'mobile.aujourdhui': "Heute",
+  'mobile.non-attribue': "Nicht zugeteilt",
 }

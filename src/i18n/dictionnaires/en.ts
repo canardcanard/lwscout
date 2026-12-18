@@ -84,6 +84,36 @@ export const en: Record<Cle, string> = {
   'admin.quoi-parametrage': 'the train setup',
 
   'commun.total': 'Total',
+
+  'commun.trier-par': 'Sort by',
+
+  'commun.tri-croissant': 'Ascending',
+
+  'commun.tri-decroissant': 'Descending',
+
+  'commun.en-savoir-plus': 'More info',
+
+  'contexte.sem': "Wk {n}",
+
+  'contexte.titre': "Your selection",
+
+  'contexte.termine': "Done",
+
+  'vs.part-alliance': "Share of alliance",
+
+  'vs.ecart-premier': "Gap to #1",
+
+  'vs.avance-de': "{nom} leads by",
+
+  'vs.total-du-jour': "Day total",
+
+  'vs.pouls': "Week at a glance",
+
+  'vs.rechercher': "Search a player",
+
+  'vs.aucun-resultat': "No player matches “{q}”.",
+
+  'vs.glisser': "Swipe the card to change day",
   'commun.alliance': 'Alliance',
   'commun.jour-n': 'day {n}',
   'commun.onglet': 'Tab',
@@ -294,4 +324,45 @@ export const en: Record<Cle, string> = {
   't1.aucun-membre-quoi': 'No power or VS record names the alliance’s members: the template would be empty.',
   't1.lecture': 'Reading the saved T1…',
   't1.renseignes': '{n} of {total} T1 filled in',
+  'mobile.fermer': "Close",
+  'mobile.n-semaines': "{n} week(s)",
+  'mobile.semaine-dates': "Week · {dates}",
+  'mobile.vs-titre': "This week's duel",
+  'mobile.vs-sous': "Both alliances head to head, day by day. Swipe the cards to change day.",
+  'mobile.total-calcule': "Sum of recorded days · the game's ranking isn't published yet",
+  'mobile.total-publie': "Ranking published by the game · includes unrecorded days",
+  'mobile.enregistre': "Recorded {quand} · {duree} ago",
+  'mobile.pas-encore': "Not recorded yet",
+  'mobile.jour-pas-enregistre': "This day isn't recorded yet.",
+  'mobile.scores-arrivent': "Scores arrive after the game day ends.",
+  'mobile.non-enregistre': "not recorded",
+  'mobile.top': "Top {n} · {total} players",
+  'mobile.touchez-detail': "Tap a row for details",
+  'mobile.serveur': "server {n}",
+  'mobile.publie': "Published {date} at {heure} · read only",
+  'mobile.chargement': "Loading…",
+  'mobile.chargement-texte': "Reading published records.",
+  'mobile.pas-commence': "This week hasn't started yet",
+  'mobile.pas-commence-texte': "The first numbers arrive after the first game day, on {date}.",
+  'mobile.rien': "Nothing to show here yet",
+  'mobile.rien-texte': "No record is published for this alliance this week. Open the selection at the top to pick another one.",
+  'mobile.dons-sous': "Each member's donations this week.",
+  'mobile.total-semaine': "Week total",
+  'mobile.donateurs': "{n} donors out of {total} members",
+  'mobile.dons-manquants': "No record on {jours}: the total accounts for it",
+  'mobile.par-total': "By total",
+  'mobile.par-nom': "By name",
+  'mobile.puissance-sous': "Members' hero power.",
+  'mobile.puissance-heros': "Hero power · {n} members",
+  'mobile.progression-depuis': "Progress since {ref}",
+  'mobile.progression-sans': "Progress: no record in {ref}",
+  'mobile.aucun-t1': "No T1 player in this league.",
+  'mobile.heros': "Hero",
+  'mobile.armee': "Army",
+  'mobile.niveau': "Level",
+  'mobile.train-sous': "Who drives, who is VIP, day by day.",
+  'mobile.attribution': "Assignment",
+  'mobile.personnalisation': "Customisation",
+  'mobile.aujourdhui': "Today",
+  'mobile.non-attribue': "Unassigned",
 }

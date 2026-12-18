@@ -16,6 +16,7 @@
  * brouillon de ce navigateur jusqu'au bouton « Enregistrer » (collection `train`).
  */
 
+import { ListeMobile } from '../ui/ListeMobile'
 import { useMemo, useState } from 'react'
 import { duree, nombre, puissance } from '../data/format'
 import { nomDuJour, t, type Cle } from '../i18n'
@@ -191,6 +192,7 @@ export function VueTrain() {
           </select>
         </label>
         <Segments<Onglet>
+          className="onglets-principaux"
           label={t('commun.sous-onglet')}
           valeur={onglet}
           surChoix={setOnglet}
@@ -439,6 +441,7 @@ function Personnalisation({
     [semaine, reglage, objectifs],
   )
   const jours = Array.from({ length: VS_JOURS }, (_, i) => i)
+  const [expl, setExpl] = useState(false)
 
   return (
     <>
@@ -454,7 +457,11 @@ function Personnalisation({
               surValeur={(v) => fixeEco(alliance, ligue, iso, v)}
             />
           </label>
-          <span className="tertiaire" style={{ fontSize: 11.5 }}>
+          <span
+            className={`tertiaire explication-eco${expl ? ' deplie' : ''}`}
+            style={{ fontSize: 11.5 }}
+            onClick={() => setExpl(!expl)}
+          >
             {reglage.eco === null
               ? t('train.sans-plafond')
               : t('train.plafond', { n: nombre(reglage.eco) })}{' '}
@@ -484,7 +491,13 @@ function Personnalisation({
               lignes={lignes.map((l) => [l.nom, ...l.jours.map((c) => c.retenu), l.total])}
             />
           </TeteTableau>
-          <div className="cadre-tableau">
+          <PersonnalisationMobile
+            alliance={alliance}
+            ligue={ligue}
+            iso={iso}
+            lignes={lignes}
+          />
+          <div className="cadre-tableau remplace-mobile">
             <table className="donnees table-train">
               <thead>
                 <tr>
@@ -617,6 +630,130 @@ function Personnalisation({
         </>
       )}
     </>
+  )
+}
+
+/**
+ * LA PERSONNALISATION SUR TÉLÉPHONE — un jour à la fois.
+ *
+ * Le tableau fait un joueur × six jours × (score + case) : 1 100 px de large. Sur un
+ * téléphone on choisit le JOUR en haut (puce), puis on lit la liste des joueurs avec leur
+ * score et leur case de dérogation à portée de pouce. « Total » montre la semaine.
+ * Mêmes données, mêmes gestes (`fixeMode`, `basculeDerogation`) que le tableau.
+ */
+function PersonnalisationMobile({
+  alliance,
+  ligue,
+  iso,
+  lignes,
+}: {
+  alliance: string
+  ligue: number
+  iso: string
+  lignes: LigneTrainVs[]
+}) {
+  const { admin } = useAcces()
+  const reglage = useReglageSemaine(alliance, ligue, iso)
+  const objectifs = useDossier(alliance, ligue).objectifs
+  const [jour, setJour] = useState<number | 'total'>(0)
+  const jours = Array.from({ length: VS_JOURS }, (_, i) => i)
+
+  if (jour === 'total') {
+    return (
+      <div className="seulement-mobile">
+        <Segments<string>
+          label={t('train.personnalisation')}
+          valeur="total"
+          surChoix={(v) => setJour(v === 'total' ? 'total' : Number(v))}
+          options={[...jours.map((i): [string, string] => [String(i), nomDuJour(i, 'court')]), ['total', t('commun.total')]]}
+        />
+        <ListeMobile
+          lignes={[...lignes]
+            .sort((a, b) => b.total - a.total)
+            .map((l, k) => ({
+              cle: l.uid,
+              rang: k + 1,
+              titre: l.nom,
+              sous: l.total < l.somme ? `${t('train.plafonne')} · ${nombre(l.somme)}` : undefined,
+              valeur: nombre(l.total),
+            }))}
+          total={{ libelle: t('commun.total'), valeur: nombre(lignes.reduce((x, l) => x + l.total, 0)) }}
+        />
+      </div>
+    )
+  }
+
+  const obj = objectifDuJour(objectifs, jour)
+  const sansObjectif = obj === null
+  const cases = lignes.map((l) => l.jours[jour])
+  const ok = cases.filter((c) => c.atteint).length
+  const juges = cases.filter((c) => c.atteint !== null).length
+  const releve = cases.some((c) => c.retenu !== null)
+
+  return (
+    <div className="seulement-mobile perso-mobile">
+      <Segments<string>
+        label={t('train.personnalisation')}
+        valeur={String(jour)}
+        surChoix={(v) => setJour(v === 'total' ? 'total' : Number(v))}
+        options={[...jours.map((i): [string, string] => [String(i), nomDuJour(i, 'court')]), ['total', t('commun.total')]]}
+      />
+      <div className="perso-mobile-jour">
+        <label className="champ">
+          <span>{t('train.mode-du', { jour: nomDuJour(jour) })}</span>
+          <select
+            disabled={!admin}
+            value={reglage.modes[jour] ?? 'normal'}
+            onChange={(e) => fixeMode(alliance, ligue, iso, jour, e.target.value as ModeJour)}
+          >
+            {MODES_JOUR.map((m) => (
+              <option key={m.cle} value={m.cle}>
+                {t(`mode.${m.cle}` as Cle)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="perso-mobile-obj">
+          <span>{sansObjectif ? t('train.sans-objectif') : t('train.obj', { n: puissance(obj) })}</span>
+          {juges > 0 && <strong>{ok}/{juges} ✔</strong>}
+        </div>
+      </div>
+      <ul className="perso-mobile-liste">
+        {lignes.map((l) => {
+          const c = l.jours[jour]
+          const sansReleve = c.brut === null
+          return (
+            <li key={l.uid}>
+              <label>
+                <span className="lm-corps">
+                  <span className="lm-titre">{l.nom}</span>
+                  {c.brut !== null && c.brut !== c.retenu && (
+                    <span className="lm-sous">{t('train.score-brut', { n: nombre(c.brut) })}</span>
+                  )}
+                </span>
+                <span
+                  className={`lm-valeur ${c.atteint === null ? 'tertiaire' : c.atteint ? 'atteint' : 'manque'}`}
+                >
+                  {c.retenu === null ? '—' : nombre(c.retenu)}
+                  {c.atteint !== null && (c.atteint ? ' ✔' : ' ✘')}
+                </span>
+                <input
+                  type="checkbox"
+                  checked={c.derogation}
+                  disabled={!admin || sansObjectif || sansReleve}
+                  aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(jour) })}
+                  onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, jour)}
+                />
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="lm-total">
+        <span>{t('commun.total')}</span>
+        <span>{releve ? nombre(cases.reduce((x, c) => x + (c.retenu ?? 0), 0)) : '—'}</span>
+      </div>
+    </div>
   )
 }
 

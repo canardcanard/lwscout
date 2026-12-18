@@ -84,6 +84,36 @@ export const ru: Record<Cle, string> = {
   'admin.quoi-parametrage': 'настройка поездов',
 
   'commun.total': 'Итого',
+
+  'commun.trier-par': 'Сортировать по',
+
+  'commun.tri-croissant': 'По возрастанию',
+
+  'commun.tri-decroissant': 'По убыванию',
+
+  'commun.en-savoir-plus': 'Подробнее',
+
+  'contexte.sem': "Нед. {n}",
+
+  'contexte.titre': "Ваш выбор",
+
+  'contexte.termine': "Готово",
+
+  'vs.part-alliance': "Доля альянса",
+
+  'vs.ecart-premier': "Отставание от №1",
+
+  'vs.avance-de': "Преимущество {nom}",
+
+  'vs.total-du-jour': "Итог дня",
+
+  'vs.pouls': "Пульс недели",
+
+  'vs.rechercher': "Найти игрока",
+
+  'vs.aucun-resultat': "Нет игроков по запросу «{q}».",
+
+  'vs.glisser': "Проведите по карточке, чтобы сменить день",
   'commun.alliance': 'Альянс',
   'commun.jour-n': 'день {n}',
   'commun.onglet': 'Вкладка',
@@ -296,4 +326,45 @@ export const ru: Record<Cle, string> = {
     'Ни одна запись мощи или VS не называет участников альянса: шаблон был бы пустым.',
   't1.lecture': 'Чтение сохранённого T1…',
   't1.renseignes': 'заполнено T1: {n} из {total}',
+  'mobile.fermer': "Закрыть",
+  'mobile.n-semaines': "Недель: {n}",
+  'mobile.semaine-dates': "Неделя · {dates}",
+  'mobile.vs-titre': "Дуэль недели",
+  'mobile.vs-sous': "Два альянса лицом к лицу, день за днём. Листайте карточки, чтобы сменить день.",
+  'mobile.total-calcule': "Сумма записанных дней · рейтинг игры ещё не опубликован",
+  'mobile.total-publie': "Рейтинг, опубликованный игрой · включает незаписанные дни",
+  'mobile.enregistre': "Записано {quand} · {duree} назад",
+  'mobile.pas-encore': "Ещё не записано",
+  'mobile.jour-pas-enregistre': "Этот день ещё не записан.",
+  'mobile.scores-arrivent': "Очки появятся после окончания игрового дня.",
+  'mobile.non-enregistre': "не записано",
+  'mobile.top': "Топ {n} · игроков: {total}",
+  'mobile.touchez-detail': "Нажмите на строку для подробностей",
+  'mobile.serveur': "сервер {n}",
+  'mobile.publie': "Опубликовано {date} в {heure} · только чтение",
+  'mobile.chargement': "Загрузка…",
+  'mobile.chargement-texte': "Чтение опубликованных записей.",
+  'mobile.pas-commence': "Эта неделя ещё не началась",
+  'mobile.pas-commence-texte': "Первые цифры появятся после первого игрового дня, {date}.",
+  'mobile.rien': "Пока нечего показать",
+  'mobile.rien-texte': "Для этого альянса на этой неделе ничего не опубликовано. Откройте выбор вверху, чтобы выбрать другой.",
+  'mobile.dons-sous': "Пожертвования каждого участника на этой неделе.",
+  'mobile.total-semaine': "Итог недели",
+  'mobile.donateurs': "Жертвовали: {n} из {total}",
+  'mobile.dons-manquants': "Нет записи за {jours}: итог это учитывает",
+  'mobile.par-total': "По сумме",
+  'mobile.par-nom': "По имени",
+  'mobile.puissance-sous': "Сила героев участников.",
+  'mobile.puissance-heros': "Сила героев · участников: {n}",
+  'mobile.progression-depuis': "Рост с {ref}",
+  'mobile.progression-sans': "Рост: нет записи в {ref}",
+  'mobile.aucun-t1': "В этой лиге нет игроков T1.",
+  'mobile.heros': "Герои",
+  'mobile.armee': "Армия",
+  'mobile.niveau': "Уровень",
+  'mobile.train-sous': "Кто ведёт, кто VIP, день за днём.",
+  'mobile.attribution': "Назначение",
+  'mobile.personnalisation': "Настройка",
+  'mobile.aujourdhui': "Сегодня",
+  'mobile.non-attribue': "Не назначено",
 }

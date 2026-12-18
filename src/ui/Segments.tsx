@@ -4,14 +4,16 @@ export function Segments<T extends string>({
   options,
   surChoix,
   label,
+  className,
 }: {
+  className?: string
   valeur: T
   options: [T, string][]
   surChoix: (v: T) => void
   label: string
 }) {
   return (
-    <div className="segments" role="group" aria-label={label}>
+    <div className={`segments${className ? ` ${className}` : ''}`} role="group" aria-label={label}>
       {options.map(([v, lib]) => (
         <button
           key={v}

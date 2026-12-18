@@ -45,6 +45,7 @@ import { Segments } from '../ui/Segments'
 import { SelecteurAllianceSuivie } from '../ui/SelecteurAllianceSuivie'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
+import { ListeMobile } from '../ui/ListeMobile'
 import type { Integration } from '../ui/SelecteurLigue'
 
 const DATE_HEURE = {
@@ -196,6 +197,11 @@ function Releve({
     [doc, reference, tri.colonne, tri.sens],
   )
   const evolutionTotale = totalDe(lignes.map((l) => l.evolution))
+  // La barre de la liste mobile suit la colonne triée (héros par défaut).
+  const valeurBarre = (l: (typeof lignes)[number]) =>
+    (tri.colonne === 'armyPower' ? l.armyPower : tri.colonne === 'power' ? l.power : l.heroPower) ?? 0
+  const maxBarre = Math.max(1, ...lignes.map(valeurBarre))
+  const barreDe = (l: (typeof lignes)[number]) => valeurBarre(l) / maxBarre
 
   const Th = ({
     c,
@@ -276,7 +282,45 @@ function Releve({
               ])}
             />
           </TeteTableau>
-          <div className="cadre-tableau">
+          <ListeMobile<ColPuissance>
+            tri={tri}
+            options={[
+              ['heroPower', t('puissance.heros')],
+              ['armyPower', t('puissance.armee')],
+              ['power', t('puissance.totale')],
+              ['lv', t('puissance.niveau')],
+              ['evolution', t('puissance.evolution')],
+              ['nom', t('col.nom')],
+            ]}
+            lignes={lignes.map((l, i) => ({
+              barre: barreDe(l),
+              cle: l.uid,
+              rang: i + 1,
+              titre: l.nom,
+              sous: l.lv !== null && l.lv !== undefined ? `${t('puissance.niveau')} ${l.lv}` : undefined,
+              valeur:
+                tri.colonne === 'armyPower'
+                  ? puissance(l.armyPower)
+                  : tri.colonne === 'power'
+                    ? puissance(l.power)
+                    : puissance(l.heroPower),
+              valeurSous: (
+                <span style={{ color: teinte(l.evolution) }}>{evolutionDit(l.evolution)}</span>
+              ),
+              details: [
+                [t('puissance.heros'), puissance(l.heroPower)],
+                [t('puissance.armee'), puissance(l.armyPower)],
+                [t('puissance.totale'), puissance(l.power)],
+                [t('puissance.niveau'), l.lv ?? '—'],
+                [t('puissance.evolution'), <span style={{ color: teinte(l.evolution) }}>{evolutionDit(l.evolution)}</span>],
+              ],
+            }))}
+            total={{
+              libelle: t('commun.total'),
+              valeur: puissance(totalDe(lignes.map((l) => l.heroPower))),
+            }}
+          />
+          <div className="cadre-tableau remplace-mobile">
             <table className="donnees">
               <thead>
                 <tr>

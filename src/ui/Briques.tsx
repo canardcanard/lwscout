@@ -6,7 +6,7 @@
  * elles le peignent. C'est ce qui fait qu'un changement de source ne les touche pas.
  */
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useModeSource } from '../data'
 import type { Etat } from '../data'
 import { t } from '../i18n'
@@ -154,13 +154,25 @@ export function EnteteVue({
   quoi: string
   droite?: ReactNode
 }) {
+  // Sur téléphone, l'explication est repliée derrière « ⓘ » : elle prenait trois lignes
+  // avant le premier chiffre. Sur ordinateur le bouton est masqué et le texte toujours là.
+  const [info, setInfo] = useState(false)
   return (
     <>
       <div className="titre-vue">
         <h1>{titre}</h1>
+        <button
+          type="button"
+          className="bouton-info"
+          aria-expanded={info}
+          aria-label={t('commun.en-savoir-plus')}
+          onClick={() => setInfo(!info)}
+        >
+          i
+        </button>
         {droite}
       </div>
-      <p className="sous-titre">{quoi}</p>
+      <p className={`sous-titre${info ? ' deplie' : ''}`}>{quoi}</p>
     </>
   )
 }

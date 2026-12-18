@@ -84,6 +84,36 @@ export const tr: Record<Cle, string> = {
   'admin.quoi-parametrage': 'tren ayarları',
 
   'commun.total': 'Toplam',
+
+  'commun.trier-par': 'Sırala',
+
+  'commun.tri-croissant': 'Artan',
+
+  'commun.tri-decroissant': 'Azalan',
+
+  'commun.en-savoir-plus': 'Daha fazla bilgi',
+
+  'contexte.sem': "Hf. {n}",
+
+  'contexte.titre': "Seçimin",
+
+  'contexte.termine': "Tamam",
+
+  'vs.part-alliance': "İttifak payı",
+
+  'vs.ecart-premier': "1. ile fark",
+
+  'vs.avance-de': "{nom} önde",
+
+  'vs.total-du-jour': "Günün toplamı",
+
+  'vs.pouls': "Haftanın nabzı",
+
+  'vs.rechercher': "Oyuncu ara",
+
+  'vs.aucun-resultat': "“{q}” ile eşleşen oyuncu yok.",
+
+  'vs.glisser': "Günü değiştirmek için kartı kaydır",
   'commun.alliance': 'İttifak',
   'commun.jour-n': '{n}. gün',
   'commun.onglet': 'Sekme',
@@ -294,4 +324,45 @@ export const tr: Record<Cle, string> = {
   't1.aucun-membre-quoi': 'Hiçbir güç veya VS kaydı ittifak üyelerini adlandırmıyor: şablon boş olurdu.',
   't1.lecture': 'Kayıtlı T1 okunuyor…',
   't1.renseignes': '{total} kişiden {n} T1 girildi',
+  'mobile.fermer': "Kapat",
+  'mobile.n-semaines': "{n} hafta",
+  'mobile.semaine-dates': "Hafta · {dates}",
+  'mobile.vs-titre': "Haftanın düellosu",
+  'mobile.vs-sous': "İki ittifak karşı karşıya, gün gün. Günü değiştirmek için kartları kaydırın.",
+  'mobile.total-calcule': "Kaydedilen günlerin toplamı · oyunun sıralaması henüz yayınlanmadı",
+  'mobile.total-publie': "Oyunun yayınladığı sıralama · kaydedilmeyen günleri içerir",
+  'mobile.enregistre': "Kaydedildi {quand} · {duree} önce",
+  'mobile.pas-encore': "Henüz kaydedilmedi",
+  'mobile.jour-pas-enregistre': "Bu gün henüz kaydedilmedi.",
+  'mobile.scores-arrivent': "Puanlar oyun günü bitince gelir.",
+  'mobile.non-enregistre': "kaydedilmedi",
+  'mobile.top': "İlk {n} · {total} oyuncu",
+  'mobile.touchez-detail': "Ayrıntı için bir satıra dokunun",
+  'mobile.serveur': "sunucu {n}",
+  'mobile.publie': "{date} {heure} tarihinde yayınlandı · salt okunur",
+  'mobile.chargement': "Yükleniyor…",
+  'mobile.chargement-texte': "Yayınlanan kayıtlar okunuyor.",
+  'mobile.pas-commence': "Bu hafta henüz başlamadı",
+  'mobile.pas-commence-texte': "İlk rakamlar ilk oyun gününden sonra, {date} tarihinde gelir.",
+  'mobile.rien': "Şimdilik gösterilecek bir şey yok",
+  'mobile.rien-texte': "Bu ittifak için bu hafta yayınlanmış kayıt yok. Başka birini seçmek için üstteki seçimi açın.",
+  'mobile.dons-sous': "Her üyenin bu haftaki bağışları.",
+  'mobile.total-semaine': "Haftalık toplam",
+  'mobile.donateurs': "{total} üyeden {n} bağışçı",
+  'mobile.dons-manquants': "{jours} için kayıt yok: toplam bunu hesaba katar",
+  'mobile.par-total': "Toplama göre",
+  'mobile.par-nom': "Ada göre",
+  'mobile.puissance-sous': "Üyelerin kahraman gücü.",
+  'mobile.puissance-heros': "Kahraman gücü · {n} üye",
+  'mobile.progression-depuis': "{ref} itibarıyla ilerleme",
+  'mobile.progression-sans': "İlerleme: {ref} için kayıt yok",
+  'mobile.aucun-t1': "Bu ligde T1 oyuncusu yok.",
+  'mobile.heros': "Kahraman",
+  'mobile.armee': "Ordu",
+  'mobile.niveau': "Seviye",
+  'mobile.train-sous': "Kim sürüyor, kim VIP, gün gün.",
+  'mobile.attribution': "Atama",
+  'mobile.personnalisation': "Özelleştirme",
+  'mobile.aujourdhui': "Bugün",
+  'mobile.non-attribue': "Atanmadı",
 }

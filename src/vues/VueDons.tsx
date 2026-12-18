@@ -39,6 +39,7 @@ import { EnteteVue, Flux, Vide } from '../ui/Briques'
 import { SelecteurAllianceSuivie } from '../ui/SelecteurAllianceSuivie'
 import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
+import { ListeMobile } from '../ui/ListeMobile'
 import type { Integration } from '../ui/SelecteurLigue'
 
 const DATE_HEURE = {
@@ -193,7 +194,36 @@ function Semaine({ semaine, maintenant }: { semaine: SemaineDons; maintenant: nu
               ])}
             />
           </TeteTableau>
-          <div className="cadre-tableau">
+          <ListeMobile<ColDons>
+            tri={tri}
+            options={[
+              ['weekly', t('commun.total')],
+              ...CLES_JOURS_DONS.map((c): [ColDons, string] => [c, nomJourDons(c)]),
+              ['nom', t('col.nom')],
+            ]}
+            lignes={lignes.map((l, i) => {
+              const j = CLES_JOURS_DONS.indexOf(tri.colonne as (typeof CLES_JOURS_DONS)[number])
+              const v = j >= 0 ? (l.jours[j] ?? 0) : l.weekly
+              const max = Math.max(
+                1,
+                ...lignes.map((x) => (j >= 0 ? (x.jours[j] ?? 0) : x.weekly)),
+              )
+              return {
+                barre: v / max,
+                cle: l.uid,
+                rang: i + 1,
+                titre: l.nom,
+                sous: j >= 0 ? `${t('commun.total')} ${nombre(l.weekly)}` : undefined,
+                valeur: j >= 0 ? points(l.jours[j]) : nombre(l.weekly),
+                details: [
+                  ...CLES_JOURS_DONS.map((c, k): [string, string] => [nomJourDons(c), points(l.jours[k])]),
+                  [t('commun.total'), nombre(l.weekly)],
+                ],
+              }
+            })}
+            total={{ libelle: t('commun.total'), valeur: nombre(total) }}
+          />
+          <div className="cadre-tableau remplace-mobile">
             <table className="donnees">
               <thead>
                 <tr>
