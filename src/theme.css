@@ -2642,3 +2642,73 @@ table.donnees thead th .fleche {
     white-space: nowrap;
   }
 }
+
+/* ── sur téléphone : les rangées de choix défilent, elles ne passent plus à la ligne ── */
+
+/*
+ * LA CONVENTION MOBILE DES SEGMENTS (2026-12-18). Une rangée de choix exclusifs —
+ * semaines, jours, sous-onglets, alliances du duel — reste sur UNE ligne et se fait
+ * glisser au doigt, comme les onglets défilants d'Android ou les filtres des applis
+ * mobiles. Passée à la ligne, la pilule devenait un bloc à deux étages où l'on ne
+ * distinguait plus l'ordre des choix (« Semaine 4 » seule sous les trois autres).
+ *
+ * Le segment actif est ramené à l'écran par `ui/segmentsVisibles.ts`. Le dernier segment
+ * coupé au bord dit, à lui seul, qu'il y a de la suite : pas de flèche à ajouter.
+ */
+.segments {
+  position: relative;
+}
+
+@media (max-width: 760px) {
+  .segments {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .segments::-webkit-scrollbar {
+    display: none;
+  }
+
+  .segment {
+    flex: none;
+    padding: 6px 13px;
+  }
+
+  /* Le duel : les deux colonnes fixes (190 + 125 px) débordaient d'un écran de 360 px. */
+  .duel-nom {
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .duel-jauge {
+    flex: 0 0 44px;
+  }
+
+  .duel-score {
+    width: auto;
+    text-align: right;
+  }
+
+  /* « Économie de la semaine » : le libellé passe au-dessus du champ au lieu de pousser
+     le champ hors de la carte. */
+  .champ-eco {
+    flex-direction: column;
+    align-items: stretch;
+    white-space: normal;
+    width: 100%;
+  }
+
+  /* Les tableaux défilent dans leur cadre : on garde un peu de hauteur pour la barre du
+     bas et le journal. */
+  .cadre-tableau {
+    max-height: calc(100vh - 200px);
+  }
+}

@@ -125,14 +125,19 @@ export function VueTrain() {
   // Sans choix, la page s'ouvre sur la LIGUE PRÉCÉDENTE (demande d'Anthony du 2026-12-17) :
   // c'est elle qui fait la flotte de la ligue en cours. Sa dernière semaine publiée, sinon
   // sa semaine 4.
+  //
+  // MAIS SEULEMENT SI ELLE A UN VS (demande d'Anthony du 2026-12-18) : sans aucune semaine
+  // VS publiée dans la ligue précédente, l'attribution n'aurait aucun classement à lire et
+  // tomberait sur une grille vide. La page s'ouvre alors sur la ligue en cours.
   const precedente = (ligueDe(courante)?.ligue ?? 1) - 1
+  const precedenteAUnVs = publieesVs.some((i) => ligueDe(i)?.ligue === precedente)
   const parDefaut =
-    precedente > 0
+    precedente > 0 && precedenteAUnVs
       ? (toutesSemaines
           .filter((i) => ligueDe(i)?.ligue === precedente)
           .sort()
           .pop() ?? isoDeLigue(precedente, 4))
-      : null
+      : courante
   const ouverte = semaineOuverte(semaineChoisie ?? parDefaut, publieesVs, courante)
   const ligue = ligueDe(ouverte)?.ligue ?? 0
 
