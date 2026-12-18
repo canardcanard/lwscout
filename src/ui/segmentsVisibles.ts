@@ -191,7 +191,11 @@ function fixeLargeurs(rangee: HTMLElement): void {
     b.style.minWidth = ''
     const graisse = b.style.fontWeight
     b.style.fontWeight = '700'
-    const large = b.getBoundingClientRect().width
+    // `offsetWidth` et non `getBoundingClientRect()` : le choix actif joue une animation
+    // d'apparition (`scale(0.9)` → 1), et une mesure prise pendant ce rétrécissement
+    // réservait 10 % de trop peu — le bouton « Vs », actif à l'ouverture, faisait alors
+    // bouger toute la rangée. `offsetWidth` lit la mise en page, sans les transformations.
+    const large = b.offsetWidth
     b.style.fontWeight = graisse
     if (large > 0) {
       // +1 px : la graisse 650 du choix actif peut arrondir au pixel du dessus.
