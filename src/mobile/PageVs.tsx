@@ -27,7 +27,7 @@ import {
   type OrigineReleve,
 } from '../data/vs'
 import { formatDate, t } from '../i18n'
-import { useCtx } from './AppMobile'
+import { useCtx } from './selection'
 import { entree, plie, pousse, Recherche, reduit, Seg, Tete, useCompte } from './briques'
 import { VideSemaine } from './VideSemaine'
 

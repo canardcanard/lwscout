@@ -1,0 +1,261 @@
+/**
+ * LA CONSOLE SUR ORDINATEUR ET TABLETTE — un en-tête qui porte la navigation et l'alliance,
+ * puis une page à la fois (VS, Dons, Puissance, Train), avec la ligue et la semaine en tête.
+ *
+ * Elle partage la sélection du téléphone (`mobile/selection.tsx`) : changer ici, c'est
+ * changer là-bas. Bot et Réglages gardent l'ossature historique.
+ */
+
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { PorteAlliance } from '../acces/Acces'
+import { battementFrais, SEUIL_MUET_MS } from '../data/format'
+import { useBots, useHorloge } from '../data/hooks'
+import { datesDe, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
+import { libelleAllianceSuivie } from '../data/membres'
+import { LANGUES, estLangue, t } from '../i18n'
+import { useLangue } from '../i18n/Langue'
+import { Ctx, useSelection, type Contexte, type PageConsole } from '../mobile/selection'
+import { choisisSemaine } from '../reglages/semaineLigue'
+import { PageDonsB } from './PageDonsB'
+import { PagePuissanceB } from './PagePuissanceB'
+import { PageTrainB } from './PageTrainB'
+import { PageVsB } from './PageVsB'
+import { SegB } from './briques'
+import '../mobile/polices.css'
+import './bureau.css'
+
+const PAGES: PageConsole[] = ['vs', 'dons', 'puissance', 'train']
+
+const TITRES: Record<PageConsole, () => [string, string]> = {
+  vs: () => [t('mobile.vs-titre'), t('bureau.vs-sous')],
+  dons: () => [t('page.dons'), t('bureau.dons-sous')],
+  puissance: () => [t('page.puissance'), t('bureau.puissance-sous')],
+  train: () => [t('page.train'), t('bureau.train-sous')],
+}
+
+export function AppBureau({ page }: { page: PageConsole }) {
+  const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, ouvreLigue, memorise, ouvert } =
+    useSelection()
+  const [menu, setMenu] = useState(false)
+  const [ep, setEp] = useState(0)
+  const principal = useRef<HTMLElement>(null)
+
+  // L'entrée des lignes se rejoue quand la page ou la sélection change.
+  const cleEp = `${page}|${cle}|${ouverte}`
+  const dernierEp = useRef(cleEp)
+  useEffect(() => {
+    if (dernierEp.current !== cleEp) {
+      dernierEp.current = cleEp
+      setEp((e) => e + 1)
+    }
+    principal.current?.scrollTo({ top: 0 })
+  }, [cleEp])
+
+  useEffect(() => {
+    if (!menu) return
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setMenu(false)
+    document.addEventListener('keydown', k)
+    return () => document.removeEventListener('keydown', k)
+  }, [menu])
+
+  const ctx: Contexte = { alliance, cle, ouverte, courante, ligue: ici.ligue, semaine: ici.semaine, maintenant, page, ep }
+  const [titre, sous] = TITRES[page]()
+  const i = PAGES.indexOf(page)
+
+  return (
+    <Ctx.Provider value={ctx}>
+      <div className="lwd" style={{ '--ac': '#34f5a4', '--rv': '#a98bff' } as CSSProperties}>
+        <div aria-hidden="true" style={{ position: 'absolute', inset: 0, overflow: 'hidden' }}>
+          <div className="blob b1" />
+          <div className="blob b2" />
+          <div className="blob b3" />
+        </div>
+
+        <header className="hdr">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="disp" style={{ fontWeight: 700, fontSize: 21, letterSpacing: '.01em' }}>
+              LW<span style={{ color: 'var(--ac)' }}>SCOUT</span>
+            </div>
+            <span className="chip" style={{ background: 'color-mix(in srgb,var(--ac) 16%,transparent)', color: 'var(--ac)', gap: 8 }}>
+              <span className="dot" />
+              LIVE
+            </span>
+          </div>
+          <nav aria-label={t('app.pages')} className="seg hnav" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+            <span className="ind" aria-hidden="true" style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${Math.max(0, i) * 100}%)` }} />
+            {PAGES.map((p) => (
+              <a key={p} href={`#${p}`} className={`segb disp${p === page ? ' on' : ''}`} aria-current={p === page ? 'page' : undefined}>
+                {t(`page.${p}`)}
+              </a>
+            ))}
+          </nav>
+          <div style={{ flex: 1 }} />
+          {alliances.length > 0 && (
+            <div style={{ position: 'relative' }}>
+              <button type="button" className="al-btn" onClick={() => setMenu(!menu)} aria-haspopup="listbox" aria-expanded={menu}>
+                <span style={{ width: 6, height: 22, borderRadius: 3, background: 'var(--ac)' }} />
+                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
+                  <span className="al-sub" style={{ fontSize: 11, color: 'var(--mu)', fontWeight: 500 }}>
+                    {t('bureau.votre-alliance')}
+                  </span>
+                  {alliance ? libelleAllianceSuivie(alliance) : '—'}
+                </span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--mu)', transition: 'transform .4s cubic-bezier(.34,1.6,.64,1)', transform: `rotate(${menu ? 180 : 0}deg)` }}>
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+              {menu && (
+                <>
+                  <button type="button" aria-label={t('mobile.fermer')} onClick={() => setMenu(false)} style={{ position: 'fixed', inset: 0, zIndex: 20, background: 'transparent', cursor: 'default' }} />
+                  <div role="listbox" aria-label={t('commun.alliance')} className="al-menu">
+                    {alliances.map((a) => {
+                      const on = a.cle === cle
+                      return (
+                        <button
+                          key={a.cle}
+                          type="button"
+                          role="option"
+                          aria-selected={on}
+                          onClick={() => {
+                            memorise(a.cle)
+                            setMenu(false)
+                          }}
+                          style={{ background: on ? 'rgba(255,255,255,.07)' : 'transparent' }}
+                        >
+                          <span>
+                            {libelleAllianceSuivie(a)}
+                            <span style={{ display: 'block', fontSize: 12, color: 'var(--mu)', fontWeight: 500 }}>
+                              {t('mobile.n-semaines', { n: semainesDe(a.cle).length })}
+                            </span>
+                          </span>
+                          <span style={{ color: 'var(--ac)', fontSize: 18, opacity: on ? 1 : 0 }}>●</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <BoutonLangue />
+            <BoutonBot />
+            <a className="ib" href="#reglages" aria-label={t('page.reglages')} title={t('app.reglages-titre')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                <circle cx="16" cy="7" r="2" />
+                <circle cx="8" cy="17" r="2" />
+              </svg>
+            </a>
+          </div>
+        </header>
+
+        <main ref={principal} style={{ position: 'relative', zIndex: 2, flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+          <div className="pad">
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
+              <div>
+                <h1 className="disp h1t" style={{ margin: 0, fontSize: 40, lineHeight: 1.05, fontWeight: 700, letterSpacing: '-.01em' }}>
+                  {titre}
+                </h1>
+                <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--mu)', maxWidth: 560, lineHeight: 1.5 }}>{sous}</p>
+              </div>
+              {ouvert && ici.ligue > 0 && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 13, color: 'var(--mu)', marginRight: 4 }}>
+                    {datesDe(ouverte)}
+                    {ouverte === courante ? ` · ${t('bureau.semaine-en-cours')}` : ''}
+                  </span>
+                  {ligues.length > 0 && (
+                    <SegB<number>
+                      label={t('ligue.ligue')}
+                      mono
+                      largeur={64 * ligues.length}
+                      options={ligues.map((l): [number, string] => [l, `S${l}`])}
+                      valeur={ici.ligue}
+                      surChoix={ouvreLigue}
+                    />
+                  )}
+                  <SegB<number>
+                    label={t('ligue.semaine-de-la-ligue')}
+                    largeur={272}
+                    options={Array.from({ length: SEMAINES_PAR_LIGUE }, (_, k): [number, string] => [k + 1, t('contexte.sem', { n: k + 1 })])}
+                    valeur={ici.semaine}
+                    surChoix={(s) => choisisSemaine(isoDeLigue(ici.ligue, s))}
+                  />
+                </div>
+              )}
+            </div>
+
+            {!ouvert ? (
+              <div className="porte-bureau">
+                <PorteAlliance>{null}</PorteAlliance>
+              </div>
+            ) : page === 'vs' ? (
+              <PageVsB />
+            ) : page === 'dons' ? (
+              <PageDonsB />
+            ) : page === 'puissance' ? (
+              <PagePuissanceB />
+            ) : (
+              <PageTrainB />
+            )}
+          </div>
+        </main>
+      </div>
+    </Ctx.Provider>
+  )
+}
+
+/** « FR » : le menu natif des langues, posé invisible sur le bouton. */
+function BoutonLangue() {
+  const { langue, manuel, choisis } = useLangue()
+  return (
+    <label className="ib hlang" style={{ width: 'auto', padding: '0 12px', fontWeight: 600, fontSize: 13, position: 'relative' }} title={t('langue.titre')}>
+      {langue.toUpperCase()}
+      <select
+        value={manuel ?? ''}
+        aria-label={t('langue.titre')}
+        onChange={(e) => choisis(estLangue(e.target.value) ? e.target.value : null)}
+        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+      >
+        <option value="">{t('langue.auto-court')}</option>
+        {LANGUES.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.drapeau} {l.nom}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** Le robot : une pastille ambre quand un bot ne donne plus signe de vie. */
+function BoutonBot() {
+  const bots = useBots()
+  const maintenant = useHorloge(5000)
+  const liste = bots.statut === 'pret' ? bots.donnees : []
+  const vivants = liste.filter((b) => battementFrais(b, maintenant)).length
+  const alerte = bots.statut === 'pret' && liste.length > 0 && vivants < liste.length
+  const minutes = SEUIL_MUET_MS / 60_000
+  const titre =
+    bots.statut !== 'pret'
+      ? t('bot.lecture')
+      : liste.length === 0
+        ? t('bot.aucun')
+        : vivants === 0
+          ? t('bot.muets', { n: liste.length, min: minutes })
+          : vivants === liste.length
+            ? t('bot.tous', { v: vivants, n: liste.length })
+            : t('bot.certains', { v: vivants, n: liste.length })
+  return (
+    <a className="ib" href="#bot" aria-label={titre} title={titre} style={{ position: 'relative' }}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="5" y="8" width="14" height="11" rx="3" />
+        <path d="M12 4v4M9 13h.01M15 13h.01" />
+      </svg>
+      {alerte && (
+        <span style={{ position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: '50%', background: 'var(--am)', border: '2px solid #0b0f16', animation: 'lwd-breathe 2.4s ease-in-out infinite' }} />
+      )}
+    </a>
+  )
+}

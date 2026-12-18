@@ -1,6 +1,6 @@
 import { lundiDe } from '../data/ligue'
 import { formatDate, t } from '../i18n'
-import { useCtx } from './AppMobile'
+import { useCtx } from './selection'
 import { Vide } from './briques'
 
 /** Rien pour cette semaine : on dit si elle n'a pas commencé, ou si rien n'est publié. */
