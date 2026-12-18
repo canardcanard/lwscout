@@ -33,8 +33,9 @@ import { basculeEligible, fixeCase, fixeCases, useDossier } from '../reglages/tr
 import { useClassements } from '../vues/OngletFlotte'
 import { apparait, entreeB, RechercheB, SegB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
+import { TrainVsB } from './TrainVsB'
 
-type Sous = 'attribution' | 'membres' | 'perso'
+type Sous = 'attribution' | 'membres' | 'perso' | 'vs'
 type Semaines = ReturnType<typeof useSemainesVs>['donnees']
 
 export function PageTrainB() {
@@ -56,11 +57,12 @@ export function PageTrainB() {
         <SegB<Sous>
           label={t('page.train')}
           role="tablist"
-          largeur="min(100%,500px)"
+          largeur="min(100%,620px)"
           options={[
             ['attribution', t('mobile.attribution')],
             ['membres', t('flotte.membres')],
             ['perso', t('mobile.personnalisation')],
+            ['vs', 'Vs'],
           ]}
           valeur={sous}
           surChoix={(s) => {
@@ -68,10 +70,12 @@ export function PageTrainB() {
             setEpLocal((e) => e + 1)
           }}
         />
-        {admin && <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} />}
+        {admin && <Sauvegarde alliance={ctx.cle} ligue={sous === 'vs' ? ctx.ligue : ligueR} semaines={semainesVs} />}
       </div>
       {sous === 'attribution' ? (
         <Attribution alliance={ctx.cle} ligue={ligueR} semainesVs={semainesVs} ep={ep} />
+      ) : sous === 'vs' ? (
+        <TrainVsB alliance={ctx.cle} semainesVs={semainesVs} ep={ep} />
       ) : sous === 'membres' ? (
         <PorteAdmin quoi={t('admin.quoi-eligibilite')}>
           <Membres alliance={ctx.cle} ligue={ligueR} semainesVs={semainesVs} ep={ep} />
@@ -337,7 +341,7 @@ function Perso({ alliance, ligue, ep }: { alliance: string; ligue: number; ep: n
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...apparait(0) }}>
-      <div className="card" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
+      <div className={`card${menu ? ' menu-ouvert' : ''}`} style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
         <SegB<TypeClassement>
           label="Classement à poser"
           largeur="min(100%,380px)"

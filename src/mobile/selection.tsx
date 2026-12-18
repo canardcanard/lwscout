@@ -35,6 +35,8 @@ export interface Contexte {
   page: PageConsole
   /** Change à chaque changement de page ou de sélection : rejoue les entrées. */
   ep: number
+  /** Ordinateur, page VS : « Total » choisi à la place d'une semaine (cumul de la ligue). */
+  totalLigue?: boolean
 }
 
 export const Ctx = createContext<Contexte | null>(null)

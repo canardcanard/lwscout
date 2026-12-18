@@ -133,7 +133,7 @@ export function PagePuissanceB() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: '18px 20px', borderBottom: '1px solid var(--ln)' }}>
           <RechercheB valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
         </div>
-        <div className="sxw">
+        <div className="sxw defile">
           <table className="tb">
             <thead>
               <tr>
@@ -168,7 +168,7 @@ export function PagePuissanceB() {
               {vues.map((l, k) => {
                 const v1 = valeurT1(l.uid)
                 return (
-                  <tr key={`${l.uid}|${ep}`} className="tr" style={entreeB(ep, Math.min(k, 30) * 40)}>
+                  <tr key={`${l.uid}|${ep}`} className="tr" style={entreeB(ep, Math.min(k, 14) * 38)}>
                     <td>
                       <span dir="auto" style={{ fontWeight: 600, fontSize: 15 }}>
                         {l.nom}

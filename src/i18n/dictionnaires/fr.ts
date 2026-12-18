@@ -344,7 +344,7 @@ export const fr = {
   'mobile.fermer': "Fermer",
   'mobile.n-semaines': "{n} semaine(s)",
   'mobile.semaine-dates': "Semaine · {dates}",
-  'mobile.vs-titre': "Duel de la semaine",
+  'mobile.vs-titre': "Duel Vs",
   'mobile.vs-sous': "Les deux alliances face à face, jour par jour. Glissez les cartes pour changer de jour.",
   'mobile.total-calcule': "Somme des jours enregistrés · le classement du jeu n'est pas encore publié",
   'mobile.total-publie': "Classement publié par le jeu · inclut les jours non enregistrés",
@@ -407,6 +407,14 @@ export const fr = {
   'bureau.horaire': "Horaire {n}",
   'bureau.flotte-de': "Flotte de la ligue S{l} · rangs lus dans le classement de la ligue S{r}.",
   'bureau.rien-texte': "Aucun relevé n'est publié pour cette alliance cette semaine. Choisissez une autre alliance ou une autre semaine en haut.",
+  'bureau.toute-la-ligue': "toute la ligue S{l}",
+  'bureau.ligue-vide': "Aucun relevé VS pour cette alliance sur la ligue S{l}.",
+  'bureau.points-ligue': "Points cumulés de la ligue S{l}",
+  'bureau.total-importe': "Total importé (pas de relevé jour par jour)",
+  'bureau.semaines-relevees': "{n} semaine(s) relevée(s) sur {total}",
+  'bureau.objectifs': "Objectifs",
+  'bureau.semaines': "Semaines",
+  'bureau.plafond-semaine': "Plafond de la semaine",
 } as const
 
 export type Cle = keyof typeof fr

@@ -71,6 +71,17 @@ export function datesDe(iso: string): string {
   return t('ligue.dates', { du: j(lundi), au: j(lundi + 6 * JOUR_MS) })
 }
 
+/** « du … au … » d'une ligue entière : lundi de la semaine 1 → dimanche de la semaine 4. */
+export function datesLigue(ligue: number): string {
+  const lundi = lundiDe(isoDeLigue(ligue, 1))
+  if (lundi === null) return ''
+  const j = (ms: number) => {
+    const d = new Date(ms)
+    return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+  }
+  return t('ligue.dates', { du: j(lundi), au: j(lundi + (7 * SEMAINES_PAR_LIGUE - 1) * JOUR_MS) })
+}
+
 /** La semaine de référence de l'évolution : la DERNIÈRE de la ligue précédente. */
 export function referenceDe(iso: string): string | null {
   const l = ligueDe(iso)

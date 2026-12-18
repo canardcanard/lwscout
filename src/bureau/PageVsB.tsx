@@ -31,8 +31,8 @@ import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB, SegB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
+import { TotalLigueB } from './TotalLigueB'
 
-const TOP = 12
 type Cote = 'A' | 'W' | 'G'
 type Tri = 'rang' | 'nom' | 'score'
 
@@ -70,6 +70,7 @@ export function PageVsB() {
         .sort((a, b) => (b.publieAt ?? 0) - (a.publieAt ?? 0))[0],
     [flux.donnees, ctx.cle, ctx.ouverte],
   )
+  if (ctx.totalLigue) return <TotalLigueB semaines={flux.donnees} chargement={flux.statut === 'chargement'} />
   return semaine ? <Semaine key={semaine.id} semaine={semaine} /> : <VideSemaineB chargement={flux.statut === 'chargement'} />
 }
 
@@ -120,10 +121,9 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const coteActif: Cote = cotes.some(([c]) => c === cote) ? cote : 'A'
   const aid = coteActif === 'W' ? aidA : coteActif === 'G' ? aidB : ''
   const complet = classement(ici.releve, aid)
-  const haut = complet.slice(0, TOP)
-  const max = Math.max(1, ...haut.map((j) => j.score))
+  const max = Math.max(1, ...complet.map((j) => j.score))
   const f = plie(q.trim())
-  const filtres = f ? complet.filter((j) => plie(j.nom).includes(f)) : haut
+  const filtres = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const lignes = [...filtres].sort((a, b) =>
     sens * (tri === 'nom' ? a.nom.localeCompare(b.nom) : tri === 'score' ? a.score - b.score : a.rang - b.rang),
   )
@@ -285,7 +285,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
           <RechercheB valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
           <div style={{ flex: 1 }} />
           <span style={{ fontSize: 13, color: 'var(--mu)' }}>
-            {ici.releve?.joueurs.length ? t('bureau.top-affiche', { n: haut.length, total: nombre(ici.releve.joueurs.length) }) : ''}
+            {complet.length ? t('vs.n-joueurs', { n: nombre(complet.length) }) : ''}
           </span>
           <button type="button" onClick={copier} className="ib" aria-label={t('bureau.copier')} title={t('bureau.copier')} style={{ border: '1px solid var(--ln)' }}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -299,6 +299,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
             </span>
           )}
         </div>
+        <div className="defile">
         <table className="tb">
           <thead>
             <tr>
@@ -328,7 +329,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
               const couleur = nous ? 'var(--ac)' : 'var(--rv)'
               const medaille = j.rang <= 3
               return (
-                <tr key={`${j.uid}|${j.alliance_id}|${ep}`} className={`tr ${nous ? 'mine' : 'rv'}`} style={entreeB(ep, k * 38)}>
+                <tr key={`${j.uid}|${j.alliance_id}|${ep}`} className={`tr ${nous ? 'mine' : 'rv'}`} style={entreeB(ep, Math.min(k, 14) * 38)}>
                   <td>
                     <span className={medaille ? `medal m${j.rang}` : 'mono'} style={medaille ? undefined : { color: 'var(--mu)', fontSize: 14 }}>
                       {j.rang}
@@ -379,6 +380,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
             })}
           </tbody>
         </table>
+        </div>
         {lignes.length === 0 && q.trim() !== '' && (
           <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 15 }}>{t('vs.aucun-resultat', { q })}</div>
         )}
