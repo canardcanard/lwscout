@@ -2813,3 +2813,48 @@ table.donnees thead th .fleche {
     font-size: 11px;
   }
 }
+
+/*
+ * TRAIN › VS › OBJECTIF SUR TÉLÉPHONE : une ligne par jour, pas six colonnes.
+ * Six champs de 130 px côte à côte faisaient 900 px de large et poussaient toute la page
+ * vers la droite. Sous 760 px, le tableau devient une liste « Lundi ……… [7 200 000] » ;
+ * le jour vient de `data-jour`, l'en-tête est masqué. L'ordinateur ne change pas.
+ */
+@media (max-width: 760px) {
+  table.table-objectifs,
+  table.table-objectifs tbody,
+  table.table-objectifs tr {
+    display: block;
+    width: 100%;
+  }
+
+  table.table-objectifs thead {
+    display: none;
+  }
+
+  table.table-objectifs tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 48px;
+    padding: 4px 0 !important;
+    border-bottom: 1px solid var(--line);
+  }
+
+  table.table-objectifs tbody td:last-child {
+    border-bottom: none;
+  }
+
+  table.table-objectifs tbody td::before {
+    content: attr(data-jour);
+    font-weight: 600;
+    text-transform: capitalize;
+  }
+
+  table.table-objectifs .champ-nombre {
+    width: 150px;
+    min-height: 40px;
+    font-size: 16px; /* sous 16 px, Safari iOS zoome sur le champ au focus */
+  }
+}
