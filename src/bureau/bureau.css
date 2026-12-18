@@ -67,3 +67,16 @@
 .lwd .vsb{align-self:center;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--mu);border:1px solid var(--ln);background:rgba(255,255,255,.05);animation:lwd-breathe 4s ease-in-out infinite}
 .lwd .reflet{position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:lwd-sweep 3.6s ease-in-out infinite}
 .lwd .porte-bureau{max-width:720px}
+/* Les classements : environ douze lignes visibles, le reste défile dans la carte. */
+.lwd .defile{max-height:calc(46px + 12 * 57px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+.lwd .defile::-webkit-scrollbar{width:8px;height:8px}.lwd .defile::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:99px}
+/* Un menu ouvert passe devant les cartes suivantes (chaque carte est son propre plan). */
+.lwd .card.menu-ouvert{z-index:30}
+/* Les saisies du Train. */
+.lwd .num-in{width:100%;min-width:0;height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,255,255,.04);color:var(--tx);font-family:'LW Mono',ui-monospace,monospace;font-size:14px;text-align:right;transition:border-color .2s,background .2s}
+.lwd .num-in:focus{outline:none;border-color:color-mix(in srgb,var(--ac) 60%,transparent);background:rgba(255,255,255,.07)}
+.lwd .num-in:disabled{opacity:.55;cursor:not-allowed}
+.lwd .sel{height:30px;padding:0 8px;border-radius:10px;border:1px solid var(--ln);background:rgba(18,24,35,.95);color:var(--tx);font:inherit;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0}
+.lwd .sel:disabled{opacity:.55}
+.lwd .ok{color:var(--ac)}.lwd .ko{color:#ff7a7a}
+.lwd .derog{width:16px;height:16px;accent-color:var(--ac);cursor:pointer}.lwd .derog:disabled{cursor:not-allowed;opacity:.4}

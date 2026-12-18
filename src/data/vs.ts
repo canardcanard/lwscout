@@ -303,3 +303,53 @@ export function allianceRetenue(
 /** Les semaines d'une alliance, dans l'ordre d'affichage. */
 export const semainesDe = (semaines: SemaineVs[], cle: string): SemaineVs[] =>
   semaines.filter((s) => cleAlliance(s) === cle).sort(parSemaineDecroissante)
+
+// ──────────────────────────────────────── le total d'une ligue (quatre semaines)
+
+/** Un joueur de notre alliance sur une ligue : ses points semaine par semaine, et leur somme. */
+export interface LigneLigueVs {
+  uid: string
+  nom: string
+  tag: string
+  /** Index 0..3 = semaine 1..4 de la ligue ; `null` = semaine sans relevé. */
+  semaines: (number | null)[]
+  total: number
+  rang: number
+}
+
+/**
+ * LES POINTS CUMULÉS D'UNE LIGUE, pour NOTRE alliance seulement : l'adversaire change chaque
+ * semaine, un face-à-face sur quatre semaines n'aurait pas de sens.
+ *
+ * Chaque semaine compte par son cumul (`releveDe(…, 'total')` : celui du jeu, sinon la somme
+ * de nos relevés). Le joueur est reconnu par son uid, son nom est celui de la semaine la plus
+ * récente. Une semaine absente reste `null`, jamais 0.
+ */
+export function cumulLigue(
+  semaines: { semaine: SemaineVs; rangDansLigue: number }[],
+): LigneLigueVs[] {
+  const parUid = new Map<string, LigneLigueVs>()
+  const ordre = [...semaines].sort((a, b) => a.rangDansLigue - b.rangDansLigue)
+  for (const { semaine, rangDansLigue } of ordre) {
+    const k = rangDansLigue - 1
+    if (k < 0 || k > 3) continue
+    const aid = semaine.allianceId
+    if (!aid) continue
+    const { releve } = releveDe(semaine, VS_TOTAL)
+    if (releveVide(releve)) continue
+    for (const j of releve!.joueurs) {
+      if (j.alliance_id !== aid) continue
+      const l =
+        parUid.get(j.uid) ??
+        { uid: j.uid, nom: j.nom, tag: j.tag, semaines: [null, null, null, null], total: 0, rang: 0 }
+      l.semaines[k] = (l.semaines[k] ?? 0) + (j.score || 0)
+      l.total += j.score || 0
+      l.nom = j.nom || l.nom
+      l.tag = j.tag || l.tag
+      parUid.set(j.uid, l)
+    }
+  }
+  return [...parUid.values()]
+    .sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom))
+    .map((l, i) => ({ ...l, rang: i + 1 }))
+}

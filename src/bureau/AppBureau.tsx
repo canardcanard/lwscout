@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PorteAlliance } from '../acces/Acces'
 import { battementFrais, SEUIL_MUET_MS } from '../data/format'
 import { useBots, useHorloge } from '../data/hooks'
-import { datesDe, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
+import { datesDe, datesLigue, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
 import { libelleAllianceSuivie } from '../data/membres'
 import { LANGUES, estLangue, t } from '../i18n'
 import { useLangue } from '../i18n/Langue'
@@ -38,10 +38,12 @@ export function AppBureau({ page }: { page: PageConsole }) {
     useSelection()
   const [menu, setMenu] = useState(false)
   const [ep, setEp] = useState(0)
+  const [totalChoisi, setTotalChoisi] = useState(false)
+  const totalLigue = totalChoisi && page === 'vs'
   const principal = useRef<HTMLElement>(null)
 
   // L'entrée des lignes se rejoue quand la page ou la sélection change.
-  const cleEp = `${page}|${cle}|${ouverte}`
+  const cleEp = `${page}|${cle}|${ouverte}|${totalLigue}`
   const dernierEp = useRef(cleEp)
   useEffect(() => {
     if (dernierEp.current !== cleEp) {
@@ -58,7 +60,7 @@ export function AppBureau({ page }: { page: PageConsole }) {
     return () => document.removeEventListener('keydown', k)
   }, [menu])
 
-  const ctx: Contexte = { alliance, cle, ouverte, courante, ligue: ici.ligue, semaine: ici.semaine, maintenant, page, ep }
+  const ctx: Contexte = { alliance, cle, ouverte, courante, ligue: ici.ligue, semaine: ici.semaine, maintenant, page, ep, totalLigue }
   const [titre, sous] = TITRES[page]()
   const i = PAGES.indexOf(page)
 
@@ -158,13 +160,16 @@ export function AppBureau({ page }: { page: PageConsole }) {
                   {titre}
                 </h1>
                 <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--mu)', maxWidth: 560, lineHeight: 1.5 }}>{sous}</p>
+                {ouvert && ici.ligue > 0 && (
+                  <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--mu)' }}>
+                    {totalLigue
+                      ? `${datesLigue(ici.ligue)} · ${t('bureau.toute-la-ligue', { l: ici.ligue })}`
+                      : `${datesDe(ouverte)}${ouverte === courante ? ` · ${t('bureau.semaine-en-cours')}` : ''}`}
+                  </p>
+                )}
               </div>
               {ouvert && ici.ligue > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                  <span style={{ fontSize: 13, color: 'var(--mu)', marginRight: 4 }}>
-                    {datesDe(ouverte)}
-                    {ouverte === courante ? ` · ${t('bureau.semaine-en-cours')}` : ''}
-                  </span>
                   {ligues.length > 0 && (
                     <SegB<number>
                       label={t('ligue.ligue')}
@@ -177,10 +182,16 @@ export function AppBureau({ page }: { page: PageConsole }) {
                   )}
                   <SegB<number>
                     label={t('ligue.semaine-de-la-ligue')}
-                    largeur={272}
-                    options={Array.from({ length: SEMAINES_PAR_LIGUE }, (_, k): [number, string] => [k + 1, t('contexte.sem', { n: k + 1 })])}
-                    valeur={ici.semaine}
-                    surChoix={(s) => choisisSemaine(isoDeLigue(ici.ligue, s))}
+                    largeur={page === 'vs' ? 350 : 272}
+                    options={[
+                      ...Array.from({ length: SEMAINES_PAR_LIGUE }, (_, k): [number, string] => [k + 1, t('contexte.sem', { n: k + 1 })]),
+                      ...(page === 'vs' ? [[0, t('commun.total')] as [number, string]] : []),
+                    ]}
+                    valeur={totalLigue ? 0 : ici.semaine}
+                    surChoix={(s) => {
+                      setTotalChoisi(s === 0)
+                      if (s > 0) choisisSemaine(isoDeLigue(ici.ligue, s))
+                    }}
                   />
                 </div>
               )}
