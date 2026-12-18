@@ -629,7 +629,7 @@ function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
       <p className="tertiaire" style={{ fontSize: 11.5 }}>
         {t('train.objectif-quoi')}
       </p>
-      <table className="donnees">
+      <table className="donnees table-objectifs">
         <thead>
           <tr>
             {Array.from({ length: JOURS_OBJECTIF }, (_, i) => (
@@ -640,7 +640,7 @@ function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
         <tbody>
           <tr>
             {Array.from({ length: JOURS_OBJECTIF }, (_, i) => (
-              <td key={i} style={{ padding: '6px 8px' }}>
+              <td key={i} data-jour={nomDuJour(i)} style={{ padding: '6px 8px' }}>
                 <ChampNombre
                   label={t('train.objectif-du', { jour: nomDuJour(i) })}
                   valeur={objectifs[i] ?? null}
