@@ -11,10 +11,9 @@ import { lignesPuissance, puissancesDe } from '../data/membres'
 import { t } from '../i18n'
 import { useT1 } from '../reglages/t1'
 import { useCtx } from './AppMobile'
-import { entree, pousse, Seg, Tete, useCompte } from './briques'
+import { entree, plie, pousse, Recherche, Tete, useCompte } from './briques'
 import { VideSemaine } from './VideSemaine'
 
-type Tri = 'heroPower' | 'armyPower' | 'power'
 
 export function PagePuissance() {
   const ctx = useCtx()
@@ -23,13 +22,16 @@ export function PagePuissance() {
   const doc = parSemaine.get(ctx.ouverte)
   const refIso = referenceDe(ctx.ouverte)
   const ref = refIso ? parSemaine.get(refIso) : undefined
-  const [tri, setTri] = useState<Tri>('heroPower')
+  const [q, setQ] = useState('')
   const actif = ctx.page === 'puissance'
   const lignes = useMemo(() => (doc ? lignesPuissance(doc, ref) : []), [doc, ref])
   const total = lignes.reduce((s, l) => s + (l.heroPower ?? 0), 0)
   const n1 = useCompte(total, actif, `${ctx.ep}`)
   const max = Math.max(1, ...lignes.map((l) => l.heroPower ?? 0))
-  const tries = [...lignes].sort((a, b) => (b[tri] ?? -1) - (a[tri] ?? -1) || a.nom.localeCompare(b.nom))
+  const f = plie(q.trim())
+  const tries = [...lignes]
+    .sort((a, b) => (b.heroPower ?? -1) - (a.heroPower ?? -1) || a.nom.localeCompare(b.nom))
+    .filter((l) => !f || plie(l.nom).includes(f))
   const t1 = useT1(ctx.cle, ctx.ligue)
   const { admin } = useAcces()
   const fichier = useRef<HTMLInputElement>(null)
@@ -98,19 +100,10 @@ export function PagePuissance() {
               )}
             </div>
               <div className="pile14">
-                <Seg<Tri>
-                  label={t('commun.trier-par')}
-                  options={[
-                    ['heroPower', t('mobile.heros')],
-                    ['armyPower', t('mobile.armee')],
-                    ['power', t('commun.total')],
-                  ]}
-                  valeur={tri}
-                  surChoix={setTri}
-                />
+                <Recherche valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
                 <div className="lst">
                   {tries.map((l, k) => (
-                    <div key={`${l.uid}|${ctx.ep}|${tri}`} className="row" style={{ padding: '14px 16px 14px', ...entree(actif, ctx.ep, k * 45) }}>
+                    <div key={`${l.uid}|${ctx.ep}`} className="row" style={{ padding: '14px 16px 14px', ...entree(actif, ctx.ep, k * 45) }}>
                       <div className="nom-valeur">
                         <span dir="auto">{l.nom}</span>
                         <span className="mono">{puissance(l.heroPower)}</span>
@@ -138,6 +131,11 @@ export function PagePuissance() {
                       </div>
                     </div>
                   ))}
+                  {tries.length === 0 && q.trim() !== '' && (
+                    <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 15 }}>
+                      {t('vs.aucun-resultat', { q })}
+                    </div>
+                  )}
                 </div>
               </div>
           </div>
