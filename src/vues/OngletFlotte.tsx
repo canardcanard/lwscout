@@ -66,7 +66,7 @@ let sousMemoire: Sous = 'attribution'
 let typeMemoire: TypeClassement = 'vs'
 
 /** Les classements de la ligue affichée, tels que l'attribution les lit. */
-function useClassements(
+export function useClassements(
   alliance: string,
   ligue: number,
   vs: SemaineVs[],

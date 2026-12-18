@@ -41,6 +41,7 @@ import { useSourceActive } from './data'
 import { useAuth } from './data/auth'
 import { emulateurFirestore } from './data/firebase'
 import { ContexteMobile } from './ui/ContexteMobile'
+import { AppMobile } from './mobile/AppMobile'
 import { useBots, useHorloge } from './data/hooks'
 import { battementFrais, SEUIL_MUET_MS } from './data/format'
 import {
@@ -106,6 +107,17 @@ export function App() {
 
   const Vue = renduDe(cle)
 
+  // SUR TÉLÉPHONE, une console à part (`mobile/AppMobile.tsx`) : quatre pages qui glissent.
+  // Bot et Réglages gardent la mise en page d'ordinateur, adaptée par la CSS.
+  const telephone = useTelephone()
+  if (telephone && (cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train'))
+    return (
+      <FournisseurAcces>
+        <AppMobile />
+        <Toasts />
+      </FournisseurAcces>
+    )
+
   return (
     <FournisseurAcces>
     <div className="appli">
@@ -165,6 +177,20 @@ export function App() {
     </div>
     </FournisseurAcces>
   )
+}
+
+/** Vrai sur un écran de 760 px ou moins — la même borne que la CSS. */
+const REQUETE_TELEPHONE = '(max-width: 760px)'
+function useTelephone(): boolean {
+  const [oui, setOui] = useState(() => window.matchMedia?.(REQUETE_TELEPHONE).matches ?? false)
+  useEffect(() => {
+    const m = window.matchMedia?.(REQUETE_TELEPHONE)
+    if (!m) return
+    const surChange = () => setOui(m.matches)
+    m.addEventListener('change', surChange)
+    return () => m.removeEventListener('change', surChange)
+  }, [])
+  return oui
 }
 
 /**
