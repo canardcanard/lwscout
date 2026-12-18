@@ -42,6 +42,7 @@ import { useAuth } from './data/auth'
 import { emulateurFirestore } from './data/firebase'
 import { ContexteMobile } from './ui/ContexteMobile'
 import { AppMobile } from './mobile/AppMobile'
+import { AppBureau } from './bureau/AppBureau'
 import { useBots, useHorloge } from './data/hooks'
 import { battementFrais, SEUIL_MUET_MS } from './data/format'
 import {
@@ -109,11 +110,12 @@ export function App() {
 
   // SUR TÉLÉPHONE, une console à part (`mobile/AppMobile.tsx`) : quatre pages qui glissent.
   // Bot et Réglages gardent la mise en page d'ordinateur, adaptée par la CSS.
+  // Sur ordinateur et tablette, la console `bureau/AppBureau.tsx` pour les mêmes quatre pages.
   const telephone = useTelephone()
-  if (telephone && (cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train'))
+  if (cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train')
     return (
       <FournisseurAcces>
-        <AppMobile />
+        {telephone ? <AppMobile /> : <AppBureau page={cle} />}
         <Toasts />
       </FournisseurAcces>
     )

@@ -10,7 +10,7 @@ import { libelleLigue, referenceDe } from '../data/ligue'
 import { lignesPuissance, puissancesDe } from '../data/membres'
 import { t } from '../i18n'
 import { useT1 } from '../reglages/t1'
-import { useCtx } from './AppMobile'
+import { useCtx } from './selection'
 import { entree, plie, pousse, Recherche, Tete, useCompte } from './briques'
 import { VideSemaine } from './VideSemaine'
 

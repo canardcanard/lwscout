@@ -5,7 +5,7 @@ import { nombre } from '../data/format'
 import { useSemainesDons } from '../data/hooks'
 import { joursDonsManquants, joursPresents, lignesDons, semainesDonsDe } from '../data/membres'
 import { nomDuJour, t } from '../i18n'
-import { useCtx } from './AppMobile'
+import { useCtx } from './selection'
 import { entree, plie, pousse, Recherche, Seg, Tete, useCompte } from './briques'
 import { VideSemaine } from './VideSemaine'
 

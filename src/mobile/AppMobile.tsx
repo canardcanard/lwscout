@@ -7,28 +7,21 @@
  * changer ici, c'est changer là-bas.
  */
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { PorteAlliance, useAcces, useAllianceAutorisee } from '../acces/Acces'
-import { useHorloge, usePuissances, useSemainesDons, useSemainesVs } from '../data/hooks'
-import { datesDe, isoDeLigue, ligueDe, liguesProposees, semaineOuverte, SEMAINES_PAR_LIGUE } from '../data/ligue'
-import {
-  allianceSuivieRetenue,
-  alliancesDesDocs,
-  cleAllianceDoc,
-  jourDeJeu,
-  libelleAllianceSuivie,
-  semainePuissance,
-  type AllianceSuivie,
-} from '../data/membres'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { PorteAlliance } from '../acces/Acces'
+import { datesDe, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
+import { libelleAllianceSuivie } from '../data/membres'
 import { t } from '../i18n'
-import { useAllianceVs } from '../reglages/allianceVs'
-import { choisisSemaine, useSemaineChoisie } from '../reglages/semaineLigue'
+import { choisisSemaine } from '../reglages/semaineLigue'
 import { reduit, Seg } from './briques'
 import { PageDons } from './PageDons'
 import { PagePuissance } from './PagePuissance'
 import { PageTrain } from './PageTrain'
 import { PageVs } from './PageVs'
+import { Ctx, useSelection, type Contexte } from './selection'
 import './mobile.css'
+
+export { useCtx } from './selection'
 
 export const PAGES_MOBILE = ['vs', 'dons', 'puissance', 'train'] as const
 export type PageMobile = (typeof PAGES_MOBILE)[number]
@@ -40,70 +33,20 @@ const ICONES: Record<PageMobile, string> = {
   train: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
 }
 
-/** Ce que toutes les pages partagent : qui, quelle semaine, et si elles sont à l'écran. */
-export interface Contexte {
-  alliance: AllianceSuivie | null
-  cle: string
-  /** La semaine ISO ouverte. */
-  ouverte: string
-  /** La semaine ISO en cours (jour de jeu). */
-  courante: string
-  ligue: number
-  semaine: number
-  maintenant: number
-  page: PageMobile
-  /** Change à chaque changement de page ou de sélection : rejoue les entrées. */
-  ep: number
-}
-
-const Ctx = createContext<Contexte | null>(null)
-export const useCtx = (): Contexte => useContext(Ctx)!
-
 const pageDuHash = (): PageMobile => {
   const h = window.location.hash.replace('#', '')
   return (PAGES_MOBILE as readonly string[]).includes(h) ? (h as PageMobile) : 'vs'
 }
 
 export function AppMobile() {
-  const maintenant = useHorloge(30_000)
-  const vs = useSemainesVs()
-  const dons = useSemainesDons()
-  const puiss = usePuissances()
-  const { choisie: memorisee, memorise } = useAllianceVs()
-  const choisie = useSemaineChoisie()
-  const autorisee = useAllianceAutorisee()
-  const { acces, tout } = useAcces()
-  const ouvert = acces.etat === 'membre' || tout
+  const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, ouvreLigue, memorise, ouvert } =
+    useSelection()
   const [page, setPage] = useState<PageMobile>(pageDuHash)
   const [feuille, setFeuille] = useState(false)
   const [ep, setEp] = useState(0)
   const racine = useRef<HTMLDivElement>(null)
   const pager = useRef<HTMLDivElement>(null)
   const index = useRef(PAGES_MOBILE.indexOf(page))
-
-  const tous = useMemo(
-    () => [
-      ...vs.donnees,
-      ...dons.donnees,
-      ...puiss.donnees.map((p) => ({ ...p, semaineIso: semainePuissance(p) })),
-    ],
-    [vs.donnees, dons.donnees, puiss.donnees],
-  )
-  const alliances = useMemo(
-    () => alliancesDesDocs(tous).filter((a) => autorisee(a.cle)),
-    [tous, autorisee],
-  )
-  const alliance = allianceSuivieRetenue(alliances, memorisee)
-  const cle = alliance?.cle ?? ''
-  const semainesDe = useCallback(
-    (c: string) => [...new Set(tous.filter((d) => cleAllianceDoc(d) === c).map((d) => d.semaineIso))].filter(Boolean),
-    [tous],
-  )
-  const publiees = semainesDe(cle)
-  const courante = jourDeJeu(maintenant).semaineIso
-  const ouverte = semaineOuverte(choisie, publiees, courante)
-  const ici = ligueDe(ouverte) ?? { ligue: 0, semaine: 1 }
-  const ligues = liguesProposees([...tous.map((d) => d.semaineIso), courante, ouverte]).slice(0, 4)
 
   // L'entrée des lignes se rejoue quand la page ou la sélection change.
   const cleEp = `${page}|${cle}|${ouverte}`
@@ -169,11 +112,6 @@ export function AppMobile() {
     maintenant,
     page,
     ep,
-  }
-
-  const ouvreLigue = (l: number) => {
-    const dedans = semainesDe(cle).filter((i) => ligueDe(i)?.ligue === l).sort()
-    choisisSemaine(dedans.pop() ?? isoDeLigue(l, 1))
   }
 
   const etiquette = [

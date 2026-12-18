@@ -33,26 +33,26 @@ import { majuscule, nomDuJour, t, type Cle } from '../i18n'
 import { basculeEligible, fixeCase, fixeCases, useDossier, useSauvegarde } from '../reglages/train'
 import { toast } from '../ui/Toast'
 import { useClassements } from '../vues/OngletFlotte'
-import { useCtx } from './AppMobile'
+import { useCtx } from './selection'
 import { dateDuJour, datesCourtes, entree, plie, reduit, Recherche, Seg, Tete } from './briques'
 import { VideSemaine } from './VideSemaine'
 
 /** Les couleurs des classements sur téléphone. */
-const TYPES: { cle: TypeClassement; lib: string; couleur: string }[] = [
+export const TYPES: { cle: TypeClassement; lib: string; couleur: string }[] = [
   { cle: 'vs', lib: 'Vs', couleur: 'var(--ac)' },
   { cle: 'dons', lib: 'Dons', couleur: 'var(--am)' },
   { cle: 't1', lib: 'T1', couleur: '#2dd4e6' },
   { cle: 'thp', lib: 'THP', couleur: '#ff7ab6' },
   { cle: 'jeu', lib: 'Jeu', couleur: '#ff9a62' },
 ]
-const info = (x: TypeClassement) => TYPES.find((y) => y.cle === x)!
-const libType = (x: TypeClassement) => (x === 'dons' || x === 'jeu' ? t(`type.${x}` as Cle) : info(x).lib)
-const fond = (x: TypeClassement) => `color-mix(in srgb,${info(x).couleur} 12%,transparent)`
+export const info = (x: TypeClassement) => TYPES.find((y) => y.cle === x)!
+export const libType = (x: TypeClassement) => (x === 'dons' || x === 'jeu' ? t(`type.${x}` as Cle) : info(x).lib)
+export const fond = (x: TypeClassement) => `color-mix(in srgb,${info(x).couleur} 12%,transparent)`
 
 const SOUS = ['attribution', 'membres', 'perso'] as const
 type Sous = (typeof SOUS)[number]
 
-function dit(a: Attribution, c: CaseTrain): string {
+export function dit(a: Attribution, c: CaseTrain): string {
   switch (a.etat) {
     case 'joueur':
       return a.nom
@@ -257,8 +257,8 @@ function Corps({
 
 // ──────────────────────────────────────────────────────────────── enregistrer
 
-function Sauvegarde({ alliance, ligue, semaines }: { alliance: string; ligue: number; semaines: ReturnType<typeof useSemainesVs>['donnees'] }) {
-  const ctx = useCtx()
+/** L'état d'enregistrement de la flotte d'une ligue, partagé par les deux consoles. */
+export function useEnregistreTrain(alliance: string, ligue: number, semaines: ReturnType<typeof useSemainesVs>['donnees'], maintenant: number) {
   const dossier = useDossier(alliance, ligue)
   const { statut, sale, enregistreAt, enregistre } = useSauvegarde(alliance, ligue)
   const occupe = statut.etat === 'lecture' || statut.etat === 'enregistrement'
@@ -280,8 +280,14 @@ function Sauvegarde({ alliance, ligue, semaines }: { alliance: string; ligue: nu
       : sale
         ? 'Brouillon non enregistré'
         : enregistreAt
-          ? `Enregistré il y a ${duree(ctx.maintenant - enregistreAt)}`
+          ? `Enregistré il y a ${duree(maintenant - enregistreAt)}`
           : 'Rien d’enregistré'
+  return { statut, sale, occupe, enCours, valide, libelle }
+}
+
+function Sauvegarde({ alliance, ligue, semaines }: { alliance: string; ligue: number; semaines: ReturnType<typeof useSemainesVs>['donnees'] }) {
+  const ctx = useCtx()
+  const { statut, sale, occupe, enCours, valide, libelle } = useEnregistreTrain(alliance, ligue, semaines, ctx.maintenant)
 
   return (
     <>
