@@ -51,6 +51,7 @@ import {
   IconeTrain,
   IconeVs,
 } from './ui/Icones'
+import { surveilleSegments } from './ui/segmentsVisibles'
 import { Toasts } from './ui/Toast'
 import { ZoneLog } from './ui/ZoneLog'
 import {
@@ -96,6 +97,9 @@ export function App() {
     window.addEventListener('hashchange', surHash)
     return () => window.removeEventListener('hashchange', surHash)
   }, [])
+
+  // Sur téléphone, les rangées de segments défilent : le choix actif y reste visible.
+  useEffect(() => surveilleSegments(), [])
 
   const Vue = renduDe(cle)
 
