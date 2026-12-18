@@ -3,6 +3,8 @@
  * champ de recherche, compteur qui défile, et les animations d'entrée des lignes.
  */
 
+import type React from 'react'
+
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { lundiDe } from '../data/ligue'
 import { formatDate } from '../i18n'
@@ -145,10 +147,13 @@ export function Recherche({
 }
 
 /** En-tête de page : grand titre et une phrase. */
-export function Tete({ titre, sous }: { titre: string; sous: string }) {
+export function Tete({ titre, sous, action }: { titre: string; sous: string; action?: React.ReactNode }) {
   return (
     <div className="hd">
-      <h1 className="titre">{titre}</h1>
+      <div className="hd-ligne">
+        <h1 className="titre">{titre}</h1>
+        {action}
+      </div>
       <p className="sous">{sous}</p>
     </div>
   )

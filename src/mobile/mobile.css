@@ -74,8 +74,8 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 
 /* ── la barre du bas ────────────────────────────────────────────────────── */
 .lw .bas{ position: relative; z-index: 5; flex: none; height: calc(72px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4,1fr); background: rgba(11,15,22,.82); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--ln); padding-left: max(0px, calc((100% - 640px) / 2)); padding-right: max(0px, calc((100% - 640px) / 2)); }
-.lw .bas-pastille{ position: absolute; left: max(0px, calc((100% - 640px) / 2)); top: 8px; width: min(25%, 160px); transform: translateX(calc(var(--p,0) * 100%)); }
-.lw .bas-pastille span{ display: block; margin: 0 auto; width: 60px; height: 34px; border-radius: 17px; background: color-mix(in srgb, var(--ac) 18%, transparent); }
+.lw .bas-pastille{ position: absolute; left: max(0px, calc((100% - 640px) / 2)); top: 0; height: 72px; width: min(25%, 160px); transform: translateX(calc(var(--p,0) * 100%)); }
+.lw .bas-pastille span{ display: block; width: 100%; height: 100%; border-radius: 0; background: color-mix(in srgb, var(--ac) 18%, transparent); }
 .lw .tab{ height: 72px; }
 
 /* ── les pages ──────────────────────────────────────────────────────────── */
@@ -166,3 +166,6 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .case-chiffre > div:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lw .quatre .case-chiffre { padding: 8px; }
 .lw .quatre .case-chiffre > div:last-child { font-size: 13px; }
+.lw .hd-ligne{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lw .btn-tete{ flex: none; height: 32px; margin: -4px 0; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #04140d; background: var(--ac); }
+.lw .btn-tete:disabled{ opacity: .5; }
