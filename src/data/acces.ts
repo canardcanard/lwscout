@@ -25,6 +25,7 @@
  * Ce module est PUR : ni React, ni Firestore, ni stockage. Il se teste sur des documents.
  */
 
+import { t } from '../i18n'
 import { cleAllianceDoc } from './membres'
 import { cleAlliance } from './vs'
 import type { SemaineDons, SemaineVs } from './types'
@@ -163,4 +164,4 @@ export const peutAdministrer = (a: Acces, motDePasse: boolean): boolean =>
   motDePasse || estR4R5(a) || ('uid' in a && estSuperUtilisateur(a.uid))
 
 /** « R4 », « R5 », ou « rang inconnu ». */
-export const libelleRang = (rang: number): string => (rang >= 1 ? `R${rang}` : 'rang inconnu')
+export const libelleRang = (rang: number): string => (rang >= 1 ? `R${rang}` : t('acces.rang-inconnu-court'))

@@ -17,6 +17,7 @@ import type { SemaineVs } from '../data'
 import { oublieT1Local, t1Local, useT1 } from '../reglages/t1'
 import { BoutonCopier, TeteTableau } from './BoutonCopier'
 import { Avertissement, Vide } from './Briques'
+import { t } from '../i18n'
 import { toast } from './Toast'
 
 /**
@@ -144,10 +145,10 @@ export function PanneauT1({
     <>
       {report ? (
         <p className="tertiaire" style={{ fontSize: 12, margin: '0 0 12px' }}>
-          Report du T1 enregistré pour la ligue S{ligue}. Il s’importe depuis la page{' '}
-          <a href="#puissance">Puissance</a>, onglet T1.
+          {t('t1.report', { ligue })} <a href="#puissance">{t('page.puissance')}</a>
+          {t('t1.onglet')}
           {dossier.importeAt !== null &&
-            ` Dernier import il y a ${duree(maintenant - dossier.importeAt)}.`}
+            ' ' + t('t1.dernier-import', { duree: duree(maintenant - dossier.importeAt) })}
         </p>
       ) : (
         <div className="carte" style={{ marginBottom: 12 }}>
@@ -252,16 +253,16 @@ export function PanneauT1({
       {lignes.length === 0 ? (
         <Vide
           ton="ambre"
-          titre="Aucun membre connu"
-          quoi="Aucun relevé de puissance ni de VS ne nomme les membres de l’alliance : le gabarit serait vide."
+          titre={t('t1.aucun-membre')}
+          quoi={t('t1.aucun-membre-quoi')}
         />
       ) : (
         <>
           <TeteTableau
             compte={
               statut.etat === 'lecture'
-                ? 'Lecture du T1 enregistré…'
-                : `${nombre(renseignes)} T1 renseigné(s) sur ${nombre(lignes.length)}`
+                ? t('t1.lecture')
+                : t('t1.renseignes', { n: nombre(renseignes), total: nombre(lignes.length) })
             }
           >
             <BoutonCopier
@@ -274,7 +275,7 @@ export function PanneauT1({
             <table className="donnees">
               <thead>
                 <tr>
-                  <th>Joueur</th>
+                  <th>{t('col.joueur')}</th>
                   <th className="num">T1</th>
                 </tr>
               </thead>

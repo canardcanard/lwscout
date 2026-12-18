@@ -48,7 +48,8 @@ import {
 } from '../data/flotte'
 import { nombre } from '../data/format'
 import { useSemainesDons, usePuissances } from '../data/hooks'
-import { datesDe, isoDeLigue, ligueDe } from '../data/ligue'
+import { datesDe, isoDeLigue, libelleLigue, ligueDe } from '../data/ligue'
+import { majuscule, nomDuJour, t, type Cle } from '../i18n'
 import { cleAllianceDoc, puissancesDe } from '../data/membres'
 import { lignesTrainVs, reglageVide } from '../data/train'
 import type { SemaineVs } from '../data'
@@ -130,25 +131,24 @@ export function OngletFlotte({
     <>
       <div className="rangee" style={{ marginBottom: 12, alignItems: 'center' }}>
         <Segments<Sous>
-          label="Train"
+          label={t('page.train')}
           valeur={sous}
           surChoix={(s) => {
             sousMemoire = s
             setSous(s)
           }}
           options={[
-            ['attribution', 'Attribution des trains'],
-            ['membres', admin ? 'Membres' : '🔒 Membres'],
-            ['parametrage', admin ? 'Paramétrage' : '🔒 Paramétrage'],
+            ['attribution', t('flotte.attribution')],
+            ['membres', (admin ? '' : '🔒 ') + t('flotte.membres')],
+            ['parametrage', (admin ? '' : '🔒 ') + t('flotte.parametrage')],
           ]}
         />
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
-          Flotte de la ligue <strong>S{suivante}</strong>, rangs lus dans les classements de la
-          ligue <strong>S{ligue}</strong>.
+          {t('flotte.entete', { suivante, ligue })}
         </span>
       </div>
       {sous === 'membres' ? (
-        <PorteAdmin quoi="l’éligibilité des membres">
+        <PorteAdmin quoi={t('admin.quoi-eligibilite')}>
           <Membres
             alliance={alliance}
             ligue={ligue}
@@ -158,7 +158,7 @@ export function OngletFlotte({
           />
         </PorteAdmin>
       ) : sous === 'parametrage' ? (
-        <PorteAdmin quoi="le paramétrage des trains">
+        <PorteAdmin quoi={t('admin.quoi-parametrage')}>
           <Parametrage alliance={alliance} ligue={ligue} p={p} />
         </PorteAdmin>
       ) : (
@@ -169,6 +169,10 @@ export function OngletFlotte({
 }
 
 // ──────────────────────────────────────────────────────────────── la grille
+
+/** « Vs », « Dons »… dans la langue du site (« Jeu » se traduit, les sigles restent). */
+const libelleType = (x: TypeClassement): string =>
+  x === 'dons' || x === 'jeu' ? t(`type.${x}` as Cle) : infoType(x).libelle
 
 const fond = (t: TypeClassement) => `${infoType(t).couleur}40`
 const bord = (t: TypeClassement) => `inset 3px 0 0 ${infoType(t).couleur}`
@@ -193,7 +197,7 @@ function Grille({
     <div className="carte flotte-semaine">
       <div className="tete-flotte">
         <h3>
-          S{ligue + 1} – Semaine {semaine} <span className="tertiaire">· {datesDe(iso)}</span>
+          {libelleLigue(iso)} <span className="tertiaire">· {datesDe(iso)}</span>
         </h3>
         {action}
       </div>
@@ -201,23 +205,23 @@ function Grille({
         <table className="donnees table-flotte">
           <thead>
             <tr>
-              <th rowSpan={2}>Jour</th>
+              <th rowSpan={2}>{t('flotte.jour')}</th>
               {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => (
                 <th key={h} colSpan={2} className="horaire">
-                  {entete ? entete(h) : horaires[h] || `Horaire ${h + 1}`}
+                  {entete ? entete(h) : horaires[h] || t('flotte.horaire-n', { n: h + 1 })}
                 </th>
               ))}
             </tr>
             <tr>
               {Array.from({ length: HORAIRES_FLOTTE }, (_, h) =>
-                ROLES.map((r) => <th key={`${h}${r.cle}`}>{r.libelle}</th>),
+                ROLES.map((r) => <th key={`${h}${r.cle}`}>{t(`role.${r.cle}` as Cle)}</th>),
               )}
             </tr>
           </thead>
           <tbody>
             {JOURS_FLOTTE.map((nom, j) => (
               <tr key={nom}>
-                <td>{nom}</td>
+                <td>{majuscule(nomDuJour(j))}</td>
                 {Array.from({ length: HORAIRES_FLOTTE }, (_, h) =>
                   ROLES.map((r) => cellule(j, h, r.cle)),
                 )}
@@ -489,20 +493,20 @@ function dit(a: Attribution, c: CaseTrain): string {
     case 'joueur':
       return a.nom
     case 'jeu':
-      return c.rang === null ? 'désigné en jeu' : `désigné en jeu (#${c.rang})`
+      return c.rang === null ? t('flotte.designe-jeu') : `${t('flotte.designe-jeu')} (#${c.rang})`
     case 'sans-rang':
-      return 'rang à saisir'
+      return t('flotte.rang-a-saisir')
     case 'hors-classement':
-      return `personne (${a.taille} classé${a.taille > 1 ? 's' : ''})`
+      return t('flotte.personne', { n: a.taille })
   }
 }
 
 async function copieTexte(texte: string) {
   try {
     await navigator.clipboard.writeText(texte)
-    toast(`Planning copié : ${texte.length} caractère(s) sur ${TEXTE_MAX}.`)
+    toast(t('flotte.planning-copie', { n: texte.length, max: TEXTE_MAX }))
   } catch {
-    toast('Le navigateur a refusé l’accès au presse-papier — rien n’a été copié.', 'erreur')
+    toast(t('copier.refus'), 'erreur')
   }
 }
 
@@ -520,19 +524,20 @@ function AttributionFlotte({
   if (Object.keys(p.cases).length === 0)
     return (
       <Vide
-        titre="Aucune case paramétrée"
-        quoi={`Ouvre « Paramétrage » pour choisir, jour par jour, quel classement de la ligue S${ligue} désigne le Conducteur et le VIP de chaque train.`}
+        titre={t('flotte.aucune-case')}
+        quoi={t('flotte.aucune-case-quoi', { ligue })}
       />
     )
 
   return (
     <>
       <p className="tertiaire" style={{ fontSize: 12, margin: '0 0 12px' }}>
-        Classements de la ligue S{ligue} :{' '}
-        {(['vs', 'dons', 't1', 'thp'] as const)
-          .map((t) => `${infoType(t).libelle} ${classements[t].length}`)
-          .join(' · ')}{' '}
-        joueur(s). Égalité départagée par le nom.
+        {t('flotte.classements', {
+          ligue,
+          liste: (['vs', 'dons', 't1', 'thp'] as const)
+            .map((x) => `${libelleType(x)} ${classements[x].length}`)
+            .join(' · '),
+        })}
       </p>
 
       {Array.from({ length: SEMAINES_FLOTTE }, (_, i) => i + 1).map((s) => (
@@ -545,8 +550,8 @@ function AttributionFlotte({
             <button
               type="button"
               className="bouton bouton-icone"
-              aria-label={`Copier le planning de la semaine ${s} en texte`}
-              title={`Copier le planning de la semaine en texte (${TEXTE_MAX} caractères au plus)`}
+              aria-label={t('flotte.copier-planning-label', { n: s })}
+              title={t('flotte.copier-planning', { max: TEXTE_MAX })}
               onClick={() =>
                 void copieTexte(
                   planningTexte(
@@ -579,7 +584,7 @@ function AttributionFlotte({
                 title={a.etat === 'joueur' ? `${nombre(a.valeur)}` : undefined}
               >
                 <span className="etiquette-type">
-                  {infoType(c.type).libelle}
+                  {libelleType(c.type)}
                   {c.rang !== null && ` #${c.rang}`}
                 </span>
                 <span className={a.etat === 'joueur' ? 'nom' : 'tertiaire'}>{dit(a, c)}</span>
@@ -591,7 +596,7 @@ function AttributionFlotte({
 
       {recap.length > 0 && (
         <>
-          <TeteTableau compte={`${nombre(recap.length)} joueur(s) dans la flotte`}>
+          <TeteTableau compte={t('flotte.n-joueurs', { n: nombre(recap.length) })}>
             <BoutonCopier
               quoi="joueur"
               entetes={['joueur', 'conducteur', 'vip']}
@@ -602,10 +607,10 @@ function AttributionFlotte({
             <table className="donnees">
               <thead>
                 <tr>
-                  <th>Joueur</th>
-                  <th className="num">Conducteur</th>
-                  <th className="num">VIP</th>
-                  <th className="num">Total</th>
+                  <th>{t('col.joueur')}</th>
+                  <th className="num">{t('role.c')}</th>
+                  <th className="num">{t('role.v')}</th>
+                  <th className="num">{t('commun.total')}</th>
                 </tr>
               </thead>
               <tbody>

@@ -23,6 +23,7 @@
 import { copieTsv } from './tableau'
 import { IconeCopier } from './Icones'
 import { toast } from './Toast'
+import { langueCourante, t } from '../i18n'
 
 export function BoutonCopier({
   entetes,
@@ -43,22 +44,25 @@ export function BoutonCopier({
    */
   pluriel?: string
 }) {
-  const nom = lignes.length > 1 ? (pluriel ?? `${quoi}s`) : quoi
+  // En français, le nom de ce qu'on copie (« 12 membres ») ; ailleurs, « 12 ligne(s) » :
+  // les noms passés par les vues sont des mots français.
+  const fr = langueCourante() === 'fr'
+  const nom = fr ? (lignes.length > 1 ? (pluriel ?? `${quoi}s`) : quoi) : t('copier.lignes')
   return (
     <button
       type="button"
       className="bouton bouton-icone"
       disabled={lignes.length === 0}
-      aria-label={`Copier les ${pluriel ?? `${quoi}s`} affichés`}
+      aria-label={fr ? `Copier les ${pluriel ?? `${quoi}s`} affichés` : t('copier.label')}
       title={
         lignes.length === 0
-          ? 'Rien à copier : le tableau est vide.'
-          : `Copier ${lignes.length} ${nom} au presse-papier, en TSV — exactement ce qui est à l’écran, filtre et tri compris.`
+          ? t('copier.rien')
+          : t('copier.titre', { n: lignes.length, nom })
       }
       onClick={async () => {
         const ok = await copieTsv(entetes, lignes)
-        if (ok) toast(`${lignes.length} ${nom} copié(s) dans le presse-papier.`)
-        else toast("Le navigateur a refusé l’accès au presse-papier — rien n’a été copié.", 'erreur')
+        if (ok) toast(t('copier.ok', { n: lignes.length, nom }))
+        else toast(t('copier.refus'), 'erreur')
       }}
     >
       <IconeCopier />

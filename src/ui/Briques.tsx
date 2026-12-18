@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react'
 import { useModeSource } from '../data'
 import type { Etat } from '../data'
+import { t } from '../i18n'
 
 export type Ton = 'vert' | 'ambre' | 'rouge' | 'gris'
 
@@ -126,8 +127,8 @@ export function Flux<T>({
     return (
       <Vide
         ton="rouge"
-        titre="Lecture impossible"
-        quoi={etat.erreur ?? 'Échec inattendu de la source de données.'}
+        titre={t('flux.lecture-impossible')}
+        quoi={etat.erreur ?? t('flux.echec-inattendu')}
       />
     )
   }
@@ -135,14 +136,8 @@ export function Flux<T>({
     return (
       <Vide
         ton="ambre"
-        titre={titreVide ?? 'La base est branchée, aucune donnée'}
-        quoi={
-          quoiVide ??
-          'Le projet Firestore répond — il n’a simplement rien à montrer sur ce flux : le ' +
-            'worker bot n’a pas encore écrit.\n' +
-            'Rien n’est cassé côté console. Repasse en Démo dans les Réglages pour revoir ' +
-            'les écrans remplis.'
-        }
+        titre={titreVide ?? t('flux.vide-titre')}
+        quoi={quoiVide ?? t('flux.vide-quoi')}
       />
     )
   }

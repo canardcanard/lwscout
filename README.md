@@ -2,6 +2,31 @@
 
 Console web de LWScout — **VS**, **Dons** et **Puissance** de l'alliance, lus dans Firestore.
 
+## v8 : le site parle douze langues
+
+Français, anglais, espagnol, portugais (Brésil), allemand, italien, russe, turc, japonais,
+coréen, chinois traditionnel et vietnamien. Pas de bibliothèque : `src/i18n/`, un
+dictionnaire par langue, et `t('cle', { var })`.
+
+**Le choix de la langue, dans cet ordre :**
+1. le choix **manuel** (menu en haut à droite, ou Réglages > Langue), gardé dans ce navigateur ;
+2. le **drapeau du joueur** : le pays de `players/{uid}.country`, lu une fois par UID et gardé
+   en cache ; table pays → langue dans `src/i18n/langues.ts` ;
+3. la langue du **navigateur** ;
+4. l'**anglais**.
+
+⚠️ `players/{uid}` n'existe que pour un joueur vu par un balayage de carte : les documents
+`vs`, `dons` et `puissance` ne portent pas le pays. Pour les autres, c'est le navigateur qui
+décide. Suite possible : faire publier le drapeau par l'APK (`get.new.user.info` le porte).
+
+**Ce qui reste en français** : les écrans réservés à l'administration (Réglages complets,
+détail des bots, Paramétrage et Membres du Train, import T1) et le texte du planning copié
+pour le chat du jeu.
+
+**Ajouter une clé** : l'écrire dans `fr.ts` ; TypeScript refuse alors de compiler tant que
+les onze autres dictionnaires ne l'ont pas, et `i18n.test.ts` vérifie que les variables
+`{x}` sont les mêmes partout.
+
 ## v7 : la page Train (lot 1)
 
 Une page **Train** (`#train`), sur le modèle du classeur Google d'Anthony : l'alliance et

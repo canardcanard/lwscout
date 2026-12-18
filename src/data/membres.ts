@@ -19,6 +19,7 @@
  */
 
 import type { MembreDons, PuissanceAlliance, SemaineDons } from './types'
+import { nomDuJour, t } from '../i18n'
 
 /** Heure (locale) à laquelle le jeu change de jour. SUPPOSÉ, cf. règle 1. */
 export const BASCULE_JEU_H = 3
@@ -29,7 +30,8 @@ const JOUR_MS = 86_400_000
 export const CLES_JOURS_DONS = ['1', '2', '3', '4', '5', '6', '7'] as const
 const NOMS_JOURS_DONS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche']
 
-export const nomJourDons = (cle: string): string => NOMS_JOURS_DONS[Number(cle) - 1] ?? `jour ${cle}`
+export const nomJourDons = (cle: string): string =>
+  NOMS_JOURS_DONS[Number(cle) - 1] ? nomDuJour(Number(cle) - 1) : t('commun.jour-n', { n: cle })
 
 // ──────────────────────────────────────────────────────────────── le jour de jeu
 

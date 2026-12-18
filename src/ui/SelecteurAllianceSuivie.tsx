@@ -8,6 +8,7 @@
  */
 
 import { libelleAllianceSuivie, type AllianceSuivie } from '../data/membres'
+import { t } from '../i18n'
 
 export function SelecteurAllianceSuivie({
   alliances,
@@ -26,11 +27,8 @@ export function SelecteurAllianceSuivie({
   if (alliances.length === 1) {
     return (
       <p className="entete-alliance" style={{ color: 'var(--acc)' }}>
-        Ton alliance : <strong>{libelleAllianceSuivie(retenue)}</strong>
-        <span className="tertiaire">
-          {' '}
-          · seule alliance publiée dans `{collection}`, rien d’autre à choisir
-        </span>
+        {t('alliance.ton-alliance')} <strong>{libelleAllianceSuivie(retenue)}</strong>
+        <span className="tertiaire"> · {t('alliance.seule', { collection })}</span>
       </p>
     )
   }
@@ -38,11 +36,11 @@ export function SelecteurAllianceSuivie({
   return (
     <div className="entete-alliance rangee">
       <label className="champ" style={{ margin: 0 }}>
-        <span style={{ color: 'var(--acc)', marginRight: 8 }}>Ton alliance :</span>
+        <span style={{ color: 'var(--acc)', marginRight: 8 }}>{t('alliance.ton-alliance')}</span>
         <select
           value={retenue.cle}
           onChange={(e) => surChoix(e.target.value)}
-          aria-label={`Alliance publiée dans ${collection}`}
+          aria-label={t('alliance.publiee-dans', { collection })}
         >
           {alliances.map((a) => (
             <option key={a.cle} value={a.cle}>
@@ -52,8 +50,7 @@ export function SelecteurAllianceSuivie({
         </select>
       </label>
       <span className="tertiaire" style={{ fontSize: 11.5 }}>
-        {alliances.length} alliances publient dans `{collection}` — ce choix est mémorisé par ce
-        navigateur, et vaut pour les trois pages.
+        {t('alliance.plusieurs-suivie', { n: alliances.length, collection })}
       </span>
     </div>
   )

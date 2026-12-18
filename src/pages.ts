@@ -25,6 +25,7 @@
  * montés, puisque son composant ne l'est pas.
  */
 
+import { t, type Cle } from './i18n'
 import { VueBoucliers } from './vues/VueBoucliers'
 import { VueBots } from './vues/VueBots'
 import { VueChasse } from './vues/VueChasse'
@@ -95,6 +96,7 @@ export const pagesDeLaBarre = (): CleVue[] => ORDRE_BARRE.filter((c) => PAGES_AC
 export const estActive = (cle: string): cle is CleVue =>
   Object.prototype.hasOwnProperty.call(PAGES_ACTIVES, cle) && PAGES_ACTIVES[cle as CleVue]
 
-export const titreDe = (cle: CleVue): string => VUES.find((v) => v.cle === cle)!.titre
+/** Le titre dans la langue du site ; `VUES[].titre` garde le libellé source (français). */
+export const titreDe = (cle: CleVue): string => t(`page.${cle}` as Cle)
 
 export const renduDe = (cle: CleVue) => VUES.find((v) => v.cle === cle)!.rendu

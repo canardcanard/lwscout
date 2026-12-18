@@ -12,6 +12,7 @@
 
 import { useMemo } from 'react'
 import { duree, nombre } from '../data/format'
+import { formatDate, t } from '../i18n'
 import { useHorloge, useSemainesDons } from '../data/hooks'
 import { libelleLigue, semaineOuverte } from '../data/ligue'
 import type { SemaineDons } from '../data'
@@ -40,19 +41,16 @@ import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
 import type { Integration } from '../ui/SelecteurLigue'
 
-const DATE_HEURE = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: '2-digit',
-  month: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const DATE_HEURE = {
+  format: (d: Date) =>
+    formatDate(d, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+}
 
 /** Un horodatage de relevé (secondes) en clair, avec son âge. */
 function releveDit(releveAtS: number | null, maintenant: number): string {
-  if (!releveAtS) return 'heure du relevé absente'
+  if (!releveAtS) return t('commun.heure-absente')
   const ms = releveAtS * 1000
-  return `relevé ${DATE_HEURE.format(new Date(ms))}, il y a ${duree(maintenant - ms)}`
+  return t('vs.releve-il-y-a', { heure: DATE_HEURE.format(new Date(ms)), duree: duree(maintenant - ms) })
 }
 
 const points = (v: number | null) => (v === null ? '—' : nombre(v))
@@ -88,25 +86,17 @@ export function VueDons({ integree }: { integree?: Integration } = {}) {
     <>
       {!integree && (
         <EnteteVue
-          titre="Dons"
-          quoi="Les dons de chaque membre, du lundi au dimanche, et le total de la semaine."
+          titre={t('page.dons')}
+          quoi={t('dons.quoi')}
         />
       )}
       <Flux
         etat={flux}
-        quoi="Chargement des semaines de dons..."
-        titreVide="Pas encore de données publiées"
-        quoiVide={
-          'La collection `dons` répond, et elle est vide : aucune semaine n’y a encore été ' +
-          'publiée.\nDans l’application, tire la liste vers le bas pour mettre à jour. Rien ' +
-          'n’est cassé côté site.'
-        }
-        titreRefus="Pas encore de données publiées"
-        quoiRefus={
-          'La lecture de `dons` est refusée par les règles Firestore (permission-denied) : ' +
-          'les règles de cette collection ne sont pas encore déployées, donc rien n’a pu y ' +
-          'être publié.\nRien n’est cassé côté site.'
-        }
+        quoi={t('dons.chargement')}
+        titreVide={t('commun.rien-publie')}
+        quoiVide={t('commun.collection-vide', { collection: 'dons' })}
+        titreRefus={t('commun.rien-publie')}
+        quoiRefus={t('commun.collection-refusee', { collection: 'dons' })}
       >
         {() => (
           <>
@@ -161,31 +151,30 @@ function Semaine({ semaine, maintenant }: { semaine: SemaineDons; maintenant: nu
     <>
       <div className="carte" style={{ marginBottom: 12 }}>
         <div className="entete-releve">
-          <h2>Total de la semaine</h2>
+          <h2>{t('dons.total-semaine')}</h2>
           <span className="somme-jour">{nombre(total)}</span>
         </div>
         <div className="secondaire" style={{ fontSize: 11.5 }}>
-          {nombre(donateurs)} membre(s) sur {nombre(lignes.length)} ont donné ·{' '}
+          {t('dons.ont-donne', { n: nombre(donateurs), total: nombre(lignes.length) })} ·{' '}
           {releveDit(semaine.releveAt, maintenant)}
         </div>
       </div>
 
       {manquants.length > 0 && (
         <p className="tertiaire" style={{ fontSize: 12, margin: '0 0 12px' }}>
-          Pas de relevé pour {manquants.map(nomJourDons).join(', ')} : le total de la semaine, lui,
-          compte ces jours.
+          {t('dons.jours-manquants', { jours: manquants.map(nomJourDons).join(', ') })}
         </p>
       )}
 
       {lignes.length === 0 ? (
         <Vide
           ton="ambre"
-          titre="Aucun membre dans ce document"
-          quoi="Le document existe mais ne porte aucun membre."
+          titre={t('commun.aucun-membre')}
+          quoi={t('commun.aucun-membre-quoi')}
         />
       ) : (
         <>
-          <TeteTableau compte={`${nombre(lignes.length)} membre(s)`}>
+          <TeteTableau compte={t('commun.n-membres', { n: nombre(lignes.length) })}>
             <BoutonCopier
               quoi="membre"
               entetes={[
@@ -208,14 +197,14 @@ function Semaine({ semaine, maintenant }: { semaine: SemaineDons; maintenant: nu
             <table className="donnees">
               <thead>
                 <tr>
-                  <Th c="nom">Nom</Th>
+                  <Th c="nom">{t('col.nom')}</Th>
                   {CLES_JOURS_DONS.map((c) => (
                     <Th key={c} c={c} num>
                       {nomJourDons(c)}
                     </Th>
                   ))}
                   <Th c="weekly" num>
-                    Total
+                    {t('commun.total')}
                   </Th>
                 </tr>
               </thead>
@@ -236,7 +225,7 @@ function Semaine({ semaine, maintenant }: { semaine: SemaineDons; maintenant: nu
               </tbody>
               <tfoot>
                 <tr>
-                  <td>Total</td>
+                  <td>{t('commun.total')}</td>
                   {CLES_JOURS_DONS.map((c, i) => (
                     <td key={c} className="num">
                       {points(totalDe(lignes.map((l) => l.jours[i])))}
@@ -252,8 +241,8 @@ function Semaine({ semaine, maintenant }: { semaine: SemaineDons; maintenant: nu
 
       <div className="journal">
         {`dons/${semaine.id}`} · {libelleLigue(semaine.semaineIso)}
-        {semaine.publiePar && ` · publié par ${semaine.publiePar}`}
-        {semaine.publieAt && ` · le ${DATE_HEURE.format(new Date(semaine.publieAt))}`}
+        {semaine.publiePar && ` · ${t('commun.publie-par', { qui: semaine.publiePar })}`}
+        {semaine.publieAt && ` · ${t('commun.le', { date: DATE_HEURE.format(new Date(semaine.publieAt)) })}`}
       </div>
     </>
   )

@@ -7,6 +7,7 @@
  */
 
 import type { Bot, Joueur, PhaseTunnel } from './types'
+import { formatNombre, separateurDecimal, t } from '../i18n'
 
 /**
  * LA PÉRIODE DU BATTEMENT, telle que l'APK l'écrit — 5 minutes (contrat CANA-77/78).
@@ -30,10 +31,8 @@ export const PERIODE_BATTEMENT_MS = 300_000
  */
 export const SEUIL_MUET_MS = 2 * PERIODE_BATTEMENT_MS
 
-const NOMBRE = new Intl.NumberFormat('fr-FR')
-
-/** « 1 386 029 664 » — on lit par tranches, on ne compte pas les chiffres. */
-export const nombre = (n: number): string => NOMBRE.format(n)
+/** « 1 386 029 664 » — on lit par tranches, on ne compte pas les chiffres. Dans la langue du site. */
+export const nombre = (n: number): string => formatNombre(n)
 
 /**
  * La puissance en court, pour une colonne.
@@ -44,30 +43,34 @@ export const nombre = (n: number): string => NOMBRE.format(n)
  */
 export function puissance(p: number | null): string {
   if (p === null) return '—'
-  if (p >= 1_000_000_000) return (p / 1_000_000_000).toFixed(2).replace('.', ',') + ' Md'
-  if (p >= 1_000_000) return (p / 1_000_000).toFixed(1).replace('.', ',') + ' M'
-  if (p >= 1_000) return (p / 1_000).toFixed(1).replace('.', ',') + ' k'
+  const sep = separateurDecimal()
+  if (p >= 1_000_000_000) return (p / 1_000_000_000).toFixed(2).replace('.', sep) + ' ' + t('unite.milliard')
+  if (p >= 1_000_000) return (p / 1_000_000).toFixed(1).replace('.', sep) + ' ' + t('unite.million')
+  if (p >= 1_000) return (p / 1_000).toFixed(1).replace('.', sep) + ' ' + t('unite.mille')
   return nombre(p)
 }
 
 /** Une durée en clair : « 3 h 12 », « 47 min », « 12 s ». */
 export function duree(ms: number): string {
   const s = Math.max(0, Math.floor(ms / 1000))
-  if (s < 60) return `${s} s`
-  if (s < 3600) return `${Math.floor(s / 60)} min`
+  if (s < 60) return t('duree.secondes', { n: s })
+  if (s < 3600) return t('duree.minutes', { n: Math.floor(s / 60) })
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
-  if (h < 24) return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
+  if (h < 24)
+    return m
+      ? t('duree.heures-minutes', { h, m: String(m).padStart(2, '0') })
+      : t('duree.heures', { h })
   const j = Math.floor(h / 24)
-  return `${j} j ${h % 24} h`
+  return t('duree.jours-heures', { j, h: h % 24 })
 }
 
 /** L'âge d'une mesure. Un chiffre sans sa fraîcheur ne se vérifie pas. */
 export function age(tsMs: number | null | undefined, maintenant: number): string {
-  if (!tsMs) return 'jamais'
+  if (!tsMs) return t('age.jamais')
   const d = maintenant - tsMs
-  if (d < 90_000) return "à l'instant"
-  return `il y a ${duree(d)}`
+  if (d < 90_000) return t('age.instant')
+  return t('age.il-y-a', { duree: duree(d) })
 }
 
 const HEURE = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })

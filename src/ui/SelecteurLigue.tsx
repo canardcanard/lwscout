@@ -15,6 +15,7 @@ import {
 } from '../data/ligue'
 import { choisisSemaine } from '../reglages/semaineLigue'
 import { Vide } from './Briques'
+import { t } from '../i18n'
 
 /** Une page de semaine montée dans la page Train : l'alliance et la semaine lui sont imposées. */
 export interface Integration {
@@ -48,12 +49,12 @@ export function SelecteurLigue({
       {!sansLigue && (
         <label className="champ champ-en-ligne">
           <span className="tertiaire" style={{ fontSize: 11.5 }}>
-            Ligue
+            {t('ligue.ligue')}
           </span>
           <select
             value={ici.ligue}
             onChange={(e) => ouvreLigue(Number(e.target.value))}
-            aria-label="Ligue"
+            aria-label={t('ligue.ligue')}
           >
             {liguesProposees([...publiees, courante, ouverte]).map((l) => (
               <option key={l} value={l}>
@@ -63,7 +64,7 @@ export function SelecteurLigue({
           </select>
         </label>
       )}
-      <div className="segments" role="group" aria-label="Semaine de la ligue">
+      <div className="segments" role="group" aria-label={t('ligue.semaine-de-la-ligue')}>
         {Array.from({ length: SEMAINES_PAR_LIGUE }, (_, i) => {
           const iso = isoDeLigue(ici.ligue, i + 1)
           return (
@@ -75,14 +76,14 @@ export function SelecteurLigue({
               title={datesDe(iso)}
               onClick={() => choisisSemaine(iso)}
             >
-              Semaine {i + 1}
+              {t('ligue.semaine-n', { n: i + 1 })}
             </button>
           )
         })}
       </div>
       <span className="tertiaire" style={{ fontSize: 11.5 }}>
         {datesDe(ouverte)}
-        {ouverte === courante && ' · semaine en cours'}
+        {ouverte === courante && ` · ${t('ligue.en-cours')}`}
       </span>
     </div>
   )
@@ -93,12 +94,8 @@ export function SemaineSansReleve({ iso, courante }: { iso: string; courante: st
   return (
     <Vide
       ton="ambre"
-      titre={`Aucun relevé pour ${libelleLigue(iso)}`}
-      quoi={
-        iso > courante
-          ? 'Cette semaine n’a pas encore commencé.'
-          : 'Rien n’a été publié pour cette semaine. Les semaines grisées sont vides, les autres ont un relevé.'
-      }
+      titre={t('ligue.aucun-releve', { semaine: libelleLigue(iso) })}
+      quoi={iso > courante ? t('ligue.pas-commencee') : t('ligue.rien-publie')}
     />
   )
 }
