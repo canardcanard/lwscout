@@ -117,9 +117,9 @@ export function placePastille(rangee: HTMLElement): void {
  * libellé, et se ferme quand le bord de départ l'a quitté.
  *
  * Web Animations plutôt qu'une classe : on ne touche ni à `className` ni à `style` d'un
- * bouton que React gère, et l'animation disparaît d'elle-même à la fin. Le gras est simulé
- * par un contour du texte : un vrai `font-weight` changerait la largeur du bouton, et toute
- * la rangée tressauterait.
+ * bouton que React gère, et l'animation disparaît d'elle-même à la fin. C'est un VRAI gras :
+ * chaque bouton a reçu d'avance la largeur de son libellé en gras (`fixeLargeurs`), donc
+ * rien ne bouge quand il s'épaissit.
  */
 const SOMBRE = '#0d1117'
 
@@ -164,12 +164,40 @@ function traverse(
     if (sortie <= entree) return
     b.animate?.(
       [
-        { offset: 0, color: SOMBRE, webkitTextStroke: `0.5px ${SOMBRE}` },
-        { offset: 0.85, color: SOMBRE, webkitTextStroke: `0.5px ${SOMBRE}` },
+        { offset: 0, color: SOMBRE, fontWeight: '700' },
+        { offset: 0.85, color: SOMBRE, fontWeight: '700' },
         { offset: 1 },
       ],
       { delay: entree, duration: sortie - entree + 60, easing: 'linear' },
     )
+  })
+}
+
+/**
+ * LA LARGEUR DE CHAQUE BOUTON EST FIXÉE D'AVANCE, sur son libellé EN GRAS (demande
+ * d'Anthony du 2026-12-18). Le choix actif et les libellés traversés passent en gras ; sans
+ * cette réserve, chaque changement de graisse élargirait le bouton et ferait glisser ses
+ * voisins. Mesuré une fois par libellé : un texte qui change (« S40 ») est remesuré.
+ *
+ * `minWidth` est la seule propriété écrite sur un bouton géré par React, et aucun
+ * composant ne la pose lui-même : React ne l'écrase donc pas.
+ */
+const mesures = new WeakMap<HTMLElement, string>()
+
+function fixeLargeurs(rangee: HTMLElement): void {
+  rangee.querySelectorAll<HTMLElement>('.segment').forEach((b) => {
+    const texte = b.textContent ?? ''
+    if (mesures.get(b) === texte) return
+    b.style.minWidth = ''
+    const graisse = b.style.fontWeight
+    b.style.fontWeight = '700'
+    const large = b.getBoundingClientRect().width
+    b.style.fontWeight = graisse
+    if (large > 0) {
+      // +1 px : la graisse 650 du choix actif peut arrondir au pixel du dessus.
+      b.style.minWidth = `${Math.ceil(large) + 1}px`
+      mesures.set(b, texte)
+    }
   })
 }
 
@@ -180,6 +208,7 @@ export function surveilleSegments(racine: HTMLElement = document.body): () => vo
   const passe = () => {
     attente = 0
     racine.querySelectorAll<HTMLElement>(SELECTEUR).forEach((r) => {
+      fixeLargeurs(r)
       placePastille(r)
       rameneActif(r, !premier)
     })
