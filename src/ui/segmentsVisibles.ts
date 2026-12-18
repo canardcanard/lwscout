@@ -41,15 +41,19 @@ export function rameneActif(rangee: HTMLElement, doux: boolean): void {
  * L'effet liquide tient à un détail : les deux bords ne partent pas ensemble. Le bord
  * d'arrivée file en premier (courbe rapide), le bord de départ suit plus lentement : la
  * pastille s'étire vers sa cible comme une goutte, puis se resserre en se posant. Les deux
- * durées sont échangées selon le sens du déplacement (`--seg-t-g` / `--seg-t-d`).
+ * durées sont échangées selon le sens du déplacement (`--seg-t-g` / `--seg-t-d`), et la
+ * couleur de chaque bord voyage avec lui (dégradé de la couleur A vers la couleur B).
  *
  * Aucun nœud n'est ajouté dans le DOM que React gère : tout passe par le style de la
  * rangée. Sans JavaScript, ou avant la première mesure, le bouton actif garde son propre
  * fond (`.segments:not(.avec-pastille)`), donc on sait toujours ce qui est choisi.
  */
 const precedente = new WeakMap<HTMLElement, number>()
-const RAPIDE = '0.28s'
-const LENT = '0.55s'
+const minuteries = new WeakMap<HTMLElement, number>()
+/** Le bord d'arrivée : vite, et il dépasse un peu sa cible avant de revenir (`--gelee`). */
+const RAPIDE = '0.38s'
+/** Le bord de départ : il décolle un instant après, et traîne (`--trainee`). */
+const LENT = '0.7s'
 
 export function placePastille(rangee: HTMLElement): void {
   const actif = rangee.querySelector<HTMLElement>(ACTIF)
@@ -68,13 +72,28 @@ export function placePastille(rangee: HTMLElement): void {
   } else if (avant !== g) {
     rangee.classList.remove('pastille-immobile')
     const versDroite = g > avant
+    // Chaque bord a sa durée, sa courbe et son délai ; la COULEUR de chaque bord suit le
+    // même rythme que lui, donc pendant le trajet la pastille est un dégradé de l'ancienne
+    // couleur (côté qui traîne) vers la nouvelle (côté qui arrive).
     st.setProperty('--seg-t-g', versDroite ? LENT : RAPIDE)
     st.setProperty('--seg-t-d', versDroite ? RAPIDE : LENT)
-    // Le bord d'arrivée rebondit un peu ; le bord de départ se pose sans dépasser, sinon
-    // la pastille deviendrait plus étroite que son libellé en fin de course.
-    st.setProperty('--seg-e-g', versDroite ? 'var(--doux)' : 'var(--ressort)')
-    st.setProperty('--seg-e-d', versDroite ? 'var(--ressort)' : 'var(--doux)')
+    st.setProperty('--seg-e-g', versDroite ? 'var(--trainee)' : 'var(--gelee)')
+    st.setProperty('--seg-e-d', versDroite ? 'var(--gelee)' : 'var(--trainee)')
+    st.setProperty('--seg-r-g', versDroite ? '0.05s' : '0s')
+    st.setProperty('--seg-r-d', versDroite ? '0s' : '0.05s')
+    // La goutte s'amincit pendant qu'elle s'étire, puis reprend son épaisseur en se posant.
+    rangee.classList.add('pastille-en-route')
+    clearTimeout(minuteries.get(rangee))
+    minuteries.set(
+      rangee,
+      window.setTimeout(() => rangee.classList.remove('pastille-en-route'), 200),
+    )
   }
+  // La couleur du choix : `data-couleur` sur le bouton (les classements de la flotte),
+  // sinon le vert de l'accent.
+  const couleur = actif.dataset.couleur
+  if (couleur) st.setProperty('--seg-c', couleur)
+  else st.removeProperty('--seg-c')
   st.setProperty('--seg-g', `${g}px`)
   // `right` se compte depuis le bord droit VISIBLE de la rangée (sa boîte de remplissage),
   // même quand le contenu défile : il peut donc être négatif, et c'est voulu.
@@ -107,7 +126,7 @@ export function surveilleSegments(racine: HTMLElement = document.body): () => vo
     subtree: true,
     childList: true,
     attributes: true,
-    attributeFilter: ['aria-pressed'],
+    attributeFilter: ['aria-pressed', 'data-couleur'],
   })
   window.addEventListener('resize', planifie)
   planifie()

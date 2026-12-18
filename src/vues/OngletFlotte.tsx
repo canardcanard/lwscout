@@ -259,6 +259,8 @@ function Parametrage({
               type="button"
               className="segment"
               aria-pressed={t.cle === type}
+              // La pastille liquide des segments prend cette couleur (ui/segmentsVisibles.ts).
+              data-couleur={t.couleur}
               style={
                 t.cle === type
                   ? { background: t.couleur, color: '#0d1117' }

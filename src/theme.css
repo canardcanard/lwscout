@@ -2716,13 +2716,37 @@ table.donnees thead th .fleche {
 /* ── la pastille liquide des segments ─────────────────────────────────────────── */
 
 /*
- * Le fond vert du choix actif devient un `::before` de la rangée, placé par
- * `ui/segmentsVisibles.ts`. Ses deux bords ont chacun leur durée : le bord d'arrivée
- * part vite avec un léger rebond (`--ressort`), le bord de départ traîne et se pose
- * en douceur (`--doux`) — c'est ce décalage qui donne l'effet de goutte qui s'étire
- * puis se resserre.
+ * Le fond du choix actif est un `::before` de la rangée, placé par
+ * `ui/segmentsVisibles.ts`. Trois choses le rendent organique plutôt que mécanique :
+ *
+ *   • ses deux bords ont chacun leur durée, leur courbe et leur départ : le bord
+ *     d'arrivée file et dépasse un peu (`--gelee`), le bord de départ décolle un instant
+ *     après et traîne (`--trainee`) — la pastille s'étire comme une goutte ;
+ *   • elle s'AMINCIT pendant qu'elle s'étire, puis reprend son épaisseur en rebondissant ;
+ *   • sa COULEUR voyage avec ses bords : chaque bord porte sa couleur (`--seg-cg`,
+ *     `--seg-cd`, des propriétés enregistrées donc animables), et pendant le trajet la
+ *     pastille est un dégradé de l'ancienne couleur vers la nouvelle.
  */
+@property --seg-cg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3ddc84;
+}
+
+@property --seg-cd {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #3ddc84;
+}
+
+:root {
+  --gelee: cubic-bezier(0.3, 1.65, 0.55, 1);
+  --trainee: cubic-bezier(0.6, 0, 0.25, 1);
+}
+
 .segments.avec-pastille::before {
+  --seg-cg: var(--seg-c, var(--acc));
+  --seg-cd: var(--seg-c, var(--acc));
   content: '';
   position: absolute;
   z-index: 0;
@@ -2731,14 +2755,22 @@ table.donnees thead th .fleche {
   top: var(--seg-h);
   bottom: var(--seg-b);
   border-radius: 999px;
-  background: var(--acc);
-  box-shadow: 0 0 14px rgba(61, 220, 132, 0.28);
+  background: linear-gradient(90deg in oklab, var(--seg-cg), var(--seg-cd));
+  box-shadow: 0 0 16px color-mix(in srgb, var(--seg-cd) 32%, transparent);
   pointer-events: none;
   transition:
-    left var(--seg-t-g, 0.4s) var(--seg-e-g, var(--doux)),
-    right var(--seg-t-d, 0.4s) var(--seg-e-d, var(--doux)),
-    top 0.3s var(--doux),
-    bottom 0.3s var(--doux);
+    left var(--seg-t-g, 0.4s) var(--seg-e-g, var(--doux)) var(--seg-r-g, 0s),
+    right var(--seg-t-d, 0.4s) var(--seg-e-d, var(--doux)) var(--seg-r-d, 0s),
+    --seg-cg var(--seg-t-g, 0.4s) var(--trainee) var(--seg-r-g, 0s),
+    --seg-cd var(--seg-t-d, 0.4s) var(--trainee) var(--seg-r-d, 0s),
+    top 0.5s var(--gelee),
+    bottom 0.5s var(--gelee);
+}
+
+/* En route : la goutte s'amincit d'un coup, puis se regonfle avec un rebond. */
+.segments.avec-pastille.pastille-en-route::before {
+  top: calc(var(--seg-h) + 3px);
+  bottom: calc(var(--seg-b) + 3px);
 }
 
 .segments.pastille-immobile::before {
@@ -2748,12 +2780,12 @@ table.donnees thead th .fleche {
 .segments.avec-pastille .segment {
   position: relative;
   z-index: 1;
-  transition: color 0.22s var(--doux);
+  transition: color 0.3s var(--doux);
 }
 
 /* La pastille prend le relais du fond peint par le bouton. */
 .segments.avec-pastille .segment[aria-pressed='true'] {
-  background: transparent;
+  background: transparent !important;
   box-shadow: none;
   animation: none;
 }
