@@ -33,13 +33,70 @@ export function rameneActif(rangee: HTMLElement, doux: boolean): void {
   if (cible !== null) rangee.scrollTo({ left: cible, behavior: doux ? 'smooth' : 'auto' })
 }
 
+/**
+ * LA PASTILLE LIQUIDE (demande d'Anthony du 2026-12-18 : « un genre de déplacement
+ * liquide »). Le fond vert du segment actif n'est plus peint par le bouton : c'est un
+ * `::before` de la rangée, placé par quatre variables CSS, qui GLISSE d'un choix à l'autre.
+ *
+ * L'effet liquide tient à un détail : les deux bords ne partent pas ensemble. Le bord
+ * d'arrivée file en premier (courbe rapide), le bord de départ suit plus lentement : la
+ * pastille s'étire vers sa cible comme une goutte, puis se resserre en se posant. Les deux
+ * durées sont échangées selon le sens du déplacement (`--seg-t-g` / `--seg-t-d`).
+ *
+ * Aucun nœud n'est ajouté dans le DOM que React gère : tout passe par le style de la
+ * rangée. Sans JavaScript, ou avant la première mesure, le bouton actif garde son propre
+ * fond (`.segments:not(.avec-pastille)`), donc on sait toujours ce qui est choisi.
+ */
+const precedente = new WeakMap<HTMLElement, number>()
+const RAPIDE = '0.28s'
+const LENT = '0.55s'
+
+export function placePastille(rangee: HTMLElement): void {
+  const actif = rangee.querySelector<HTMLElement>(ACTIF)
+  if (!actif) {
+    rangee.classList.remove('avec-pastille')
+    precedente.delete(rangee)
+    return
+  }
+  const g = actif.offsetLeft
+  const d = g + actif.offsetWidth
+  const avant = precedente.get(rangee)
+  const st = rangee.style
+  if (avant === undefined) {
+    // Première pose : sans animation, la pastille apparaît déjà sous le bon choix.
+    rangee.classList.add('pastille-immobile')
+  } else if (avant !== g) {
+    rangee.classList.remove('pastille-immobile')
+    const versDroite = g > avant
+    st.setProperty('--seg-t-g', versDroite ? LENT : RAPIDE)
+    st.setProperty('--seg-t-d', versDroite ? RAPIDE : LENT)
+    // Le bord d'arrivée rebondit un peu ; le bord de départ se pose sans dépasser, sinon
+    // la pastille deviendrait plus étroite que son libellé en fin de course.
+    st.setProperty('--seg-e-g', versDroite ? 'var(--doux)' : 'var(--ressort)')
+    st.setProperty('--seg-e-d', versDroite ? 'var(--ressort)' : 'var(--doux)')
+  }
+  st.setProperty('--seg-g', `${g}px`)
+  // `right` se compte depuis le bord droit VISIBLE de la rangée (sa boîte de remplissage),
+  // même quand le contenu défile : il peut donc être négatif, et c'est voulu.
+  st.setProperty('--seg-d', `${rangee.clientWidth - d}px`)
+  st.setProperty('--seg-h', `${actif.offsetTop}px`)
+  st.setProperty('--seg-b', `${rangee.clientHeight - actif.offsetTop - actif.offsetHeight}px`)
+  rangee.classList.add('avec-pastille')
+  precedente.set(rangee, g)
+  if (avant === undefined)
+    requestAnimationFrame(() => requestAnimationFrame(() => rangee.classList.remove('pastille-immobile')))
+}
+
 /** Branche l'observation sur tout le document. Rend la fonction qui la coupe. */
 export function surveilleSegments(racine: HTMLElement = document.body): () => void {
   let attente = 0
   let premier = true
   const passe = () => {
     attente = 0
-    racine.querySelectorAll<HTMLElement>(SELECTEUR).forEach((r) => rameneActif(r, !premier))
+    racine.querySelectorAll<HTMLElement>(SELECTEUR).forEach((r) => {
+      placePastille(r)
+      rameneActif(r, !premier)
+    })
     premier = false
   }
   const planifie = () => {
