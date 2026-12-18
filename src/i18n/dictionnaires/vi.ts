@@ -91,6 +91,28 @@ export const vi: Record<Cle, string> = {
   'commun.tri-decroissant': 'Giảm dần',
 
   'commun.en-savoir-plus': 'Tìm hiểu thêm',
+
+  'contexte.sem': "Tuần {n}",
+
+  'contexte.titre': "Lựa chọn của bạn",
+
+  'contexte.termine': "Xong",
+
+  'vs.part-alliance': "Tỷ lệ trong liên minh",
+
+  'vs.ecart-premier': "Cách hạng 1",
+
+  'vs.avance-de': "{nom} dẫn trước",
+
+  'vs.total-du-jour': "Tổng trong ngày",
+
+  'vs.pouls': "Nhịp tuần",
+
+  'vs.rechercher': "Tìm người chơi",
+
+  'vs.aucun-resultat': "Không có người chơi khớp “{q}”.",
+
+  'vs.glisser': "Vuốt thẻ để đổi ngày",
   'commun.alliance': 'Liên minh',
   'commun.jour-n': 'ngày {n}',
   'commun.onglet': 'Thẻ',

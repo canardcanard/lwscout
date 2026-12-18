@@ -92,6 +92,28 @@ export const en: Record<Cle, string> = {
   'commun.tri-decroissant': 'Descending',
 
   'commun.en-savoir-plus': 'More info',
+
+  'contexte.sem': "Wk {n}",
+
+  'contexte.titre': "Your selection",
+
+  'contexte.termine': "Done",
+
+  'vs.part-alliance': "Share of alliance",
+
+  'vs.ecart-premier': "Gap to #1",
+
+  'vs.avance-de': "{nom} leads by",
+
+  'vs.total-du-jour': "Day total",
+
+  'vs.pouls': "Week at a glance",
+
+  'vs.rechercher': "Search a player",
+
+  'vs.aucun-resultat': "No player matches “{q}”.",
+
+  'vs.glisser': "Swipe the card to change day",
   'commun.alliance': 'Alliance',
   'commun.jour-n': 'day {n}',
   'commun.onglet': 'Tab',

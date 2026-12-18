@@ -92,6 +92,28 @@ export const tr: Record<Cle, string> = {
   'commun.tri-decroissant': 'Azalan',
 
   'commun.en-savoir-plus': 'Daha fazla bilgi',
+
+  'contexte.sem': "Hf. {n}",
+
+  'contexte.titre': "Seçimin",
+
+  'contexte.termine': "Tamam",
+
+  'vs.part-alliance': "İttifak payı",
+
+  'vs.ecart-premier': "1. ile fark",
+
+  'vs.avance-de': "{nom} önde",
+
+  'vs.total-du-jour': "Günün toplamı",
+
+  'vs.pouls': "Haftanın nabzı",
+
+  'vs.rechercher': "Oyuncu ara",
+
+  'vs.aucun-resultat': "“{q}” ile eşleşen oyuncu yok.",
+
+  'vs.glisser': "Günü değiştirmek için kartı kaydır",
   'commun.alliance': 'İttifak',
   'commun.jour-n': '{n}. gün',
   'commun.onglet': 'Sekme',

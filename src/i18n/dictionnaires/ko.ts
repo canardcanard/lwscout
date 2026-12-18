@@ -87,6 +87,28 @@ export const ko: Record<Cle, string> = {
   'commun.tri-decroissant': '내림차순',
 
   'commun.en-savoir-plus': '자세히',
+
+  'contexte.sem': "{n}주",
+
+  'contexte.titre': "선택",
+
+  'contexte.termine': "완료",
+
+  'vs.part-alliance': "연맹 내 비중",
+
+  'vs.ecart-premier': "1위와의 차이",
+
+  'vs.avance-de': "{nom} 앞섬",
+
+  'vs.total-du-jour': "일일 합계",
+
+  'vs.pouls': "이번 주 흐름",
+
+  'vs.rechercher': "플레이어 검색",
+
+  'vs.aucun-resultat': "“{q}”와 일치하는 플레이어가 없습니다.",
+
+  'vs.glisser': "카드를 밀어 날짜 변경",
   'commun.alliance': '연맹',
   'commun.jour-n': '{n}일차',
   'commun.onglet': '탭',

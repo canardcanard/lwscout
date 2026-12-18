@@ -86,6 +86,28 @@ export const zh: Record<Cle, string> = {
   'commun.tri-decroissant': '遞減',
 
   'commun.en-savoir-plus': '了解更多',
+
+  'contexte.sem': "第{n}週",
+
+  'contexte.titre': "你的選擇",
+
+  'contexte.termine': "完成",
+
+  'vs.part-alliance': "聯盟佔比",
+
+  'vs.ecart-premier': "與第1名差距",
+
+  'vs.avance-de': "{nom} 領先",
+
+  'vs.total-du-jour': "當日總計",
+
+  'vs.pouls': "本週脈動",
+
+  'vs.rechercher': "搜尋玩家",
+
+  'vs.aucun-resultat': "沒有符合「{q}」的玩家。",
+
+  'vs.glisser': "滑動卡片切換日期",
   'commun.alliance': '聯盟',
   'commun.jour-n': '第 {n} 天',
   'commun.onglet': '分頁',

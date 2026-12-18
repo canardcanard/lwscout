@@ -91,6 +91,28 @@ export const ja: Record<Cle, string> = {
   'commun.tri-decroissant': '降順',
 
   'commun.en-savoir-plus': '詳細',
+
+  'contexte.sem': "第{n}週",
+
+  'contexte.titre': "選択",
+
+  'contexte.termine': "完了",
+
+  'vs.part-alliance': "同盟内シェア",
+
+  'vs.ecart-premier': "1位との差",
+
+  'vs.avance-de': "{nom}のリード",
+
+  'vs.total-du-jour': "その日の合計",
+
+  'vs.pouls': "今週の推移",
+
+  'vs.rechercher': "プレイヤーを検索",
+
+  'vs.aucun-resultat': "「{q}」に一致するプレイヤーはいません。",
+
+  'vs.glisser': "カードをスワイプして日を切り替え",
   'commun.alliance': '同盟',
   'commun.jour-n': '{n}日目',
   'commun.onglet': 'タブ',

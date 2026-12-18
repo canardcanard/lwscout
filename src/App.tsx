@@ -40,6 +40,7 @@ import {
 import { useSourceActive } from './data'
 import { useAuth } from './data/auth'
 import { emulateurFirestore } from './data/firebase'
+import { ContexteMobile } from './ui/ContexteMobile'
 import { useBots, useHorloge } from './data/hooks'
 import { battementFrais, SEUIL_MUET_MS } from './data/format'
 import {
@@ -122,6 +123,7 @@ export function App() {
             LW<span>SCOUT</span>
           </div>
           <BadgeSource />
+          <ContexteMobile page={cle} />
           <Nav cle={cle} />
           <div className="nav-icones">
             <MenuLangue />

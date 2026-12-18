@@ -203,7 +203,13 @@ function Semaine({ semaine, maintenant }: { semaine: SemaineDons; maintenant: nu
             ]}
             lignes={lignes.map((l, i) => {
               const j = CLES_JOURS_DONS.indexOf(tri.colonne as (typeof CLES_JOURS_DONS)[number])
+              const v = j >= 0 ? (l.jours[j] ?? 0) : l.weekly
+              const max = Math.max(
+                1,
+                ...lignes.map((x) => (j >= 0 ? (x.jours[j] ?? 0) : x.weekly)),
+              )
               return {
+                barre: v / max,
                 cle: l.uid,
                 rang: i + 1,
                 titre: l.nom,

@@ -197,6 +197,11 @@ function Releve({
     [doc, reference, tri.colonne, tri.sens],
   )
   const evolutionTotale = totalDe(lignes.map((l) => l.evolution))
+  // La barre de la liste mobile suit la colonne triée (héros par défaut).
+  const valeurBarre = (l: (typeof lignes)[number]) =>
+    (tri.colonne === 'armyPower' ? l.armyPower : tri.colonne === 'power' ? l.power : l.heroPower) ?? 0
+  const maxBarre = Math.max(1, ...lignes.map(valeurBarre))
+  const barreDe = (l: (typeof lignes)[number]) => valeurBarre(l) / maxBarre
 
   const Th = ({
     c,
@@ -288,6 +293,7 @@ function Releve({
               ['nom', t('col.nom')],
             ]}
             lignes={lignes.map((l, i) => ({
+              barre: barreDe(l),
               cle: l.uid,
               rang: i + 1,
               titre: l.nom,

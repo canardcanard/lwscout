@@ -92,6 +92,28 @@ export const ru: Record<Cle, string> = {
   'commun.tri-decroissant': 'По убыванию',
 
   'commun.en-savoir-plus': 'Подробнее',
+
+  'contexte.sem': "Нед. {n}",
+
+  'contexte.titre': "Ваш выбор",
+
+  'contexte.termine': "Готово",
+
+  'vs.part-alliance': "Доля альянса",
+
+  'vs.ecart-premier': "Отставание от №1",
+
+  'vs.avance-de': "Преимущество {nom}",
+
+  'vs.total-du-jour': "Итог дня",
+
+  'vs.pouls': "Пульс недели",
+
+  'vs.rechercher': "Найти игрока",
+
+  'vs.aucun-resultat': "Нет игроков по запросу «{q}».",
+
+  'vs.glisser': "Проведите по карточке, чтобы сменить день",
   'commun.alliance': 'Альянс',
   'commun.jour-n': 'день {n}',
   'commun.onglet': 'Вкладка',

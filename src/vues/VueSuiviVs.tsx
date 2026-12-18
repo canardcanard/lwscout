@@ -49,7 +49,7 @@
  * une entrée promet un choix qui n'existe pas.
  */
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { duree, nombre } from '../data/format'
 import { formatDate, t } from '../i18n'
 import { useHorloge, useSemainesVs } from '../data/hooks'
@@ -252,6 +252,7 @@ function Semaine({
 }) {
   const [filtre, setFiltre] = useState(F_AUCUN)
   const [ancre, setAncre] = useState<CleJour | null>(null)
+  const glisse = useRef<number | null>(null)
 
   // LE SOUS-ONGLET S'OUVRE SUR LE DERNIER JOUR RELEVÉ, pas sur lundi et pas sur l'horloge
   // du navigateur. Le document ne dit pas où en est le duel — il dit ce qui a été capté,
@@ -303,7 +304,7 @@ function Semaine({
 
   return (
     <>
-      <div className="rangee" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+      <div className="rangee ordi-seulement" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
           {t('vs.royaume', { n: semaine.royaume || '—' })}
           {semaine.publieAt
@@ -328,7 +329,7 @@ function Semaine({
           Absent = le document ne dit pas laquelle des deux est la nôtre, et on ne marque
           alors AUCUNE ligne plutôt qu'un camp au hasard. */}
       {camps.notre ? (
-        <p style={{ color: 'var(--acc)', fontSize: 12, margin: '0 0 12px' }}>
+        <p className="ordi-seulement" style={{ color: 'var(--acc)', fontSize: 12, margin: '0 0 12px' }}>
           {t('vs.lignes-vertes', {
             nom: camps.notre.nom || t('vs.sans-nom'),
             tag: camps.notre.tag || '—',
@@ -379,7 +380,26 @@ function Semaine({
 
       {/* LA CARTE DE TÊTE : le total du duel, le face-à-face, et l'horodatage du relevé.
           Le filtre ne la touche PAS — ce sont les chiffres du DUEL. */}
-      <div className="carte" style={{ marginBottom: 12 }}>
+      <div
+        className="carte carte-duel"
+        style={{ marginBottom: 12 }}
+        onTouchStart={(e) => (glisse.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          const x0 = glisse.current
+          glisse.current = null
+          if (x0 === null) return
+          const dx = e.changedTouches[0].clientX - x0
+          if (Math.abs(dx) < 50) return
+          const i = CLES_JOURS.indexOf(ouvert) + (dx < 0 ? 1 : -1)
+          if (i >= 0 && i < CLES_JOURS.length) setAncre(CLES_JOURS[i])
+        }}
+      >
+        <DuelMobile
+          titre={ouvert === VS_TOTAL ? t('commun.total') : nomJour(ouvert)}
+          quand={vide ? t('vs.aucun-score') : quandDit(releve?.quand ?? null, maintenant)}
+          releve={releve}
+          camps={camps}
+        />
         <div className="entete-releve">
           <h2>{ouvert === VS_TOTAL ? t('commun.total') : nomJour(ouvert)}</h2>
           <span className={`somme-jour${vide ? ' somme-vide' : ''}`}>
@@ -393,6 +413,8 @@ function Semaine({
         <OrigineDuTotal cle={ouvert} origine={origine} semaine={semaine} />
         <FaceAFace releve={releve} notreAid={camps.notreAid} />
       </div>
+
+      <PoulsSemaine semaine={semaine} camps={camps} ouvert={ouvert} surJour={setAncre} />
 
       {tous.length === 0 ? (
         <BlocVide cle={ouvert} />
@@ -439,14 +461,28 @@ function Semaine({
             />
           </div>
           <ListeMobile
-            lignes={retenus.map((j, i) => ({
-              cle: `${j.uid}-${i}`,
-              rang: j.rang,
-              titre: j.nom,
-              sous: [j.tag, j.serveur].filter(Boolean).join(' · '),
-              valeur: nombre(j.score),
-              notre: Boolean(camps.notreAid && j.alliance_id === camps.notreAid),
-            }))}
+            recherche={t('vs.rechercher')}
+            lignes={(() => {
+              const max = Math.max(1, ...retenus.map((j) => j.score))
+              const premier = tous.reduce((m, j) => Math.max(m, j.score), 0)
+              const parAlliance = new Map(alliancesDuReleve(releve).map((a) => [a.alliance_id, a.total]))
+              return retenus.map((j, i) => {
+                const totalAlliance = parAlliance.get(j.alliance_id || '') ?? 0
+                return {
+                  cle: `${j.uid}-${i}`,
+                  rang: j.rang,
+                  titre: j.nom,
+                  sous: [j.tag, j.serveur].filter(Boolean).join(' · '),
+                  valeur: nombre(j.score),
+                  barre: j.score / max,
+                  notre: Boolean(camps.notreAid && j.alliance_id === camps.notreAid),
+                  details: [
+                    [t('vs.part-alliance'), totalAlliance ? pourcent(j.score / totalAlliance) : '—'],
+                    [t('vs.ecart-premier'), j.score >= premier ? '—' : `−${nombre(premier - j.score)}`],
+                  ] as [string, string][],
+                }
+              })
+            })()}
           />
           <div className="cadre-tableau remplace-mobile">
             <table className="donnees">
@@ -589,6 +625,131 @@ function Pied({ semaine }: { semaine: SemaineVs }) {
       {semaine.jours[VS_TOTAL] ? t('vs.classement-publie') : t('vs.pas-de-classement')}
       {'\n'}
       {`· ${t('vs.lecture-seule')}`}
+    </div>
+  )
+}
+
+const pourcent = (x: number) =>
+  `${(x * 100).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`
+
+type Camps = { notreAid: string; adverse: AllianceVs | null; notre: AllianceVs | null }
+
+/** Les deux totaux du jour, le nôtre d'abord, dans un relevé. */
+function deuxCamps(releve: ReleveVs | undefined, camps: Camps) {
+  const parAid = alliancesDuReleve(releve)
+  const notre = parAid.find((a) => a.alliance_id === camps.notreAid) ?? null
+  const adverse =
+    parAid.find((a) => a.alliance_id === camps.adverse?.alliance_id) ??
+    parAid.filter((a) => a.alliance_id !== camps.notreAid).sort((a, b) => b.total - a.total)[0] ??
+    null
+  return { notre, adverse }
+}
+
+/**
+ * LA CARTE DU DUEL, SUR TÉLÉPHONE : les deux alliances
+ * face à face, leur part du total en %, l'avance de celle qui mène et le total du jour.
+ * On change de jour en glissant la carte (le geste est posé sur la carte, dans `Semaine`).
+ */
+function DuelMobile({
+  titre,
+  quand,
+  releve,
+  camps,
+}: {
+  titre: string
+  quand: string
+  releve: ReleveVs | undefined
+  camps: Camps
+}) {
+  const { notre, adverse } = deuxCamps(releve, camps)
+  const a = notre?.total ?? 0
+  const b = adverse?.total ?? 0
+  const somme = releve?.somme ?? a + b
+  const total = a + b || 1
+  const meneur = a >= b ? notre : adverse
+  const nomDe = (x: AllianceVs | null, repli: AllianceVs | null) => x?.tag || x?.nom || repli?.tag || repli?.nom || '—'
+  return (
+    <div className="duel-mobile seulement-mobile">
+      <div className="dm-tete">
+        <span className="dm-jour">{titre}</span>
+        <span className="dm-quand">{quand}</span>
+      </div>
+      <div className="dm-camps">
+        <div className="dm-camp notre">
+          <span className="dm-nom">{nomDe(notre, camps.notre)}</span>
+          <span className="dm-part">{a + b ? pourcent(a / total) : '—'}</span>
+          <span className="dm-score">
+            <ChiffreAnime valeur={a} format={nombre} />
+          </span>
+        </div>
+        <div className="dm-camp adverse">
+          <span className="dm-nom">{nomDe(adverse, camps.adverse)}</span>
+          <span className="dm-part">{a + b ? pourcent(b / total) : '—'}</span>
+          <span className="dm-score">
+            <ChiffreAnime valeur={b} format={nombre} />
+          </span>
+        </div>
+      </div>
+      <div className="dm-jauge" aria-hidden="true">
+        <i className="notre" style={{ width: `${(a / total) * 100}%` }} />
+        <i className="adverse" style={{ width: `${(b / total) * 100}%` }} />
+      </div>
+      {a + b > 0 && (
+        <div className="dm-avance">
+          {t('vs.avance-de', { nom: nomDe(meneur, null) })}{' '}
+          <strong className={a >= b ? 'notre' : 'adverse'}>+{nombre(Math.abs(a - b))}</strong>
+        </div>
+      )}
+      <div className="dm-total">
+        <span>{t('vs.total-du-jour')}</span>
+        <strong>
+          <ChiffreAnime valeur={somme} format={nombre} />
+        </strong>
+      </div>
+      <div className="dm-aide">{t('vs.glisser')}</div>
+    </div>
+  )
+}
+
+/** Les six jours en mini-barres (nous / en face) : un appui ouvre le jour. */
+function PoulsSemaine({
+  semaine,
+  camps,
+  ouvert,
+  surJour,
+}: {
+  semaine: SemaineVs
+  camps: Camps
+  ouvert: CleJour
+  surJour: (c: CleJour) => void
+}) {
+  const jours = CLES_JOURS.slice(0, VS_JOURS).map((cle) => {
+    const { releve } = releveDe(semaine, cle)
+    const { notre, adverse } = deuxCamps(releve, camps)
+    return { cle, a: notre?.total ?? 0, b: adverse?.total ?? 0, vide: releveVide(releve) }
+  })
+  const max = Math.max(1, ...jours.map((j) => Math.max(j.a, j.b)))
+  return (
+    <div className="pouls seulement-mobile">
+      <div className="pouls-titre">{t('vs.pouls')}</div>
+      <div className="pouls-jours">
+        {jours.map((j) => (
+          <button
+            key={j.cle}
+            type="button"
+            className="pouls-jour"
+            aria-pressed={j.cle === ouvert}
+            aria-label={`${nomJour(j.cle)} : ${nombre(j.a)} / ${nombre(j.b)}`}
+            onClick={() => surJour(j.cle)}
+          >
+            <span className="pouls-barres">
+              <i className="notre" style={{ height: j.vide ? 3 : Math.max(3, (j.a / max) * 56) }} />
+              <i className="adverse" style={{ height: j.vide ? 3 : Math.max(3, (j.b / max) * 56) }} />
+            </span>
+            <span className="pouls-lib">{libelleJour(j.cle)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

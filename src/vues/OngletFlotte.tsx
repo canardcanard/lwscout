@@ -548,10 +548,64 @@ function AttributionFlotte({
       </p>
 
       <ChoixSemaineMobile ligue={ligue} valeur={semMobile} surChoix={setSemMobile} />
+      <div className="seulement-mobile flotte-jours">
+        <button
+          type="button"
+          className="bouton flotte-copier"
+          onClick={() =>
+            void copieTexte(
+              planningTexte(
+                `Trains S${ligue + 1} – Semaine ${semMobile} (${datesDe(isoDeLigue(ligue + 1, semMobile))})`,
+                semMobile,
+                p,
+                classements,
+              ),
+            )
+          }
+        >
+          <IconeCopier /> {t('flotte.copier-planning-label', { n: semMobile })}
+        </button>
+        {JOURS_FLOTTE.map((nom, j) => (
+          <div key={nom} className="flotte-jour">
+            <div className="flotte-jour-tete">{majuscule(nomDuJour(j))}</div>
+            <div className="flotte-postes">
+              {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => [
+                <div key={`h${h}`} className="flotte-horaire">
+                  {p.horaires[h] || t('flotte.horaire-n', { n: h + 1 })}
+                </div>,
+                ...ROLES.map((r) => {
+                  const c = p.cases[cleCase(semMobile, j, h, r.cle)]
+                  const a = c ? attribue(c, classements) : null
+                  return (
+                    <div
+                      key={`${h}${r.cle}`}
+                      className="flotte-poste"
+                      style={c ? { background: fond(c.type), boxShadow: bord(c.type) } : undefined}
+                    >
+                      <span className="flotte-role">{t(`role.${r.cle}` as Cle)}</span>
+                      {c && a ? (
+                        <>
+                          <span className="etiquette-type">
+                            {libelleType(c.type)}
+                            {c.rang !== null && ` #${c.rang}`}
+                          </span>
+                          <span className={a.etat === 'joueur' ? 'nom' : 'tertiaire'}>{dit(a, c)}</span>
+                        </>
+                      ) : (
+                        <span className="tertiaire">—</span>
+                      )}
+                    </div>
+                  )
+                }),
+              ])}
+            </div>
+          </div>
+        ))}
+      </div>
       {Array.from({ length: SEMAINES_FLOTTE }, (_, i) => i + 1).map((s) => (
         <Grille
           key={s}
-          cacheMobile={s !== semMobile}
+          cacheMobile
           ligue={ligue}
           semaine={s}
           horaires={p.horaires}
