@@ -11,3 +11,12 @@ createRoot(document.getElementById('racine')!).render(
     </FournisseurLangue>
   </StrictMode>,
 )
+
+// Appli installable (PWA) : le service worker ne sert qu'à l'installation et à l'ouverture
+// hors ligne — il ne met jamais en cache les données Firebase (voir public/sw.js).
+// Seulement sur le site construit : en `vite dev`, il masquerait les rechargements à chaud.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => undefined)
+  })
+}
