@@ -43,6 +43,8 @@ import { firestore } from '../data/firebase'
 import { useSemainesDons, useSemainesVs } from '../data/hooks'
 import { UID_LONGUEUR, uidValide, useUid } from '../reglages/uid'
 import { Chargement, EnteteVue } from '../ui/Briques'
+import { t } from '../i18n'
+import { ChoixLangue } from '../i18n/Langue'
 
 interface ContexteAcces {
   acces: Acces
@@ -182,8 +184,8 @@ export async function enregistreDerogations(
   } catch (e) {
     const code = typeof e === 'object' && e && 'code' in e ? String((e as { code: unknown }).code) : ''
     return code === 'permission-denied'
-      ? 'Refusé par les règles Firestore : seuls les R4/R5 de l’alliance (ou le mot de passe) tiennent cette liste. Si tu es R4/R5, les règles ne sont peut-être pas encore déployées.'
-      : `Échec de l’enregistrement (${code || String(e)}).`
+      ? t('acces.derog-refus')
+      : t('acces.echec-enregistrement', { code: code || String(e) })
   }
 }
 
@@ -207,9 +209,9 @@ export function SaisieUid({ autoFocus }: { autoFocus?: boolean }) {
         inputMode="numeric"
         autoComplete="off"
         autoFocus={autoFocus}
-        aria-label="Ton UID de joueur"
+        aria-label={t('acces.ton-uid')}
         maxLength={UID_LONGUEUR}
-        placeholder={`${UID_LONGUEUR} chiffres`}
+        placeholder={t('acces.n-chiffres', { n: UID_LONGUEUR })}
         value={saisie}
         onChange={(e) => setSaisie(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))}
       />
@@ -218,15 +220,15 @@ export function SaisieUid({ autoFocus }: { autoFocus?: boolean }) {
         className="bouton primaire"
         disabled={!uidValide(saisie) || saisie === uid}
       >
-        Valider
+        {t('acces.valider')}
       </button>
       {uid && (
         <button type="button" className="bouton" onClick={efface}>
-          Oublier mon UID
+          {t('acces.oublier')}
         </button>
       )}
       <span className="tertiaire" style={{ fontSize: 11.5 }}>
-        {saisie.length}/{UID_LONGUEUR} chiffres
+        {t('acces.compte-chiffres', { n: saisie.length, max: UID_LONGUEUR })}
       </span>
     </form>
   )
@@ -235,29 +237,24 @@ export function SaisieUid({ autoFocus }: { autoFocus?: boolean }) {
 export function PorteAlliance({ children }: { children: ReactNode }) {
   const { acces, tout } = useAcces()
   if (acces.etat === 'membre' || tout) return <>{children}</>
-  if (acces.etat === 'chargement') return <Chargement quoi="Recherche de ton alliance…" />
+  if (acces.etat === 'chargement') return <Chargement quoi={t('acces.recherche')} />
 
   const phrase =
     acces.etat === 'sans-uid'
-      ? 'Ajoute ton UID de joueur pour accéder aux données de ton alliance. Par défaut, le site n’ouvre aucune alliance.'
+      ? t('acces.sans-uid')
       : acces.etat === 'invalide'
-        ? `L’UID mémorisé (« ${acces.uid} ») n’a pas ${UID_LONGUEUR} chiffres : corrige-le.`
-        : `L’UID ${acces.uid} ne figure dans aucun relevé publié (dons ou VS). Vérifie-le — ou, s’il est juste, ton alliance n’a pas encore de bot qui publie.`
+        ? t('acces.invalide', { uid: acces.uid, n: UID_LONGUEUR })
+        : t('acces.introuvable', { uid: acces.uid })
 
   return (
     <>
-      <EnteteVue
-        titre="Accès à ton alliance"
-        quoi="Le site montre les données d’une seule alliance : la tienne, retrouvée à partir de ton UID de joueur."
-      />
+      <EnteteVue titre={t('acces.titre')} quoi={t('acces.quoi')} />
       <section className="carte porte">
-        <h2 className="carte-titre">Ton UID de joueur</h2>
+        <h2 className="carte-titre">{t('acces.ton-uid')}</h2>
         <p className="aide">{phrase}</p>
         <SaisieUid autoFocus />
-        <p className="aide">
-          Ton UID se lit en jeu sur ton profil (icône de copie à côté de l’ID). Il est mémorisé
-          dans ce navigateur seulement.
-        </p>
+        <p className="aide">{t('acces.ou-lire-uid')}</p>
+        <p className="aide">{t('acces.langue-auto')}</p>
       </section>
     </>
   )
@@ -268,15 +265,22 @@ export function CarteUid() {
   const { acces } = useAcces()
   return (
     <>
-      <EnteteVue titre="Réglages" quoi="Ton UID de joueur : c’est lui qui ouvre ton alliance sur le site." />
+      <EnteteVue titre={t('page.reglages')} quoi={t('acces.carte-quoi')} />
       <section className="carte porte">
-        <h2 className="carte-titre">Ton UID</h2>
+        <h2 className="carte-titre">{t('acces.ton-uid-court')}</h2>
         <SaisieUid />
         <p className="aide">
           {acces.etat === 'membre'
-            ? `Alliance ouverte : ${acces.alliance || acces.tag || acces.cle} · ${libelleRang(acces.rang)}.`
-            : 'Mémorisé dans ce navigateur seulement.'}
+            ? t('acces.alliance-ouverte', {
+                alliance: acces.alliance || acces.tag || acces.cle,
+                rang: libelleRang(acces.rang),
+              })
+            : t('acces.memorise-ici')}
         </p>
+      </section>
+      <section className="carte porte">
+        <h2 className="carte-titre">{t('langue.titre')}</h2>
+        <ChoixLangue />
       </section>
     </>
   )
@@ -303,8 +307,8 @@ export function FormulaireMotDePasse() {
       <input
         type="password"
         autoComplete="current-password"
-        aria-label="Mot de passe d’administration"
-        placeholder="Mot de passe"
+        aria-label={t('acces.mdp-label')}
+        placeholder={t('acces.mdp')}
         value={mdp}
         onChange={(e) => {
           setMdp(e.target.value)
@@ -312,7 +316,7 @@ export function FormulaireMotDePasse() {
         }}
       />
       <button type="submit" className="bouton primaire" disabled={occupe || !mdp}>
-        {occupe ? 'Vérification…' : 'Déverrouiller'}
+        {occupe ? t('acces.verification') : t('acces.deverrouiller')}
       </button>
       {erreur && <span style={{ color: 'var(--err)', fontSize: 12.5 }}>{erreur}</span>}
     </form>
@@ -338,26 +342,26 @@ export function PorteAdmin({
 
   const rang =
     acces.etat === 'membre'
-      ? `Ton rang dans ${acces.alliance || acces.tag || 'ton alliance'} : ${libelleRang(acces.rang)}.`
-      : 'Aucun UID de joueur n’est mémorisé.'
+      ? t('acces.ton-rang', {
+          alliance: acces.alliance || acces.tag || t('acces.ton-alliance'),
+          rang: libelleRang(acces.rang),
+        })
+      : t('acces.aucun-uid')
 
   return (
     <>
-      {pleinePage && (
-        <EnteteVue titre="Administration" quoi="Cette page est réservée aux R4 et R5 de l’alliance." />
-      )}
+      {pleinePage && <EnteteVue titre={t('acces.admin-titre')} quoi={t('acces.admin-quoi')} />}
       <section className="carte porte">
-        <h2 className="carte-titre">🔒 Réservé à l’administration</h2>
+        <h2 className="carte-titre">{t('acces.reserve-titre')}</h2>
         <p className="aide">
-          Réservé aux <strong>R4 et R5</strong> de l’alliance : {quoi}. {rang}
-          {acces.etat === 'membre' && acces.rang === 0 &&
-            ' Le rang se lit dans les dons publiés par l’application : il apparaîtra à la prochaine synchro.'}
+          {t('acces.reserve', { quoi })} {rang}
+          {acces.etat === 'membre' && acces.rang === 0 && ' ' + t('acces.rang-inconnu')}
           {acces.etat === 'membre' &&
             acces.rang > 0 &&
             acces.rang < 4 &&
-            ' Un R4 ou R5 peut t’ouvrir l’accès depuis les Réglages (dérogation).'}
+            ' ' + t('acces.derogation-possible')}
         </p>
-        <p className="aide">Ou, avec le mot de passe d’administration :</p>
+        <p className="aide">{t('acces.ou-mdp')}</p>
         <FormulaireMotDePasse />
       </section>
     </>
@@ -369,32 +373,34 @@ export function BadgeAcces() {
   const { acces, motDePasse, admin, tout, deroge } = useAcces()
   if (acces.etat !== 'membre' && !motDePasse && !tout) return null
   const qui = tout
-    ? 'super-utilisateur · toutes les alliances'
+    ? t('acces.super')
     : acces.etat === 'membre'
       ? `${acces.nomJoueur || '····' + acces.uid.slice(-4)} · ${libelleRang(acces.rang)}`
-      : 'aucune alliance'
+      : t('acces.aucune-alliance')
   return (
     <span
       className="badge-acces tertiaire"
       title={
         motDePasse
-          ? `Administration déverrouillée par mot de passe (${emailAdmin()}).`
+          ? t('acces.badge-mdp', { email: emailAdmin() })
           : admin
-            ? 'Administration ouverte : R4/R5 de l’alliance.'
-            : 'Lecture seule : l’administration est réservée aux R4 et R5.'
+            ? t('acces.badge-admin')
+            : t('acces.badge-lecture')
       }
     >
       {qui}
       {admin && <span style={{ color: 'var(--acc)' }}> · admin</span>}
-      {deroge && !estR4R5(acces) && <span className="tertiaire"> (dérogation)</span>}
+      {deroge && !estR4R5(acces) && (
+        <span className="tertiaire"> ({t('acces.derogation')})</span>
+      )}
       {motDePasse && (
         <button
           type="button"
           className="lien-bouton"
           onClick={() => void reverrouille()}
-          title="Repasser en lecture seule (le mot de passe sera redemandé)."
+          title={t('acces.verrouiller-titre')}
         >
-          verrouiller
+          {t('acces.verrouiller')}
         </button>
       )}
     </span>

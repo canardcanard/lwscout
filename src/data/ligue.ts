@@ -7,6 +7,8 @@
  * ISO se tromperait au changement d'année (2026 a 53 semaines).
  */
 
+import { t } from '../i18n'
+
 const JOUR_MS = 86_400_000
 const SEMAINE_MS = 7 * JOUR_MS
 const ANCRE_LUNDI = Date.UTC(2026, 11, 14)
@@ -55,7 +57,7 @@ export const isoDeLigue = (ligue: number, semaine: number): string =>
 /** « S40 – Semaine 1 ». */
 export function libelleLigue(iso: string): string {
   const l = ligueDe(iso)
-  return l ? `S${l.ligue} – Semaine ${l.semaine}` : iso || '(semaine inconnue)'
+  return l ? t('ligue.libelle', { l: l.ligue, s: l.semaine }) : iso || t('ligue.inconnue')
 }
 
 /** « 14/12 au 20/12 ». */
@@ -66,7 +68,7 @@ export function datesDe(iso: string): string {
     const d = new Date(ms)
     return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}`
   }
-  return `${j(lundi)} au ${j(lundi + 6 * JOUR_MS)}`
+  return t('ligue.dates', { du: j(lundi), au: j(lundi + 6 * JOUR_MS) })
 }
 
 /** La semaine de référence de l'évolution : la DERNIÈRE de la ligue précédente. */

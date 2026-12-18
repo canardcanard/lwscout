@@ -2763,3 +2763,21 @@ table.donnees thead th .fleche {
     transition: none;
   }
 }
+
+/* ── le menu de langue de l'en-tête (i18n) ───────────────────────────────────── */
+.menu-langue {
+  background: var(--field);
+  color: var(--txt);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 12px;
+  padding: 3px 4px;
+  max-width: 130px;
+  cursor: pointer;
+}
+@media (max-width: 760px) {
+  .menu-langue {
+    max-width: 74px;
+    font-size: 11px;
+  }
+}

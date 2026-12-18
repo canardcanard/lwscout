@@ -51,6 +51,7 @@
 
 import { useMemo, useState } from 'react'
 import { duree, nombre } from '../data/format'
+import { formatDate, t } from '../i18n'
 import { useHorloge, useSemainesVs } from '../data/hooks'
 import { libelleLigue, semaineOuverte } from '../data/ligue'
 import { jourDeJeu } from '../data/membres'
@@ -98,14 +99,16 @@ const libelleAlliance = (a: AllianceVs | null): string => (a ? a.tag || a.nom : 
 
 /** Une heure de relevé, en clair, avec son âge. Un chiffre sans sa fraîcheur ne se vérifie pas. */
 function quandDit(quandS: number | null, maintenant: number): string {
-  if (quandS === null) return 'horodatage absent du relevé'
+  if (quandS === null) return t('vs.horodatage-absent')
   const d = maintenant - quandS * 1000
-  const heure = new Intl.DateTimeFormat('fr-FR', {
+  const heure = formatDate(new Date(quandS * 1000), {
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(new Date(quandS * 1000))
-  return d < 90_000 ? `relevé ${heure}, à l’instant` : `relevé ${heure}, il y a ${duree(d)}`
+  })
+  return d < 90_000
+    ? t('vs.releve-instant', { heure })
+    : t('vs.releve-il-y-a', { heure, duree: duree(d) })
 }
 
 export function VueSuiviVs() {
@@ -142,20 +145,15 @@ export function VueSuiviVs() {
   return (
     <>
       <EnteteVue
-        titre="VS"
-        quoi="La semaine du duel : chaque jour, le face-à-face des deux alliances et le classement des joueurs. Lecture seule — le site n’écrit rien, et aucun score ne part dans le chat du jeu."
+        titre={t('page.vs')}
+        quoi={t('vs.quoi')}
       />
 
       <Flux
         etat={flux}
-        quoi="Chargement des semaines publiées..."
-        titreVide="Aucune semaine publiée"
-        quoiVide={
-          'La collection `vs` répond, et elle est vide : aucune semaine de duel n’y a encore ' +
-          'été publiée.\n' +
-          'Dans l’application, tire la liste vers le bas pour mettre à jour. Rien n’est ' +
-          'cassé côté site.'
-        }
+        quoi={t('vs.chargement')}
+        titreVide={t('vs.aucune-semaine')}
+        quoiVide={t('vs.collection-vide')}
       >
         {() => (
           <>
@@ -214,11 +212,8 @@ function SelecteurAlliance({
   if (alliances.length === 1) {
     return (
       <p className="entete-alliance" style={{ color: 'var(--acc)' }}>
-        Ton alliance : <strong>{libelleAlliancePubliante(retenue)}</strong>
-        <span className="tertiaire">
-          {' '}
-          · seule alliance publiée dans `vs`, rien d’autre à choisir
-        </span>
+        {t('alliance.ton-alliance')} <strong>{libelleAlliancePubliante(retenue)}</strong>
+        <span className="tertiaire"> · {t('alliance.seule', { collection: 'vs' })}</span>
       </p>
     )
   }
@@ -226,22 +221,21 @@ function SelecteurAlliance({
   return (
     <div className="entete-alliance rangee">
       <label className="champ" style={{ margin: 0 }}>
-        <span style={{ color: 'var(--acc)', marginRight: 8 }}>Ton alliance :</span>
+        <span style={{ color: 'var(--acc)', marginRight: 8 }}>{t('alliance.ton-alliance')}</span>
         <select
           value={retenue.cle}
           onChange={(e) => surChoix(e.target.value)}
-          aria-label="Alliance publiée dans vs"
+          aria-label={t('alliance.publiee-dans', { collection: 'vs' })}
         >
           {alliances.map((a) => (
             <option key={a.cle} value={a.cle}>
-              {libelleAlliancePubliante(a)} · {a.semaines} semaine(s)
+              {libelleAlliancePubliante(a)} · {t('alliance.n-semaines', { n: a.semaines })}
             </option>
           ))}
         </select>
       </label>
       <span className="tertiaire" style={{ fontSize: 11.5 }}>
-        {alliances.length} alliances publient dans `vs` — ce choix filtre les semaines
-        proposées et tout l’affichage. Il est mémorisé par ce navigateur.
+        {t('alliance.plusieurs-vs', { n: alliances.length })}
       </span>
     </div>
   )
@@ -301,7 +295,7 @@ function Semaine({
 
   // Les segments se construisent sur ce que le document sait NOMMER : un segment au
   // libellé vide promettrait un filtre impossible à relire une fois choisi.
-  const segments: [number, string][] = [[F_TOUS, 'Tous']]
+  const segments: [number, string][] = [[F_TOUS, t('vs.tous')]]
   if (libelleAlliance(camps.notre)) segments.push([F_NOTRE, libelleAlliance(camps.notre)])
   if (libelleAlliance(camps.adverse)) segments.push([F_ADVERSE, libelleAlliance(camps.adverse)])
 
@@ -310,15 +304,17 @@ function Semaine({
     <>
       <div className="rangee" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
         <span className="tertiaire" style={{ fontSize: 11.5 }}>
-          royaume {semaine.royaume || '—'}
+          {t('vs.royaume', { n: semaine.royaume || '—' })}
           {semaine.publieAt
-            ? ` · publié ${new Intl.DateTimeFormat('fr-FR', {
-                day: '2-digit',
-                month: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-              }).format(new Date(semaine.publieAt))}`
-            : ' · date de publication absente'}
+            ? ` · ${t('vs.publie-le', {
+                date: formatDate(new Date(semaine.publieAt), {
+                  day: '2-digit',
+                  month: '2-digit',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
+              })}`
+            : ` · ${t('vs.date-absente')}`}
           {semaine.source && ` · ${semaine.source}`}
         </span>
       </div>
@@ -332,20 +328,20 @@ function Semaine({
           alors AUCUNE ligne plutôt qu'un camp au hasard. */}
       {camps.notre ? (
         <p style={{ color: 'var(--acc)', fontSize: 12, margin: '0 0 12px' }}>
-          Les lignes de {camps.notre.nom || '(sans nom)'} [{camps.notre.tag || '—'}] sont marquées
-          en vert.
+          {t('vs.lignes-vertes', {
+            nom: camps.notre.nom || t('vs.sans-nom'),
+            tag: camps.notre.tag || '—',
+          })}
         </p>
       ) : (
         <Avertissement ton="ambre">
-          Le document ne porte pas d’<code>allianceId</code> : impossible de savoir laquelle des
-          deux alliances est la tienne. Aucune ligne n’est marquée en vert, et le filtre reste
-          sur « Tous ».
+          {t('vs.sans-alliance-id')}
         </Avertissement>
       )}
 
       <div className="rangee">
         {/* Les sous-onglets. Un jour sans relevé se GRISE mais reste ouvrable. */}
-        <div className="segments" role="group" aria-label="Jour du duel">
+        <div className="segments" role="group" aria-label={t('vs.jour-du-duel')}>
           {CLES_JOURS.map((cle) => {
             const { releve: r } = releveDe(semaine, cle)
             return (
@@ -364,7 +360,7 @@ function Semaine({
         {/* UN SEUL SEGMENT N'EST PAS UN CHOIX : la rangée disparaît plutôt que d'afficher
             un « Tous » solitaire qui ferait croire à un filtre. */}
         {segments.length >= 2 && (
-          <div className="segments" role="group" aria-label="Alliance">
+          <div className="segments" role="group" aria-label={t('commun.alliance')}>
             {segments.map(([code, lib]) => (
               <button
                 key={code}
@@ -384,14 +380,14 @@ function Semaine({
           Le filtre ne la touche PAS — ce sont les chiffres du DUEL. */}
       <div className="carte" style={{ marginBottom: 12 }}>
         <div className="entete-releve">
-          <h2>{ouvert === VS_TOTAL ? 'Total' : nomJour(ouvert)}</h2>
+          <h2>{ouvert === VS_TOTAL ? t('commun.total') : nomJour(ouvert)}</h2>
           <span className={`somme-jour${vide ? ' somme-vide' : ''}`}>
             <ChiffreAnime valeur={releve?.somme ?? 0} format={nombre} />
           </span>
         </div>
         <div className="secondaire" style={{ fontSize: 11.5, color: vide ? 'var(--warn)' : undefined }}>
-          {vide ? 'aucun score relevé' : quandDit(releve?.quand ?? null, maintenant)}
-          {!vide && ` · ${nombre(tous.length)} joueur(s)`}
+          {vide ? t('vs.aucun-score') : quandDit(releve?.quand ?? null, maintenant)}
+          {!vide && ` · ${t('vs.n-joueurs', { n: nombre(tous.length) })}`}
         </div>
         <OrigineDuTotal cle={ouvert} origine={origine} semaine={semaine} />
         <FaceAFace releve={releve} notreAid={camps.notreAid} />
@@ -404,28 +400,28 @@ function Semaine({
         // JOUÉ relevé en vol le 2026-12-07. Le dire évite de chercher une panne.
         <Vide
           ton="ambre"
-          titre={`Aucun score pour ${nomJour(ouvert)}`}
-          quoi={
-            `Le relevé existe et porte ${nombre(tous.length)} joueur(s), mais tous les scores ` +
-            'valent zéro : c’est ainsi que le jeu répond pour un jour qui n’a pas été joué.\n' +
-            'Ce n’est pas un échec de lecture.'
-          }
+          titre={t('vs.aucun-score-pour', { jour: nomJour(ouvert) })}
+          quoi={t('vs.scores-zero', { n: nombre(tous.length) })}
         />
       ) : retenus.length === 0 ? (
         // Le filtre a tout écarté : situation différente d'un jour sans relevé. Les scores
         // sont là, c'est le camp choisi qui n'a personne ce jour-là.
         <Vide
           ton="ambre"
-          titre={`Aucun joueur de ${camps.nom} dans ce relevé`}
-          quoi={`Le relevé compte ${nombre(tous.length)} joueur(s) — bascule sur « Tous » pour les voir.`}
+          titre={t('vs.aucun-joueur-de', { nom: camps.nom })}
+          quoi={t('vs.bascule-tous', { n: nombre(tous.length) })}
         />
       ) : (
         <>
           <div className="rangee" style={{ justifyContent: 'space-between' }}>
             <span className={camps.aid ? 'filtre-actif' : 'tertiaire'} style={{ fontSize: 11.5 }}>
               {camps.aid
-                ? `Filtre ${camps.nom} · ${nombre(retenus.length)} joueur(s) sur ${nombre(tous.length)}`
-                : `${nombre(retenus.length)} joueur(s)`}
+                ? t('vs.filtre', {
+                    nom: camps.nom,
+                    n: nombre(retenus.length),
+                    total: nombre(tous.length),
+                  })
+                : t('vs.n-joueurs', { n: nombre(retenus.length) })}
             </span>
             <BoutonCopier
               quoi="score"
@@ -445,11 +441,11 @@ function Semaine({
             <table className="donnees">
               <thead>
                 <tr>
-                  <th className="num">Rang</th>
-                  <th>Joueur</th>
-                  <th>Alliance</th>
-                  <th className="num">Royaume</th>
-                  <th className="num">Score</th>
+                  <th className="num">{t('col.rang')}</th>
+                  <th>{t('col.joueur')}</th>
+                  <th>{t('commun.alliance')}</th>
+                  <th className="num">{t('col.royaume')}</th>
+                  <th className="num">{t('col.score')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -504,10 +500,7 @@ function OrigineDuTotal({
   const releves = CLES_JOURS.slice(0, VS_JOURS).filter((c) => !releveVide(semaine.jours[c])).length
   return (
     <div className="tertiaire" style={{ fontSize: 11.5, marginTop: 4 }}>
-      {origine === 'document'
-        ? 'classement de semaine publié par le jeu — il compte aussi les jours qui n’ont pas été relevés'
-        : `cumul calculé sur place : somme des ${releves} jour(s) relevé(s). Le classement de ` +
-          'semaine du jeu n’est pas encore dans ce document.'}
+      {origine === 'document' ? t('vs.total-du-jeu') : t('vs.total-calcule', { n: releves })}
     </div>
   )
 }
@@ -526,7 +519,10 @@ function FaceAFace({ releve, notreAid }: { releve: ReleveVs | undefined; notreAi
         const notre = Boolean(notreAid) && a.alliance_id === notreAid
         return (
           <div key={a.alliance_id} className={`duel-ligne${notre ? ' notre' : ''}`}>
-            <span className="duel-nom" title={`${a.nom} [${a.tag}] — ${a.effectif} joueur(s)`}>
+            <span
+              className="duel-nom"
+              title={`${a.nom} [${a.tag}] — ${t('vs.n-joueurs', { n: a.effectif })}`}
+            >
               {a.nom} [{a.tag}]
             </span>
             <span className="duel-jauge">
@@ -554,24 +550,16 @@ function BlocVide({ cle }: { cle: CleJour }) {
   if (cle === VS_TOTAL) {
     return (
       <Vide
-        titre="Cumul vide"
-        quoi={
-          'Aucun jour de cette semaine n’a été relevé, et le document ne porte pas de ' +
-          'classement de semaine : il n’y a rien à cumuler.\nCe n’est pas un échec de chargement.'
-        }
+        titre={t('vs.cumul-vide')}
+        quoi={t('vs.cumul-vide-quoi')}
       />
     )
   }
   return (
     <Vide
       ton="ambre"
-      titre={`Aucun relevé pour ${nomJour(cle)}`}
-      quoi={
-        'Ce jour n’est pas dans le document de la semaine : il n’a jamais été capté par ' +
-        'l’APK, ou il l’a été après la publication.\n' +
-        'Les autres jours restent affichés — rien n’a été effacé, et republier la semaine ' +
-        'le fera apparaître.'
-      }
+      titre={t('vs.aucun-releve-pour', { jour: nomJour(cle) })}
+      quoi={t('vs.jour-absent')}
     />
   )
 }
@@ -582,13 +570,14 @@ function Pied({ semaine }: { semaine: SemaineVs }) {
   return (
     <div className="journal">
       {`vs/${semaine.id}`} · {libelleLigue(semaine.semaineIso)}
-      {semaine.royaume > 0 && ` · royaume ${semaine.royaume}`}
+      {semaine.royaume > 0 && ` · ${t('vs.royaume', { n: semaine.royaume })}`}
       {'\n'}
-      {releves.length} jour(s) relevé(s) sur {VS_JOURS}
-      {semaine.publiePar && ` · publié par ${semaine.publiePar}`}
-      {semaine.jours[VS_TOTAL] ? ' · classement de semaine publié' : ' · pas de classement de semaine'}
+      {t('vs.jours-releves', { n: releves.length, max: VS_JOURS })}
+      {semaine.publiePar && ` · ${t('commun.publie-par', { qui: semaine.publiePar })}`}
+      {' · '}
+      {semaine.jours[VS_TOTAL] ? t('vs.classement-publie') : t('vs.pas-de-classement')}
       {'\n'}
-      {'· lecture seule : la semaine est publiée par l’application'}
+      {`· ${t('vs.lecture-seule')}`}
     </div>
   )
 }

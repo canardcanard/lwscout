@@ -51,6 +51,8 @@ import {
   IconeTrain,
   IconeVs,
 } from './ui/Icones'
+import { t } from './i18n'
+import { MenuLangue } from './i18n/Langue'
 import { surveilleSegments } from './ui/segmentsVisibles'
 import { Toasts } from './ui/Toast'
 import { ZoneLog } from './ui/ZoneLog'
@@ -122,6 +124,7 @@ export function App() {
           <BadgeSource />
           <Nav cle={cle} />
           <div className="nav-icones">
+            <MenuLangue />
             <BadgeAcces />
             <EtatSource />
             <TeteBot actif={cle === 'bot'} />
@@ -129,8 +132,8 @@ export function App() {
               href="#reglages"
               className="icone-nav"
               aria-current={cle === 'reglages' ? 'page' : undefined}
-              aria-label="Réglages"
-              title="Réglages — source des données, UID, identification."
+              aria-label={t('page.reglages')}
+              title={t('app.reglages-titre')}
             >
               <IconeRoue />
             </a>
@@ -227,7 +230,7 @@ const ICONES_BARRE: Partial<Record<CleVue, () => ReactNode>> = {
 
 function BarreBas({ cle }: { cle: CleVue }) {
   return (
-    <nav className="barre-bas" aria-label="Pages">
+    <nav className="barre-bas" aria-label={t('app.pages')}>
       {pagesDeLaBarre().map((c) => {
         const icone = ICONES_BARRE[c] ?? (() => <IconeLoupe taille={22} />)
         return (
@@ -260,7 +263,7 @@ function Porte({ cle, children }: { cle: CleVue; children: ReactNode }) {
         {/* L'UID se change TOUJOURS ici, même sans droit d'administrer : c'est lui qui
             ouvre l'alliance. Les administrateurs le retrouvent dans la page elle-même. */}
         {!admin && <CarteUid />}
-        <PorteAdmin quoi="les réglages" pleinePage>
+        <PorteAdmin quoi={t('admin.quoi-reglages')} pleinePage>
           {children}
         </PorteAdmin>
       </>
@@ -294,14 +297,14 @@ function TeteBot({ actif }: { actif: boolean }) {
   const minutes = SEUIL_MUET_MS / 60_000
   const titre =
     bots.statut !== 'pret'
-      ? 'État du bot — lecture en cours.'
+      ? t('bot.lecture')
       : liste.length === 0
-        ? 'État du bot — aucun bot déclaré : personne ne peut prendre une tâche.'
+        ? t('bot.aucun')
         : vivants === 0
-          ? `État du bot — aucun des ${liste.length} bot(s) n’a battu depuis ${minutes} mn. On n’a plus de nouvelles ; ce n’est pas la preuve qu’ils sont arrêtés.`
+          ? t('bot.muets', { n: liste.length, min: minutes })
           : vivants === liste.length
-            ? `État du bot — ${vivants} bot(s) sur ${liste.length} battent. Tout va bien.`
-            : `État du bot — ${vivants} bot(s) sur ${liste.length} battent seulement.`
+            ? t('bot.tous', { v: vivants, n: liste.length })
+            : t('bot.certains', { v: vivants, n: liste.length })
 
   return (
     <a
@@ -325,7 +328,7 @@ function BadgeSource() {
     <a
       href="#reglages"
       className="badge-source live"
-      title="Données réelles, lues en direct dans Firestore."
+      title={t('app.live-titre')}
     >
       LIVE
     </a>

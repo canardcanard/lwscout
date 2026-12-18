@@ -18,6 +18,7 @@
 
 import { useMemo, useState } from 'react'
 import { duree, nombre, puissance } from '../data/format'
+import { nomDuJour, t, type Cle } from '../i18n'
 import { useHorloge, usePuissances, useSemainesDons, useSemainesVs } from '../data/hooks'
 import { isoDeLigue, libelleLigue, ligueDe, liguesProposees, semaineOuverte } from '../data/ligue'
 import {
@@ -39,7 +40,7 @@ import {
   type ModeJour,
 } from '../data/train'
 import { resultatsDe } from '../data/trainFirestore'
-import { NOMS_JOURS, VS_JOURS, JOURS_COURTS, cleAlliance } from '../data/vs'
+import { NOMS_JOURS, VS_JOURS, cleAlliance } from '../data/vs'
 import type { SemaineVs } from '../data'
 import { useAllianceVs } from '../reglages/allianceVs'
 import { useAcces, useAllianceAutorisee } from '../acces/Acces'
@@ -151,8 +152,8 @@ export function VueTrain() {
   return (
     <>
       <EnteteVue
-        titre="Train"
-        quoi="La gestion de l’alliance ligue par ligue : objectifs VS, dons et puissance. Les saisies restent un brouillon de ce navigateur jusqu’au bouton « Enregistrer », qui les écrit dans Firestore."
+        titre={t('page.train')}
+        quoi={t('train.quoi')}
       />
 
       {alliance ? (
@@ -160,14 +161,14 @@ export function VueTrain() {
           alliances={alliances}
           retenue={alliance}
           surChoix={memorise}
-          collection="vs, dons et puissance"
+          collection={t('train.collections')}
         />
       ) : (
         !charge && (
           <Vide
             ton="ambre"
-            titre="Aucune alliance publiée"
-            quoi="Ni `vs`, ni `dons`, ni `puissance` ne portent encore de document. Dans l’application, tire la liste vers le bas pour mettre à jour."
+            titre={t('train.aucune-alliance')}
+            quoi={t('train.aucune-alliance-quoi')}
           />
         )
       )}
@@ -175,12 +176,12 @@ export function VueTrain() {
       <div className="rangee selecteur-ligue" style={{ justifyContent: 'space-between' }}>
         <label className="champ champ-en-ligne">
           <span className="tertiaire" style={{ fontSize: 11.5 }}>
-            Ligue
+            {t('ligue.ligue')}
           </span>
           <select
             value={ligue}
             onChange={(e) => ouvreLigue(Number(e.target.value))}
-            aria-label="Ligue"
+            aria-label={t('ligue.ligue')}
           >
             {liguesProposees([...toutesSemaines, courante, ouverte]).map((l) => (
               <option key={l} value={l}>
@@ -190,14 +191,14 @@ export function VueTrain() {
           </select>
         </label>
         <Segments<Onglet>
-          label="Sous-onglet"
+          label={t('commun.sous-onglet')}
           valeur={onglet}
           surChoix={setOnglet}
           options={[
             ['vs', 'Vs'],
-            ['dons', 'Dons'],
-            ['puissance', 'Puissance'],
-            ['train', 'Train'],
+            ['dons', t('page.dons')],
+            ['puissance', t('page.puissance')],
+            ['train', t('page.train')],
           ]}
         />
       </div>
@@ -230,7 +231,7 @@ export function VueTrain() {
 }
 
 /** Le motif affiché sur un champ grisé. */
-const VERROU = '🔒 Réservé aux R4/R5 de l’alliance (ou à une dérogation).'
+const verrou = () => t('train.verrou')
 
 /** Rien du tout hors administration : la porte est déjà dite par le sous-onglet. */
 function AdminSeulement({ children }: { children: React.ReactNode }) {
@@ -270,20 +271,20 @@ function BarreEnregistrement({
         dossier.objectifs,
       )
     }
-    if (await enregistre(resultatsDe(parSemaine))) toast(`Ligue S${ligue} enregistrée.`)
+    if (await enregistre(resultatsDe(parSemaine))) toast(t('train.ligue-enregistree', { l: ligue }))
   }
 
   const occupe = statut.etat === 'lecture' || statut.etat === 'enregistrement'
   const etat =
     statut.etat === 'lecture'
-      ? 'Lecture de la version enregistrée…'
+      ? t('train.lecture-version')
       : statut.etat === 'enregistrement'
-        ? 'Enregistrement…'
+        ? t('train.enregistrement')
         : sale
-          ? 'Modifications non enregistrées (gardées dans ce navigateur).'
+          ? t('train.non-enregistre')
           : enregistreAt
-            ? `Enregistré il y a ${duree(maintenant - enregistreAt)}.`
-            : 'Rien d’enregistré pour cette ligue.'
+            ? t('train.enregistre-il-y-a', { duree: duree(maintenant - enregistreAt) })
+            : t('train.rien-enregistre')
 
   return (
     <>
@@ -293,13 +294,13 @@ function BarreEnregistrement({
           className="bouton primaire"
           disabled={!sale || occupe}
           onClick={() => void valide()}
-          title="Écrit le dossier de la ligue dans Firestore, en une seule écriture."
+          title={t('train.enregistrer-titre')}
         >
-          Enregistrer
+          {t('train.enregistrer')}
         </button>
         {sale && aUneBase && (
           <button type="button" className="bouton" disabled={occupe} onClick={annule}>
-            Annuler les modifications
+            {t('train.annuler')}
           </button>
         )}
         <span className={sale ? 'non-enregistre' : 'tertiaire'} style={{ fontSize: 11.5 }}>
@@ -338,8 +339,8 @@ function OngletVs({
           valeur={sous}
           surChoix={setSous}
           options={[
-            ['perso', 'Personnalisation'],
-            ['objectif', 'Objectif'],
+            ['perso', t('train.personnalisation')],
+            ['objectif', t('train.objectif')],
           ]}
         />
       </div>
@@ -348,9 +349,9 @@ function OngletVs({
       ) : (
         <Flux
           etat={flux}
-          quoi="Chargement des semaines VS..."
-          titreVide="Aucune semaine publiée"
-          quoiVide="La collection `vs` est vide : aucune semaine de duel n’y a encore été publiée."
+          quoi={t('vs.chargement')}
+          titreVide={t('vs.aucune-semaine')}
+          quoiVide={t('vs.collection-vide')}
         >
           {() => (
             <>
@@ -397,7 +398,7 @@ function ChampNombre({
   const valide = () => {
     if (texte === null) return
     const v = nombreSaisi(texte)
-    if (texte.trim() && v === null) toast(`« ${texte} » n’est pas un nombre.`, 'erreur')
+    if (texte.trim() && v === null) toast(t('train.pas-un-nombre', { texte }), 'erreur')
     else surValeur(v)
     setTexte(null)
   }
@@ -409,7 +410,7 @@ function ChampNombre({
       value={affiche}
       placeholder={placeholder}
       disabled={disabled}
-      title={disabled ? VERROU : undefined}
+      title={disabled ? verrou() : undefined}
       onChange={(e) => setTexte(e.target.value)}
       onBlur={valide}
       onKeyDown={(e) => {
@@ -444,42 +445,39 @@ function Personnalisation({
       <div className="carte" style={{ marginBottom: 12 }}>
         <div className="rangee" style={{ alignItems: 'center' }}>
           <label className="champ champ-en-ligne champ-eco">
-            <span>Économie de la semaine (facultatif)</span>
+            <span>{t('train.eco-facultatif')}</span>
             <ChampNombre
-              label="Économie de la semaine"
+              label={t('train.eco')}
               valeur={reglage.eco}
-              placeholder="aucun plafond"
+              placeholder={t('train.aucun-plafond')}
               disabled={!admin}
               surValeur={(v) => fixeEco(alliance, ligue, iso, v)}
             />
           </label>
           <span className="tertiaire" style={{ fontSize: 11.5 }}>
             {reglage.eco === null
-              ? 'Aucun plafond : le total de la semaine n’est pas bloqué.'
-              : `Le total de chaque joueur est bloqué à ${nombre(reglage.eco)}.`}{' '}
-            Un jour en <strong>Éco</strong> bloque chaque score du jour à {nombre(PLAFOND_ECO_JOUR)}
-            , un jour en <strong>Push</strong> ajoute 10 %. La case à côté d’un score est la{' '}
-            <strong>dérogation</strong> : cochée, un score sous l’objectif du jour (onglet Objectif)
-            est remonté à l’objectif ; un score au-dessus est gardé. Ce tableau est celui que lit
-            l’attribution des trains.
+              ? t('train.sans-plafond')
+              : t('train.plafond', { n: nombre(reglage.eco) })}{' '}
+            {t('train.explication', { eco: nombre(PLAFOND_ECO_JOUR) })}
           </span>
         </div>
       </div>
 
       {!semaine.allianceId ? (
         <Avertissement ton="ambre">
-          Le document <code>vs/{semaine.id}</code> ne porte pas d’
-          <code>allianceId</code> : impossible de savoir quels joueurs sont les tiens.
+          {t('train.sans-alliance-id', { doc: `vs/${semaine.id}` })}
         </Avertissement>
       ) : lignes.length === 0 ? (
         <Vide
           ton="ambre"
-          titre="Aucun membre dans cette semaine"
-          quoi="Le document ne porte aucun joueur de l’alliance."
+          titre={t('train.aucun-membre-semaine')}
+          quoi={t('train.aucun-joueur-alliance')}
         />
       ) : (
         <>
-          <TeteTableau compte={`${nombre(lignes.length)} membre(s) · ${libelleLigue(iso)}`}>
+          <TeteTableau
+            compte={`${t('commun.n-membres', { n: nombre(lignes.length) })} · ${libelleLigue(iso)}`}
+          >
             <BoutonCopier
               quoi="membre"
               entetes={['joueur', ...NOMS_JOURS, 'total']}
@@ -490,17 +488,17 @@ function Personnalisation({
             <table className="donnees table-train">
               <thead>
                 <tr>
-                  <th>Joueur</th>
+                  <th>{t('col.joueur')}</th>
                   {jours.map((i) => {
                     const obj = objectifDuJour(objectifs, i)
                     return (
                       <th key={i} className="num">
-                        <div>{JOURS_COURTS[i]}</div>
+                        <div>{nomDuJour(i, 'court')}</div>
                         <select
                           className="select-mode"
                           disabled={!admin}
-                          title={admin ? undefined : VERROU}
-                          aria-label={`Mode du ${NOMS_JOURS[i]}`}
+                          title={admin ? undefined : verrou()}
+                          aria-label={t('train.mode-du', { jour: nomDuJour(i) })}
                           value={reglage.modes[i] ?? 'normal'}
                           onChange={(e) =>
                             fixeMode(alliance, ligue, iso, i, e.target.value as ModeJour)
@@ -508,17 +506,17 @@ function Personnalisation({
                         >
                           {MODES_JOUR.map((m) => (
                             <option key={m.cle} value={m.cle}>
-                              {m.libelle}
+                              {t(`mode.${m.cle}` as Cle)}
                             </option>
                           ))}
                         </select>
                         <div className="tertiaire obj-jour">
-                          {obj === null ? 'sans objectif' : `obj. ${puissance(obj)}`}
+                          {obj === null ? t('train.sans-objectif') : t('train.obj', { n: puissance(obj) })}
                         </div>
                       </th>
                     )
                   })}
-                  <th className="num">Total</th>
+                  <th className="num">{t('commun.total')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -539,13 +537,13 @@ function Personnalisation({
                               }
                               title={
                                 c.brut === null
-                                  ? 'jour non relevé'
-                                  : `score brut ${nombre(c.brut)}` +
+                                  ? t('train.jour-non-releve')
+                                  : t('train.score-brut', { n: nombre(c.brut) }) +
                                     (c.atteint === null
                                       ? ''
                                       : c.atteint
-                                        ? ' · objectif atteint'
-                                        : ' · objectif manqué')
+                                        ? ` · ${t('train.atteint')}`
+                                        : ` · ${t('train.manque')}`)
                               }
                             >
                               {c.retenu === null ? '—' : nombre(c.retenu)}
@@ -557,14 +555,14 @@ function Personnalisation({
                               disabled={!admin || sansObjectif || sansReleve}
                               title={
                                 !admin
-                                  ? VERROU
+                                  ? verrou()
                                   : sansReleve
-                                    ? 'Jour non relevé : rien à déroger pour l’instant.'
+                                    ? t('train.derog-sans-releve')
                                     : sansObjectif
-                                      ? 'Pas d’objectif ce jour-là : rien à déroger.'
-                                      : 'Dérogation : compter au moins l’objectif minimal du jour'
+                                      ? t('train.derog-sans-objectif')
+                                      : t('train.derog')
                               }
-                              aria-label={`Dérogation ${l.nom} ${NOMS_JOURS[i]}`}
+                              aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(i) })}
                               onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
                             />
                           </span>
@@ -575,19 +573,21 @@ function Personnalisation({
                       className="num"
                       title={
                         l.total < l.somme
-                          ? `${nombre(l.somme)} avant le plafond de la semaine`
+                          ? t('train.avant-plafond', { n: nombre(l.somme) })
                           : undefined
                       }
                     >
                       {nombre(l.total)}
-                      {l.total < l.somme && <span className="tertiaire"> (plafonné)</span>}
+                      {l.total < l.somme && (
+                        <span className="tertiaire"> ({t('train.plafonne')})</span>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
               <tfoot>
                 <tr>
-                  <td>Total</td>
+                  <td>{t('commun.total')}</td>
                   {jours.map((i) => {
                     const cases = lignes.map((l) => l.jours[i])
                     const releve = cases.some((c) => c.retenu !== null)
@@ -597,7 +597,7 @@ function Personnalisation({
                       <td
                         key={i}
                         className="num"
-                        title={juges ? `${ok} sur ${juges} à l’objectif` : ''}
+                        title={juges ? t('train.a-l-objectif', { ok, n: juges }) : ''}
                       >
                         {releve ? nombre(cases.reduce((t, c) => t + (c.retenu ?? 0), 0)) : '—'}
                         {juges > 0 && (
@@ -625,17 +625,15 @@ function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
   const objectifs = useDossier(alliance, ligue).objectifs
   return (
     <div className="carte" style={{ maxWidth: 920 }}>
-      <h2 style={{ marginTop: 0 }}>Objectif minimal par jour</h2>
+      <h2 style={{ marginTop: 0 }}>{t('train.objectif-titre')}</h2>
       <p className="tertiaire" style={{ fontSize: 11.5 }}>
-        Le score qu’un joueur doit atteindre chaque jour. Il vaut pour toutes les semaines de
-        l’alliance, du lundi au samedi. Un joueur sous l’objectif un seul jour de la ligue sort des
-        trains (sauf dérogation). Une case vide = pas d’objectif ce jour-là.
+        {t('train.objectif-quoi')}
       </p>
       <table className="donnees">
         <thead>
           <tr>
             {Array.from({ length: JOURS_OBJECTIF }, (_, i) => (
-              <th key={i}>{NOMS_JOURS[i]}</th>
+              <th key={i}>{nomDuJour(i)}</th>
             ))}
           </tr>
         </thead>
@@ -644,9 +642,9 @@ function Objectifs({ alliance, ligue }: { alliance: string; ligue: number }) {
             {Array.from({ length: JOURS_OBJECTIF }, (_, i) => (
               <td key={i} style={{ padding: '6px 8px' }}>
                 <ChampNombre
-                  label={`Objectif du ${NOMS_JOURS[i]}`}
+                  label={t('train.objectif-du', { jour: nomDuJour(i) })}
                   valeur={objectifs[i] ?? null}
-                  placeholder="aucun"
+                  placeholder={t('train.aucun')}
                   disabled={!admin}
                   surValeur={(v) => fixeObjectif(alliance, ligue, i, v)}
                 />
@@ -678,7 +676,7 @@ function OngletPuissance({
     <>
       <div className="rangee" style={{ marginBottom: 12 }}>
         <Segments<OngletPuissance>
-          label="Puissance"
+          label={t('page.puissance')}
           valeur={sous}
           surChoix={setSous}
           options={[

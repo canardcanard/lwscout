@@ -18,6 +18,7 @@
 
 import { useMemo, useState } from 'react'
 import { duree, nombre, puissance } from '../data/format'
+import { formatDate, t } from '../i18n'
 import { useHorloge, usePuissances, useSemainesVs } from '../data/hooks'
 import { libelleLigue, ligueDe, referenceDe, semaineOuverte } from '../data/ligue'
 import { cleAlliance } from '../data/vs'
@@ -46,13 +47,10 @@ import { SelecteurLigue, SemaineSansReleve } from '../ui/SelecteurLigue'
 import { trie, useTri } from '../ui/tableau'
 import type { Integration } from '../ui/SelecteurLigue'
 
-const DATE_HEURE = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: '2-digit',
-  month: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-})
+const DATE_HEURE = {
+  format: (d: Date) =>
+    formatDate(d, { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }),
+}
 
 /** Une évolution signée, en court : « +3,1 M », « −850,0 k », « 0 ». */
 function evolutionDit(e: number | null): string {
@@ -113,25 +111,17 @@ export function VuePuissance({ integree }: { integree?: Integration } = {}) {
     <>
       {!integree && (
         <EnteteVue
-          titre="Puissance"
-          quoi="La puissance des membres, semaine par semaine, et l’évolution de la puissance héros depuis la fin de la ligue précédente."
+          titre={t('page.puissance')}
+          quoi={t('puissance.quoi')}
         />
       )}
       <Flux
         etat={flux}
-        quoi="Chargement de la puissance des membres..."
-        titreVide="Pas encore de données publiées"
-        quoiVide={
-          'La collection `puissance` répond, et elle est vide : aucune alliance n’y a encore ' +
-          'été publiée.\nDans l’application, tire la liste vers le bas pour mettre à jour. ' +
-          'Rien n’est cassé côté site.'
-        }
-        titreRefus="Pas encore de données publiées"
-        quoiRefus={
-          'La lecture de `puissance` est refusée par les règles Firestore (permission-denied) : ' +
-          'les règles de cette collection ne sont pas encore déployées, donc rien n’a pu y ' +
-          'être publié.\nRien n’est cassé côté site.'
-        }
+        quoi={t('puissance.chargement')}
+        titreVide={t('commun.rien-publie')}
+        quoiVide={t('commun.collection-vide', { collection: 'puissance' })}
+        titreRefus={t('commun.rien-publie')}
+        quoiRefus={t('commun.collection-refusee', { collection: 'puissance' })}
       >
         {() => (
           <>
@@ -146,7 +136,7 @@ export function VuePuissance({ integree }: { integree?: Integration } = {}) {
             {!integree && (
               <div className="rangee" style={{ marginBottom: 12 }}>
                 <Segments<'thp' | 't1'>
-                  label="Onglet"
+                  label={t('commun.onglet')}
                   valeur={onglet}
                   surChoix={choisisOnglet}
                   options={[
@@ -166,7 +156,7 @@ export function VuePuissance({ integree }: { integree?: Integration } = {}) {
               cle !== undefined && ligue > 0 ? (
                 <PanneauT1 alliance={cle} ligue={ligue} vs={semainesVs} />
               ) : (
-                <Vide ton="ambre" titre="Pas de ligue" quoi="Choisis une semaine d’une ligue." />
+                <Vide ton="ambre" titre={t('puissance.pas-de-ligue')} quoi={t('puissance.choisis-ligue')} />
               )
             ) : doc ? (
               <Releve
@@ -233,37 +223,37 @@ function Releve({
     <>
       <div className="carte" style={{ marginBottom: 12 }}>
         <div className="entete-releve">
-          <h2>Puissance héros</h2>
+          <h2>{t('puissance.heros')}</h2>
           <span className="somme-jour">{nombre(sommeDe(lignes.map((l) => l.heroPower)))}</span>
         </div>
         <div className="secondaire" style={{ fontSize: 11.5 }}>
-          {nombre(lignes.length)} membre(s) ·{' '}
+          {t('commun.n-membres', { n: nombre(lignes.length) })} ·{' '}
           {doc.releveAt
-            ? `relevé ${DATE_HEURE.format(new Date(doc.releveAt * 1000))}, il y a ${duree(
-                maintenant - doc.releveAt * 1000,
-              )}`
-            : 'heure du relevé absente'}
+            ? t('vs.releve-il-y-a', {
+                heure: DATE_HEURE.format(new Date(doc.releveAt * 1000)),
+                duree: duree(maintenant - doc.releveAt * 1000),
+              })
+            : t('commun.heure-absente')}
         </div>
       </div>
 
       {refIso && (
         <p className="tertiaire" style={{ fontSize: 12, margin: '0 0 12px' }}>
           {reference
-            ? `Évolution depuis ${libelleLigue(refIso)}, la dernière semaine de la ligue précédente.`
-            : `Évolution : aucun relevé en ${libelleLigue(refIso)}, la dernière semaine de la ` +
-              'ligue précédente. La colonne reste vide.'}
+            ? t('puissance.evolution-depuis', { semaine: libelleLigue(refIso) })
+            : t('puissance.evolution-sans', { semaine: libelleLigue(refIso) })}
         </p>
       )}
 
       {lignes.length === 0 ? (
         <Vide
           ton="ambre"
-          titre="Aucun membre dans ce document"
-          quoi="Le document existe mais ne porte aucun membre."
+          titre={t('commun.aucun-membre')}
+          quoi={t('commun.aucun-membre-quoi')}
         />
       ) : (
         <>
-          <TeteTableau compte={`${nombre(lignes.length)} membre(s)`}>
+          <TeteTableau compte={t('commun.n-membres', { n: nombre(lignes.length) })}>
             <BoutonCopier
               quoi="membre"
               entetes={[
@@ -290,25 +280,21 @@ function Releve({
             <table className="donnees">
               <thead>
                 <tr>
-                  <Th c="nom">Nom</Th>
+                  <Th c="nom">{t('col.nom')}</Th>
                   <Th c="heroPower" num>
-                    Puissance héros
+                    {t('puissance.heros')}
                   </Th>
                   <Th c="armyPower" num>
-                    Armée
+                    {t('puissance.armee')}
                   </Th>
-                  <Th
-                    c="power"
-                    num
-                    titre="Champ `power` — SUPPOSÉ puissance totale (≠ héros + armée)"
-                  >
-                    Totale
+                  <Th c="power" num titre={t('puissance.totale-titre')}>
+                    {t('puissance.totale')}
                   </Th>
                   <Th c="lv" num>
-                    Niveau
+                    {t('puissance.niveau')}
                   </Th>
                   <Th c="evolution" num>
-                    Évolution puissance héros
+                    {t('puissance.evolution')}
                   </Th>
                 </tr>
               </thead>
@@ -332,7 +318,7 @@ function Releve({
                       className="num"
                       style={{ color: teinte(l.evolution) }}
                       title={
-                        l.evolution === null ? 'pas de relevé de référence' : nombre(l.evolution)
+                        l.evolution === null ? t('puissance.pas-de-reference') : nombre(l.evolution)
                       }
                     >
                       {evolutionDit(l.evolution)}
@@ -342,7 +328,7 @@ function Releve({
               </tbody>
               <tfoot>
                 <tr>
-                  <td>Total</td>
+                  <td>{t('commun.total')}</td>
                   <td className="num">{puissance(totalDe(lignes.map((l) => l.heroPower)))}</td>
                   <td className="num">{puissance(totalDe(lignes.map((l) => l.armyPower)))}</td>
                   <td className="num">{puissance(totalDe(lignes.map((l) => l.power)))}</td>
@@ -359,8 +345,8 @@ function Releve({
 
       <div className="journal">
         {`puissance/${doc.id}`} · {libelleLigue(iso)}
-        {doc.publiePar && ` · publié par ${doc.publiePar}`}
-        {doc.publieAt && ` · le ${DATE_HEURE.format(new Date(doc.publieAt))}`}
+        {doc.publiePar && ` · ${t('commun.publie-par', { qui: doc.publiePar })}`}
+        {doc.publieAt && ` · ${t('commun.le', { date: DATE_HEURE.format(new Date(doc.publieAt)) })}`}
       </div>
     </>
   )

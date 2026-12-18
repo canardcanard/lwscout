@@ -20,6 +20,7 @@
  */
 
 import type { AllianceVs, JoueurVs, ReleveVs, SemaineVs } from './types'
+import { nomDuJour, t } from '../i18n'
 
 /** Six jours, puis le cumul. L'ordre de la barre de sous-onglets. */
 export const JOURS_COURTS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'] as const
@@ -35,10 +36,18 @@ export type CleJour = string
 export const CLES_JOURS: CleJour[] = ['1', '2', '3', '4', '5', '6', VS_TOTAL]
 
 export const libelleJour = (cle: CleJour): string =>
-  cle === VS_TOTAL ? 'Total' : (JOURS_COURTS[Number(cle) - 1] ?? cle)
+  cle === VS_TOTAL
+    ? t('commun.total')
+    : JOURS_COURTS[Number(cle) - 1]
+      ? nomDuJour(Number(cle) - 1, 'court')
+      : cle
 
 export const nomJour = (cle: CleJour): string =>
-  cle === VS_TOTAL ? 'total de la semaine' : (NOMS_JOURS[Number(cle) - 1] ?? `jour ${cle}`)
+  cle === VS_TOTAL
+    ? t('vs.total-semaine')
+    : NOMS_JOURS[Number(cle) - 1]
+      ? nomDuJour(Number(cle) - 1)
+      : t('commun.jour-n', { n: cle })
 
 /** La somme des scores d'un classement — l'étalon de `core/vs.py::somme_scores`. */
 export const sommeScores = (joueurs: JoueurVs[]): number =>
