@@ -108,7 +108,7 @@ export function PagePuissance() {
                       <div className="barre-fine">
                         <div className="bar gx" style={{ width: `${((l.heroPower ?? 0) / max) * 100}%`, animation: pousse(actif, ctx.ep, k * 45) }} />
                       </div>
-                      <div className="trois">
+                      <div className="trois quatre" style={{ gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
                         <div className="case-chiffre">
                           <div>{t('mobile.armee')}</div>
                           <div className="mono">{puissance(l.armyPower)}</div>
@@ -120,6 +120,10 @@ export function PagePuissance() {
                         <div className="case-chiffre">
                           <div>{t('mobile.niveau')}</div>
                           <div className="mono">{l.lv ?? '—'}</div>
+                        </div>
+                        <div className="case-chiffre">
+                          <div>T1</div>
+                          <div className="mono">{l.uid in t1.dossier.valeurs ? puissance(t1.dossier.valeurs[l.uid]) : '-'}</div>
                         </div>
                       </div>
                     </div>

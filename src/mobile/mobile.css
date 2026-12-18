@@ -163,3 +163,6 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .alliance-choix small{ display: block; font-size: 12px; color: var(--mu); font-weight: 500; }
 .lw .ligue-semaine{ display: grid; grid-template-columns: auto 1fr; gap: 12px; margin-top: 18px; align-items: end; }
 .lw .termine{ margin-top: 20px; width: 100%; height: 52px; border-radius: 16px; background: var(--ac); color: #04150d; font-weight: 700; font-size: 16px; text-align: center !important; box-shadow: 0 8px 24px color-mix(in srgb, var(--ac) 30%, transparent); }
+.lw .case-chiffre > div:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lw .quatre .case-chiffre { padding: 8px; }
+.lw .quatre .case-chiffre > div:last-child { font-size: 13px; }
