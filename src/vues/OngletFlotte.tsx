@@ -96,10 +96,11 @@ export function useClassements(
       }))
     const exclus = horsTrains(semainesVs)
     const tous: Classements = {
-      // Une ligue sans AUCUNE semaine VS (jouée avant LWScout) se classe sur le total
-      // importé (`vsLigue`) ; dès qu'une semaine existe, ce sont les relevés qui comptent.
+      // Une ligue sans AUCUN relevé journalier (jouée avant LWScout : au plus le total de
+      // chaque semaine) se classe sur le total importé (`vsLigue`) ; dès qu'un jour est
+      // relevé, ce sont les relevés qui comptent.
       vs:
-        semainesVs.length > 0
+        semainesVs.some((s) => s.lignes.some((l) => l.jours.some((c) => c.brut !== null)))
           ? classementVs(semainesVs.map((s) => s.lignes))
           : classementT1(vsLigue.valeurs, vsLigue.noms),
       dons: classementDons(
