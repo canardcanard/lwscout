@@ -397,4 +397,6 @@ export const vi: Record<Cle, string> = {
   'bureau.objectifs': "Mục tiêu",
   'bureau.semaines': "Tuần",
   'bureau.plafond-semaine': "Mức trần tuần",
+  'mobile.total-court': "Tổng",
+  'mobile.perso-court': "Tùy chỉnh",
 }

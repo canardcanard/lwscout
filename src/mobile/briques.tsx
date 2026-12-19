@@ -5,9 +5,10 @@
 
 import type React from 'react'
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { lundiDe } from '../data/ligue'
-import { formatDate } from '../i18n'
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { datesDe, datesLigue, lundiDe } from '../data/ligue'
+import { formatDate, t } from '../i18n'
+import { Ctx } from './selection'
 
 /** L'utilisateur a demandé moins de mouvement : on pose les valeurs sans les animer. */
 export const reduit = (): boolean =>
@@ -147,7 +148,18 @@ export function Recherche({
 }
 
 /** En-tête de page : grand titre et une phrase. */
-export function Tete({ titre, sous, action }: { titre: string; sous: string; action?: React.ReactNode }) {
+/** Sous le sous-titre : les dates de la semaine ouverte (ou de la ligue, sur « Total »). */
+function DatesTete({ total }: { total?: boolean }) {
+  const ctx = useContext(Ctx)
+  if (!ctx || ctx.ligue <= 0) return null
+  const texte =
+    total
+      ? `${datesLigue(ctx.ligue)} · ${t('bureau.toute-la-ligue', { l: ctx.ligue })}`
+      : `${datesDe(ctx.ouverte)}${ctx.ouverte === ctx.courante ? ` · ${t('bureau.semaine-en-cours')}` : ''}`
+  return <p className="dates-tete">{texte}</p>
+}
+
+export function Tete({ titre, sous, action, total }: { titre: string; sous: string; action?: React.ReactNode; total?: boolean }) {
   return (
     <div className="hd">
       <div className="hd-ligne">
@@ -155,6 +167,7 @@ export function Tete({ titre, sous, action }: { titre: string; sous: string; act
         {action}
       </div>
       <p className="sous">{sous}</p>
+      <DatesTete total={total} />
     </div>
   )
 }

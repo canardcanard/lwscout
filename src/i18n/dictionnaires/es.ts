@@ -403,4 +403,6 @@ export const es: Record<Cle, string> = {
   'bureau.objectifs': "Objetivos",
   'bureau.semaines': "Semanas",
   'bureau.plafond-semaine': "Tope de la semana",
+  'mobile.total-court': "Tot.",
+  'mobile.perso-court': "Ajustes",
 }

@@ -382,4 +382,6 @@ export const zh: Record<Cle, string> = {
   'bureau.objectifs': "目标",
   'bureau.semaines': "周",
   'bureau.plafond-semaine': "每周上限",
+  'mobile.total-court': "合计",
+  'mobile.perso-court': "自定义",
 }

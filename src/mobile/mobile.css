@@ -169,3 +169,14 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .hd-ligne{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lw .btn-tete{ flex: none; height: 32px; margin: -4px 0; padding: 0 16px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #04140d; background: var(--ac); }
 .lw .btn-tete:disabled{ opacity: .5; }
+
+/* Sous le sous-titre : les dates de la semaine ouverte. */
+.lw .dates-tete{margin:4px 0 0;font-size:13px;color:var(--mu)}
+/* Les saisies du Train > Vs. */
+.lw .num-in{width:100%;min-width:0;height:46px;padding:0 14px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);font-family:'LW Mono',ui-monospace,monospace;font-size:16px;text-align:right}
+.lw .num-in:focus{outline:none;border-color:color-mix(in srgb,var(--ac) 60%,transparent)}
+.lw .num-in:disabled{opacity:.55}
+.lw .sel{height:38px;padding:0 10px;border-radius:12px;border:1px solid var(--ln);background:#161d2a;color:var(--tx);font:inherit;font-size:14px;font-weight:600}
+.lw .sel:disabled{opacity:.55}
+.lw .ok{color:var(--ac)}.lw .ko{color:#ff7a7a}
+.lw .derog{flex:none;width:22px;height:22px;accent-color:var(--ac)}.lw .derog:disabled{opacity:.4}

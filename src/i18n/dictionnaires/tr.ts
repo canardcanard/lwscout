@@ -398,4 +398,6 @@ export const tr: Record<Cle, string> = {
   'bureau.objectifs': "Hedefler",
   'bureau.semaines': "Haftalar",
   'bureau.plafond-semaine': "Haftalık tavan",
+  'mobile.total-court': "Top.",
+  'mobile.perso-court': "Özel",
 }

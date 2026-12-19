@@ -390,4 +390,6 @@ export const ko: Record<Cle, string> = {
   'bureau.objectifs': "목표",
   'bureau.semaines': "주",
   'bureau.plafond-semaine': "주간 상한",
+  'mobile.total-court': "합계",
+  'mobile.perso-court': "설정",
 }

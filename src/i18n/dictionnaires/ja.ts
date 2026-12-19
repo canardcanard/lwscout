@@ -395,4 +395,6 @@ export const ja: Record<Cle, string> = {
   'bureau.objectifs': "目標",
   'bureau.semaines': "週",
   'bureau.plafond-semaine': "週の上限",
+  'mobile.total-court': "合計",
+  'mobile.perso-court': "カスタム",
 }

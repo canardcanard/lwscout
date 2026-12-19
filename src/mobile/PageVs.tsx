@@ -30,8 +30,8 @@ import { formatDate, t } from '../i18n'
 import { useCtx } from './selection'
 import { entree, plie, pousse, Recherche, reduit, Seg, Tete, useCompte } from './briques'
 import { VideSemaine } from './VideSemaine'
+import { TotalLigue } from './TotalLigue'
 
-const TOP = 12
 type Cote = 'A' | 'W' | 'G'
 
 /** Les deux camps d'un relevé : le nôtre (par `alliance_id`) et l'autre. */
@@ -73,8 +73,10 @@ export function PageVs() {
   return (
     <div className="pgi">
       <div className="col">
-        <Tete titre={t('mobile.vs-titre')} sous={t('mobile.vs-sous')} />
-        {semaine ? (
+        <Tete titre={t('mobile.vs-titre')} sous={t('mobile.vs-sous')} total={ctx.totalLigue} />
+        {ctx.totalLigue ? (
+          <TotalLigue semaines={flux.donnees} chargement={flux.statut === 'chargement'} />
+        ) : semaine ? (
           <Semaine key={semaine.id} semaine={semaine} />
         ) : (
           <VideSemaine chargement={flux.statut === 'chargement'} />
@@ -187,10 +189,9 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const coteActif: Cote = cotes.some(([c]) => c === cote) ? cote : 'A'
   const aid = coteActif === 'W' ? aidA : coteActif === 'G' ? aidB : ''
   const complet = classement(ici.releve, aid)
-  const haut = complet.slice(0, TOP)
-  const max = Math.max(1, ...haut.map((j) => j.score))
+  const max = Math.max(1, ...complet.map((j) => j.score))
   const f = plie(q.trim())
-  const lignes = f ? complet.filter((j) => plie(j.nom).includes(f)) : haut
+  const lignes = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const totalDe = (a: string) => (a === aidA ? ici.a?.total : a === aidB ? ici.b?.total : 0) || ici.releve?.somme || 1
 
   return (
@@ -331,9 +332,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
         <Recherche valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
         <div className="ligne-compte">
           <span>
-            {ici.releve?.joueurs.length
-              ? t('mobile.top', { n: haut.length, total: nombre(ici.releve.joueurs.length) })
-              : ''}
+            {complet.length ? t('vs.n-joueurs', { n: nombre(complet.length) }) : ''}
           </span>
           <span>{t('mobile.touchez-detail')}</span>
         </div>
@@ -347,7 +346,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
           const medaille = j.rang <= 3
           const couleur = nous ? 'var(--ac)' : 'var(--rv)'
           return (
-            <div key={`${cleL}|${ep}`} style={entree(actif, ep, k * 45)}>
+            <div key={`${cleL}|${ep}`} style={entree(actif, ep, Math.min(k, 12) * 45)}>
               <button
                 type="button"
                 className="row"
@@ -394,7 +393,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                       borderRadius: '0 99px 99px 0',
                       width: `${Math.min(100, (j.score / max) * 100)}%`,
                       background: couleur,
-                      animation: pousse(actif, ep, k * 45),
+                      animation: pousse(actif, ep, Math.min(k, 12) * 45),
                     }}
                   />
                 </div>

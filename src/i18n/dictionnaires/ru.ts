@@ -400,4 +400,6 @@ export const ru: Record<Cle, string> = {
   'bureau.objectifs': "Цели",
   'bureau.semaines': "Недели",
   'bureau.plafond-semaine': "Потолок недели",
+  'mobile.total-court': "Итог",
+  'mobile.perso-court': "Настройка",
 }

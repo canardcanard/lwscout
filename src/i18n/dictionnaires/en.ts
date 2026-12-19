@@ -398,4 +398,6 @@ export const en: Record<Cle, string> = {
   'bureau.objectifs': "Targets",
   'bureau.semaines': "Weeks",
   'bureau.plafond-semaine': "Week cap",
+  'mobile.total-court': "Tot.",
+  'mobile.perso-court': "Custom",
 }
