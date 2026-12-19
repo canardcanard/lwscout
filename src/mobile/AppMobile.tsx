@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PorteAlliance } from '../acces/Acces'
-import { datesDe, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
+import { datesDe, datesLigue, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
 import { libelleAllianceSuivie } from '../data/membres'
 import { t } from '../i18n'
 import { choisisSemaine } from '../reglages/semaineLigue'
@@ -42,6 +42,7 @@ export function AppMobile() {
   const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, ouvreLigue, memorise, ouvert } =
     useSelection()
   const [page, setPage] = useState<PageMobile>(pageDuHash)
+  const [totalLigue, setTotalLigue] = useState(false)
   const [feuille, setFeuille] = useState(false)
   const [ep, setEp] = useState(0)
   const racine = useRef<HTMLDivElement>(null)
@@ -49,7 +50,7 @@ export function AppMobile() {
   const index = useRef(PAGES_MOBILE.indexOf(page))
 
   // L'entrée des lignes se rejoue quand la page ou la sélection change.
-  const cleEp = `${page}|${cle}|${ouverte}`
+  const cleEp = `${page}|${cle}|${ouverte}|${totalLigue}`
   const dernierEp = useRef(cleEp)
   useEffect(() => {
     if (dernierEp.current !== cleEp) {
@@ -112,12 +113,13 @@ export function AppMobile() {
     maintenant,
     page,
     ep,
+    totalLigue,
   }
 
   const etiquette = [
     alliance?.tag || alliance?.nom || '—',
     ici.ligue ? `S${ici.ligue}` : '',
-    t('contexte.sem', { n: ici.semaine }),
+    totalLigue && page === 'vs' ? t('commun.total') : t('contexte.sem', { n: ici.semaine }),
   ]
     .filter(Boolean)
     .join(' · ')
@@ -249,13 +251,19 @@ export function AppMobile() {
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <div className="rubrique" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {t('mobile.semaine-dates', { dates: datesDe(ouverte) })}
+                    {t('mobile.semaine-dates', { dates: totalLigue ? datesLigue(ici.ligue) : datesDe(ouverte) })}
                   </div>
                   <Seg<number>
                     label={t('ligue.semaine-de-la-ligue')}
-                    options={Array.from({ length: SEMAINES_PAR_LIGUE }, (_, i): [number, string] => [i + 1, `S${i + 1}`])}
-                    valeur={ici.semaine}
-                    surChoix={(s) => choisisSemaine(isoDeLigue(ici.ligue, s))}
+                    options={[
+                      ...Array.from({ length: SEMAINES_PAR_LIGUE }, (_, i): [number, string] => [i + 1, `S${i + 1}`]),
+                      [0, t('mobile.total-court')],
+                    ]}
+                    valeur={totalLigue ? 0 : ici.semaine}
+                    surChoix={(s) => {
+                      setTotalLigue(s === 0)
+                      if (s > 0) choisisSemaine(isoDeLigue(ici.ligue, s))
+                    }}
                   />
                 </div>
               </div>

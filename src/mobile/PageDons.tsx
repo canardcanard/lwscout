@@ -95,7 +95,7 @@ export function PageDons() {
                 const r = rang.get(l.uid) ?? 0
                 const medaille = r <= 3 && l.weekly > 0
                 return (
-                  <div key={`${l.uid}|${ctx.ep}|${tri}`} style={entree(actif, ctx.ep, k * 45)}>
+                  <div key={`${l.uid}|${ctx.ep}|${tri}`} style={entree(actif, ctx.ep, Math.min(k, 12) * 45)}>
                     <button
                       type="button"
                       className="row"
@@ -125,7 +125,7 @@ export function PageDons() {
                             borderRadius: '0 99px 99px 0',
                             width: `${Math.min(100, (l.weekly / max) * 100)}%`,
                             background: 'var(--ac)',
-                            animation: pousse(actif, ctx.ep, k * 45),
+                            animation: pousse(actif, ctx.ep, Math.min(k, 12) * 45),
                           }}
                         />
                       </div>

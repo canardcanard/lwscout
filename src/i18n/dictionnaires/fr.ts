@@ -415,6 +415,8 @@ export const fr = {
   'bureau.objectifs': "Objectifs",
   'bureau.semaines': "Semaines",
   'bureau.plafond-semaine': "Plafond de la semaine",
+  'mobile.total-court': "Tot.",
+  'mobile.perso-court': "Perso.",
 } as const
 
 export type Cle = keyof typeof fr

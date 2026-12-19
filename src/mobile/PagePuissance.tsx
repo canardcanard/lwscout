@@ -103,13 +103,13 @@ export function PagePuissance() {
                 <Recherche valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
                 <div className="lst">
                   {tries.map((l, k) => (
-                    <div key={`${l.uid}|${ctx.ep}`} className="row" style={{ padding: '14px 16px 14px', ...entree(actif, ctx.ep, k * 45) }}>
+                    <div key={`${l.uid}|${ctx.ep}`} className="row" style={{ padding: '14px 16px 14px', ...entree(actif, ctx.ep, Math.min(k, 12) * 45) }}>
                       <div className="nom-valeur">
                         <span dir="auto">{l.nom}</span>
                         <span className="mono">{puissance(l.heroPower)}</span>
                       </div>
                       <div className="barre-fine">
-                        <div className="bar gx" style={{ width: `${((l.heroPower ?? 0) / max) * 100}%`, animation: pousse(actif, ctx.ep, k * 45) }} />
+                        <div className="bar gx" style={{ width: `${((l.heroPower ?? 0) / max) * 100}%`, animation: pousse(actif, ctx.ep, Math.min(k, 12) * 45) }} />
                       </div>
                       <div className="trois quatre" style={{ gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>
                         <div className="case-chiffre">

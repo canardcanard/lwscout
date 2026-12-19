@@ -403,4 +403,6 @@ export const de: Record<Cle, string> = {
   'bureau.objectifs': "Ziele",
   'bureau.semaines': "Wochen",
   'bureau.plafond-semaine': "Wochenobergrenze",
+  'mobile.total-court': "Ges.",
+  'mobile.perso-court': "Anpassung",
 }

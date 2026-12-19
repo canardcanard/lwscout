@@ -7,41 +7,28 @@
  * et l'écran le dit.
  */
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import type { SemaineVs } from '../data'
 import { nombre } from '../data/format'
-import { ligueDe, SEMAINES_PAR_LIGUE } from '../data/ligue'
-import { cleAlliance, cumulLigue, type LigneLigueVs } from '../data/vs'
+import { SEMAINES_PAR_LIGUE } from '../data/ligue'
+import type { LigneLigueVs } from '../data/vs'
 import { t } from '../i18n'
 import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
-import { useVsLigue } from '../reglages/vsLigue'
+import { useTotalLigue } from '../mobile/totalLigue'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB, VideB } from './briques'
 
 type Tri = 'rang' | 'nom' | number | 'total'
 
 export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; chargement: boolean }) {
   const ctx = useCtx()
-  const importe = useVsLigue(ctx.cle, ctx.ligue)
   const [q, setQ] = useState('')
   const [tri, setTri] = useState<Tri>('rang')
   const [sens, setSens] = useState<1 | -1>(1)
   const [epLocal, setEpLocal] = useState(0)
   const ep = ctx.ep + epLocal
 
-  const { lignes: toutes, releves, source } = useMemo(() => {
-    const dedans = semaines
-      .filter((s) => cleAlliance(s) === ctx.cle && ligueDe(s.semaineIso)?.ligue === ctx.ligue)
-      .map((s) => ({ semaine: s, rangDansLigue: ligueDe(s.semaineIso)!.semaine }))
-    const calcule = cumulLigue(dedans)
-    if (calcule.length > 0)
-      return { lignes: calcule, releves: new Set(dedans.map((d) => d.rangDansLigue)).size, source: 'releves' as const }
-    const imp: LigneLigueVs[] = Object.entries(importe.valeurs)
-      .map(([uid, v]) => ({ uid, nom: importe.noms[uid] ?? uid, tag: '', semaines: [null, null, null, null], total: v, rang: 0 }))
-      .sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom))
-      .map((l, i) => ({ ...l, rang: i + 1 }))
-    return { lignes: imp, releves: 0, source: imp.length ? ('import' as const) : ('rien' as const) }
-  }, [semaines, ctx.cle, ctx.ligue, importe])
+  const { lignes: toutes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
 
   const somme = toutes.reduce((s, l) => s + l.total, 0)
   const n = useCompte(somme, true, `${ctx.ligue}|${ep}`)

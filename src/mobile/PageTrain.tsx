@@ -36,6 +36,7 @@ import { useClassements } from '../vues/OngletFlotte'
 import { useCtx } from './selection'
 import { dateDuJour, datesCourtes, entree, plie, reduit, Recherche, Seg, Tete } from './briques'
 import { VideSemaine } from './VideSemaine'
+import { TrainVs } from './TrainVs'
 
 /** Les couleurs des classements sur téléphone. */
 export const TYPES: { cle: TypeClassement; lib: string; couleur: string }[] = [
@@ -49,7 +50,7 @@ export const info = (x: TypeClassement) => TYPES.find((y) => y.cle === x)!
 export const libType = (x: TypeClassement) => (x === 'dons' || x === 'jeu' ? t(`type.${x}` as Cle) : info(x).lib)
 export const fond = (x: TypeClassement) => `color-mix(in srgb,${info(x).couleur} 12%,transparent)`
 
-const SOUS = ['attribution', 'membres', 'perso'] as const
+const SOUS = ['attribution', 'membres', 'perso', 'vs'] as const
 type Sous = (typeof SOUS)[number]
 
 export function dit(a: Attribution, c: CaseTrain): string {
@@ -83,8 +84,8 @@ export function PageTrain() {
     const el = tp.current
     if (!el) return
     const x = el.scrollLeft / (el.clientWidth || 1)
-    racine.current?.style.setProperty('--tp', Math.max(0, Math.min(2, x)).toFixed(3))
-    const i = Math.max(0, Math.min(2, Math.round(x)))
+    racine.current?.style.setProperty('--tp', Math.max(0, Math.min(SOUS.length - 1, x)).toFixed(3))
+    const i = Math.max(0, Math.min(SOUS.length - 1, Math.round(x)))
     if (SOUS[i] !== sous) setSous(SOUS[i])
   }
   const va = (s: Sous) => {
@@ -106,12 +107,13 @@ export function PageTrain() {
               options={[
                 ['attribution', t('mobile.attribution')],
                 ['membres', t('flotte.membres')],
-                ['perso', t('mobile.personnalisation')],
+                ['perso', t('mobile.perso-court')],
+                ['vs', 'Vs'],
               ]}
               valeur={sous}
               surChoix={va}
             />
-            {admin ? <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} /> : <div style={{ height: 10 }} />}
+            {admin ? <Sauvegarde alliance={ctx.cle} ligue={sous === 'vs' ? ctx.ligue : ligueR} semaines={semainesVs} /> : <div style={{ height: 10 }} />}
           </div>
         )}
       </div>
@@ -249,6 +251,13 @@ function Corps({
           <PorteAdmin quoi={t('admin.quoi-parametrage')}>
             <Perso alliance={alliance} ligue={ligue} semaine={s} cases={p.cases} horaires={p.horaires} actif={actifTrain && sous === 'perso'} />
           </PorteAdmin>
+        </div>
+      </div>
+
+      {/* Vs : objectifs et semaines de la ligue choisie */}
+      <div className="tps">
+        <div className="train-page">
+          <TrainVs alliance={alliance} semainesVs={semainesVs} actif={actifTrain && sous === 'vs'} />
         </div>
       </div>
     </div>
