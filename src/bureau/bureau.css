@@ -108,4 +108,25 @@
 }
 .lwd .ib.ib-on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
 
+/* ── LA BARRE DU HAUT, FIGÉE (ordinateur et tablette, 2026-12-20) ────────────────────
+   Chaque élément a sa largeur et sa place : changer d'alliance, de page ou de langue ne
+   fait plus bouger le reste. Marque · maison · onglets · (vide) · alliance · icônes. */
+.lwd .hdr{display:grid;grid-template-columns:190px 56px 464px minmax(0,1fr) 260px 156px;gap:16px}
+.lwd .h-marque{display:flex;align-items:center;gap:12px;white-space:nowrap}
+.lwd .h-alliance{min-width:0}
+.lwd .h-alliance .al-btn{width:100%}
+.lwd .h-icones{display:flex;align-items:center;justify-content:flex-end;gap:2px}
+.lwd .al-texte{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.lwd .al-nom{max-width:100%;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lwd .al-tag{font-size:12px;font-weight:600;color:var(--ac)}
+.lwd .al-btn > svg{flex:none}
+/* La maison : une case plus large, et un contour net quand elle est choisie. */
+.lwd .acc-maison{width:56px;height:44px;border-radius:14px;border:1.5px solid transparent}
+.lwd .acc-maison.on{border-color:color-mix(in srgb,var(--ac) 55%,transparent)}
+/* Le contenu prend toujours toute la largeur disponible, quelle que soit l'alliance. */
+.lwd .pad > *{width:100%}
+@media (max-width:1100px){.lwd .hdr{grid-template-columns:170px 56px minmax(0,464px) minmax(0,1fr) 220px 156px;gap:12px}}
+/* Tablette : les onglets passent sur une seconde ligne, à place fixe eux aussi. */
+@media (max-width:900px){.lwd .hdr{grid-template-columns:170px 56px minmax(0,1fr) 220px 156px;grid-template-rows:auto auto}.lwd .hnav{grid-column:1 / -1;grid-row:2;width:100%}.lwd .h-vide{display:block}}
+@media (max-width:720px){.lwd .hdr{grid-template-columns:auto 56px minmax(0,1fr) auto;}.lwd .h-alliance{grid-column:3}.lwd .h-vide{display:none}}
 .lwd .pad-details{display:flex;flex-direction:column;gap:inherit;min-width:0}
