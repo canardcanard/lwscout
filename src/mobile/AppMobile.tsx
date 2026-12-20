@@ -204,7 +204,7 @@ export function AppMobile() {
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className="lw" ref={racine}>
+      <div className={`lw${surAccueil ? ' sur-accueil' : ''}`} ref={racine}>
         <div className="fond" aria-hidden="true">
           <div className="blob b1" />
           <div className="blob b2" />

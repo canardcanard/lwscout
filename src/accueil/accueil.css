@@ -154,3 +154,7 @@
 .acc-top-nom{ font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-top li.moi .acc-top-nom{ color: var(--ac); }
 .acc-top-score{ white-space: nowrap; }
+
+/* Téléphone : l'accueil couvre les pages, mais « ta place » (ui/MaLigne) est montée à la
+   racine de la console et passerait par-dessus. Elle n'a rien à faire sur l'accueil. */
+.lw.sur-accueil .ma-ligne{ display: none; }
