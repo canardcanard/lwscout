@@ -12,8 +12,8 @@ import { battementFrais, SEUIL_MUET_MS } from '../data/format'
 import { useBots, useHorloge } from '../data/hooks'
 import { datesDe, datesLigue, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
 import { libelleAllianceSuivie } from '../data/membres'
-import { LANGUES, estLangue, t } from '../i18n'
-import { useLangue } from '../i18n/Langue'
+import { t } from '../i18n'
+import { BoutonDrapeau } from '../i18n/Drapeau'
 import { Ctx, useSelection, type Contexte, type PageConsole } from '../mobile/selection'
 import { choisisSemaine } from '../reglages/semaineLigue'
 import { PageDonsB } from './PageDonsB'
@@ -140,7 +140,7 @@ export function AppBureau({ page }: { page: PageConsole }) {
             </div>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <BoutonLangue />
+            <BoutonDrapeau />
             <BoutonBot />
             <a className="ib" href="#reglages" aria-label={t('page.reglages')} title={t('app.reglages-titre')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -214,29 +214,6 @@ export function AppBureau({ page }: { page: PageConsole }) {
         </main>
       </div>
     </Ctx.Provider>
-  )
-}
-
-/** « FR » : le menu natif des langues, posé invisible sur le bouton. */
-function BoutonLangue() {
-  const { langue, manuel, choisis } = useLangue()
-  return (
-    <label className="ib hlang" style={{ width: 'auto', padding: '0 12px', fontWeight: 600, fontSize: 13, position: 'relative' }} title={t('langue.titre')}>
-      {langue.toUpperCase()}
-      <select
-        value={manuel ?? ''}
-        aria-label={t('langue.titre')}
-        onChange={(e) => choisis(estLangue(e.target.value) ? e.target.value : null)}
-        style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-      >
-        <option value="">{t('langue.auto-court')}</option>
-        {LANGUES.map((l) => (
-          <option key={l.code} value={l.code}>
-            {l.drapeau} {l.nom}
-          </option>
-        ))}
-      </select>
-    </label>
   )
 }
 

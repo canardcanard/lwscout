@@ -27,7 +27,6 @@ import {
   emojiDrapeau,
   estLangue,
   fixeLangueCourante,
-  infoLangue,
   t,
   type Langue,
   type OrigineLangue,
@@ -162,33 +161,8 @@ function origineDit(origine: OrigineLangue, pays: string | null): string {
   }
 }
 
-/** Le menu compact de l'en-tête : drapeau + code, « Automatique » en tête. */
-export function MenuLangue() {
-  const { origine, pays, manuel, choisis } = useLangue()
-  const auto = choisisLangue({
-    manuel: null,
-    pays,
-    navigateur: typeof navigator !== 'undefined' ? navigator.languages ?? [navigator.language] : null,
-  })
-  return (
-    <select
-      className="menu-langue"
-      value={manuel ?? ''}
-      aria-label={t('langue.titre')}
-      title={`${t('langue.titre')} — ${origineDit(origine, pays)}`}
-      onChange={(e) => choisis(estLangue(e.target.value) ? e.target.value : null)}
-    >
-      <option value="">
-        {infoLangue(auto.langue).drapeau} {t('langue.auto-court')}
-      </option>
-      {LANGUES.map((l) => (
-        <option key={l.code} value={l.code}>
-          {l.drapeau} {l.nom}
-        </option>
-      ))}
-    </select>
-  )
-}
+/** Le menu de l'en-tête : un bouton drapeau (image) et sa liste — voir `Drapeau.tsx`. */
+export { BoutonDrapeau as MenuLangue } from './Drapeau'
 
 /** Le choix détaillé, dans la carte « Réglages » : dit d'où vient la langue automatique. */
 export function ChoixLangue() {

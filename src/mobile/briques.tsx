@@ -16,46 +16,52 @@ export const reduit = (): boolean =>
   !!window.matchMedia &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** L'entrée d'une ligne : rejouée à chaque `ep` (changement de page ou de sélection). */
+/**
+ * L'ENTRÉE D'UNE LIGNE : un simple fondu, court, rejoué seulement quand la SÉLECTION change
+ * (`ep`), jamais en changeant de page. Pas de glissé vers le haut ni de mise à l'échelle :
+ * cent lignes qui montent ensemble faisaient saccader le téléphone. Au-delà de ~300 ms de
+ * retard (les lignes sous le pli), plus d'animation du tout : la ligne est simplement là.
+ */
 export const entree = (actif: boolean, ep: number, retardMs: number): CSSProperties =>
-  actif ? { animation: `rowIn${ep % 2} .55s cubic-bezier(.22,1,.36,1) ${retardMs}ms both` } : {}
+  actif && ep > 0 && retardMs <= 300
+    ? { animation: `rowIn${ep % 2} .32s ease-out ${Math.round(retardMs * 0.5)}ms both` }
+    : {}
 
-/** Une barre qui pousse depuis la gauche. */
+/** Une barre qui pousse depuis la gauche — mêmes bornes que `entree`. */
 export const pousse = (actif: boolean, ep: number, retardMs: number): string =>
-  actif ? `growX${ep % 2} .9s cubic-bezier(.22,1,.36,1) ${retardMs}ms both` : 'none'
+  actif && ep > 0 && retardMs <= 300 ? `growX${ep % 2} .6s cubic-bezier(.22,1,.36,1) ${Math.round(retardMs * 0.5)}ms both` : 'none'
 
 /**
- * UN CHIFFRE QUI DÉFILE jusqu'à sa valeur (1,1 s, sortie exponentielle) quand la page est
- * active ; ailleurs, la valeur exacte. `cle` relance le défilement.
+ * UN CHIFFRE QUI DÉFILE de sa valeur précédente à la nouvelle (0,7 s), seulement quand la
+ * valeur ou `cle` change sur la page affichée. Arriver sur une page ne rejoue RIEN : le
+ * chiffre est déjà juste, et il le reste.
  */
 export function useCompte(cible: number, actif: boolean, cle: string): number {
   const [v, setV] = useState(cible)
-  const depuis = useRef(0)
   const courant = useRef(cible)
+  const actifRef = useRef(actif)
+  actifRef.current = actif
   useEffect(() => {
-    if (!actif || reduit()) {
+    const de = courant.current
+    if (!actifRef.current || reduit() || de === cible) {
       courant.current = cible
       setV(cible)
       return
     }
-    const de = depuis.current
     const t0 = performance.now()
     let raf = 0
     const pas = (now: number) => {
-      const k = Math.min(1, (now - t0) / 1100)
+      const k = Math.min(1, (now - t0) / 700)
       const e = k === 1 ? 1 : 1 - Math.pow(2, -10 * k)
       courant.current = de + (cible - de) * e
       setV(courant.current)
       if (k < 1) raf = requestAnimationFrame(pas)
     }
     raf = requestAnimationFrame(pas)
-    return () => {
-      cancelAnimationFrame(raf)
-      depuis.current = 0
-    }
+    return () => cancelAnimationFrame(raf)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cible, actif, cle])
-  return actif ? v : cible
+  }, [cible, cle])
+  return v
 }
 
 /** Un groupe de boutons à pastille glissante (le « segmented control »). */

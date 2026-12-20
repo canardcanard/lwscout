@@ -98,6 +98,22 @@ export const ja: Record<Cle, string> = {
 
   'contexte.termine': "完了",
 
+  'nav.accueil': 'ホーム',
+
+  'nav.choisir': 'リーグと週を選ぶ',
+
+  'nav.ligue-semaine': 'リーグと週',
+
+  'nav.type-normale': '通常',
+
+  'nav.type-eco': 'エコ',
+
+  'nav.type-push': 'プッシュ',
+
+  'nav.annuler': 'キャンセル',
+
+  'nav.valider': '決定',
+
   'vs.part-alliance': "同盟内シェア",
 
   'vs.ecart-premier': "1位との差",

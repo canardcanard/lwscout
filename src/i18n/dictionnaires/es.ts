@@ -99,6 +99,22 @@ export const es: Record<Cle, string> = {
 
   'contexte.termine': "Listo",
 
+  'nav.accueil': 'Inicio',
+
+  'nav.choisir': 'Elegir la liga y la semana',
+
+  'nav.ligue-semaine': 'Liga y semana',
+
+  'nav.type-normale': 'Normal',
+
+  'nav.type-eco': 'Eco',
+
+  'nav.type-push': 'Push',
+
+  'nav.annuler': 'Cancelar',
+
+  'nav.valider': 'Confirmar',
+
   'vs.part-alliance': "Parte de la alianza",
 
   'vs.ecart-premier': "Diferencia con el n.º 1",
