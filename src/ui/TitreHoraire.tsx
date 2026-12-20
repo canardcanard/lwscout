@@ -17,10 +17,11 @@
  * définies dans les deux feuilles.
  */
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { heureValide, horaireLocal, horaireServeur, memeHeureQueServeur } from '../data/evenements'
 import { t } from '../i18n'
 import { fixeHoraire } from '../reglages/train'
+import { ChampHeure } from './ChampHeure'
 
 export function TitreHoraire({
   alliance,
@@ -44,14 +45,10 @@ export function TitreHoraire({
   const local = horaireLocal(libelle)
   const [edition, setEdition] = useState(false)
   const [saisie, setSaisie] = useState(heureValide(local) ? local : '')
-  const champ = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!edition) setSaisie(heureValide(local) ? local : '')
   }, [local, edition])
-  useEffect(() => {
-    if (edition) champ.current?.focus()
-  }, [edition])
 
   const valide = () => {
     const v = horaireServeur(saisie)
@@ -64,16 +61,14 @@ export function TitreHoraire({
     const serveur = horaireServeur(saisie)
     return (
       <span className={`th th-edition ${className ?? ''}`}>
-        <input
-          ref={champ}
-          type="time"
-          step={300}
-          className="th-champ"
-          value={saisie}
-          aria-label={t('heure.locale')}
-          onChange={(e) => setSaisie(e.target.value)}
-          onBlur={valide}
-          onKeyDown={(e) => {
+        <ChampHeure
+          valeur={saisie}
+          surChange={setSaisie}
+          libelle={t('heure.locale')}
+          className="th-heure"
+          autoFocus
+          surSortie={valide}
+          surTouche={(e) => {
             if (e.key === 'Enter') valide()
             if (e.key === 'Escape') {
               setSaisie(heureValide(local) ? local : '')

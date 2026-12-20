@@ -44,6 +44,7 @@ import { enregistreAgenda, useAgenda } from '../data/evenementsFirestore'
 import { lundiDe } from '../data/ligue'
 import { formatDate, majuscule, nomDuJour, t, type Cle } from '../i18n'
 import { useCtx } from '../mobile/selection'
+import { ChampHeure } from '../ui/ChampHeure'
 import '../refonte/refonte.css'
 import './evenements.css'
 
@@ -414,7 +415,7 @@ function Formulaire({
           <label>
             <span className="rf-label">{t('heure.locale')}</span>
             <div className="rf-rangee">
-              <input type="time" className="rf-champ ev-heure-champ" value={saisie.heure} onChange={(e) => majSaisie({ heure: e.target.value })} step={300} />
+              <ChampHeure valeur={saisie.heure} surChange={(heure) => majSaisie({ heure })} libelle={t('heure.locale')} className="ev-heure-champ" />
               {apercu && <span className="ev-apercu">{t('heure.soit-serveur', { heure: apercu })}</span>}
             </div>
           </label>

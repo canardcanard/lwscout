@@ -1,0 +1,7 @@
+/* Le champ d'heure (ChampHeure.tsx) : deux listes côte à côte, dans les deux consoles. */
+.champ-heure{display:inline-flex;align-items:center;gap:6px;flex:none}
+.champ-heure select{appearance:none;-webkit-appearance:none;height:48px;min-width:64px;padding:0 12px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);font:600 17px 'LW Mono',ui-monospace,monospace;letter-spacing:.04em;text-align:center;text-align-last:center;cursor:pointer;color-scheme:dark;transition:border-color .2s,background .2s}
+.champ-heure select:focus{outline:none;border-color:color-mix(in srgb,var(--ac) 60%,transparent);background:rgba(255,255,255,.08)}
+.champ-heure select option{background:#111824;color:var(--tx)}
+.champ-heure-sep{font:700 18px 'LW Mono',ui-monospace,monospace;color:var(--mu)}
+.champ-heure.th-heure select{height:36px;min-width:56px;padding:0 8px;border-radius:10px;font-size:15px}
