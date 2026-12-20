@@ -223,9 +223,6 @@ export function AppMobile() {
         )}
 
         <nav className={`bas${surAccueil ? ' accueil' : ''}`} ref={bas} aria-label={t('app.pages')}>
-          <span className="bas-pastille" aria-hidden="true">
-            <span />
-          </span>
           <button
             type="button"
             className={`tab tab-accueil${surAccueil ? ' on' : ''}`}
@@ -237,6 +234,12 @@ export function AppMobile() {
               <path d={ICONE_ACCUEIL} />
             </svg>
           </button>
+          {/* Les quatre pages vivent dans une seconde pilule, sur toute la hauteur de la
+              barre : l'accueil est un cran au-dessus, les pages sont au même niveau. */}
+          <div className="bas-pages">
+          <span className="bas-pastille" aria-hidden="true">
+            <span />
+          </span>
           {PAGES_MOBILE.map((p, i) => (
             <button
               key={p}
@@ -251,6 +254,7 @@ export function AppMobile() {
               {t(`page.${p}`)}
             </button>
           ))}
+          </div>
         </nav>
 
       </div>
