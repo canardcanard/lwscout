@@ -16,7 +16,7 @@ export type SourceTotal = 'releves' | 'import' | 'rien'
 /**
  * Une ligne du total de ligue avec ses points COMPTÉS : chaque semaine passe par les règles
  * de Train (blocage Éco du jour, économie de la semaine). `semaines` / `total` restent les
- * points réels du jeu. Le classement (`rang`) se fait sur `compte`.
+ * points réels du jeu. Le classement (`rang`) se fait sur les points réels (`total`).
  */
 export type LigneLigueCompte = LigneLigueVs & { comptes: (number | null)[]; compte: number }
 
@@ -44,7 +44,7 @@ export function useTotalLigue(
           })
           return { ...l, comptes, compte: comptes.reduce<number>((t, v) => t + (v ?? 0), 0) }
         })
-        .sort((a, b) => b.compte - a.compte || b.total - a.total || a.nom.localeCompare(b.nom))
+        .sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom))
         .map((l, i) => ({ ...l, rang: i + 1 }))
       return { lignes, releves: new Set(dedans.map((d) => d.rangDansLigue)).size, source: 'releves' as const }
     }

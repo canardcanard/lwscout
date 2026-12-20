@@ -194,7 +194,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const f = plie(q.trim())
   const filtres = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const lignes = [...filtres].sort((a, b) =>
-    sens * (tri === 'nom' ? a.nom.localeCompare(b.nom) : tri === 'score' ? a.compte - b.compte || a.score - b.score : a.rang - b.rang),
+    sens * (tri === 'nom' ? a.nom.localeCompare(b.nom) : tri === 'score' ? a.score - b.score : a.rang - b.rang),
   )
   const totalDe = (a: string) => (a === aidA ? ici.a?.total : a === aidB ? ici.b?.total : 0) || ici.releve?.somme || 1
   const trie = (k: Tri) => {
