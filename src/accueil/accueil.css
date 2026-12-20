@@ -7,9 +7,12 @@
  * glissements empilés (retour d'Anthony du 2026-12-20 sur la fluidité).
  */
 
-.acc{ --jaune: #ffc857; max-width: 1180px; margin: 0 auto; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 18px; animation: acc-in .35s ease-out both; }
+.acc{ --jaune: #ffc857; max-width: 1180px; margin: 0 auto; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 18px; animation: acc-in .35s ease-out backwards; }
 @keyframes acc-in{ from{ opacity: 0; } }
-@media (prefers-reduced-motion: reduce){ .acc{ animation: none; } }
+/* Retour depuis les détails : l'accueil redescend depuis le haut. */
+.acc.acc-retour{ animation: acc-retour .38s cubic-bezier(.2,.8,.2,1) backwards; }
+@keyframes acc-retour{ from{ opacity: 0; transform: translateY(-56px); } }
+@media (prefers-reduced-motion: reduce){ .acc, .acc.acc-retour{ animation: none; } }
 .lwd .acc{ padding: 0; }
 
 .acc-tete{ display: flex; flex-direction: column; gap: 6px; }
@@ -86,9 +89,16 @@
 
 /* Vers les détails — sur ordinateur et tablette seulement : sur téléphone il se perdait
    sous la barre du bas (retour d'Anthony du 2026-12-20), la pastille « maison » suffit. */
-.acc-details{ align-self: center; margin-top: 48px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 20px; border-radius: 14px; color: var(--mu); font-size: 16px; font-weight: 600; text-decoration: none; transition: color .2s; }
+.acc-details{ align-self: center; margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 20px; border-radius: 14px; color: var(--mu); font-size: 16px; font-weight: 600; text-decoration: none; transition: color .2s; }
 .acc-details svg{ width: 30px; height: 30px; }
-.lw .acc-details{ display: none; }
+/* Ordinateur et tablette : collé en bas de page (l'accueil occupe toute la hauteur). */
+.lwd .pad:has(> .acc){ min-height: 100%; box-sizing: border-box; padding-bottom: 20px; }
+.lwd .acc{ flex: 1; }
+.lwd .acc-grille{ margin-bottom: 40px; }
+/* Téléphone : le chevron seul, gros, juste sous la dernière carte. */
+.lw .acc-details{ margin-top: -14px; padding: 2px 24px 6px; color: var(--tx); }
+.lw .acc-details-texte{ display: none; }
+.lw .acc-details svg{ width: 40px; height: 40px; }
 .acc-details:hover{ color: var(--tx); }
 .acc-details svg{ animation: acc-rebond 2.4s ease-in-out infinite; }
 @keyframes acc-rebond{ 50%{ transform: translateY(3px); } }

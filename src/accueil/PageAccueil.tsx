@@ -14,7 +14,7 @@
  * l'alliance choisie avec le reste du site. Les calculs sont dans `accueil.ts`.
  */
 
-import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { PorteAlliance, useAcces } from '../acces/Acces'
 import type { Attribution, CaseTrain } from '../data/flotte'
 import { parametrageVide } from '../data/flotte'
@@ -39,6 +39,7 @@ import {
   trainsDuJour,
   type CreneauTrain,
 } from './accueil'
+import { useGlisserVertical } from './geste'
 import './accueil.css'
 
 export function PageAccueil() {
@@ -87,8 +88,24 @@ function Accueil() {
     partVers(racine.current, cible)
   }
 
+  // Téléphone : en bas de l'accueil, glisser vers le haut ouvre les détails.
+  useGlisserVertical(
+    () => racine.current?.closest('.accueil-couche') as HTMLElement | null,
+    0,
+    'haut',
+    () => partVers(racine.current, 'vs'),
+    () => racine.current,
+  )
+
+  // Retour sur l'accueil depuis les détails : il descend depuis le haut (la première
+  // arrivée sur le site reste un simple fondu).
+  const [retour] = useState(() => dejaVu)
+  useEffect(() => {
+    dejaVu = true
+  }, [])
+
   return (
-    <div className="acc" ref={racine} onClick={surClic}>
+    <div className={`acc${retour ? ' acc-retour' : ''}`} ref={racine} onClick={surClic}>
       <div className="acc-tete">
         <h1 className="disp acc-titre" dir="auto">{ctx.alliance?.nom || ctx.alliance?.tag || t('accueil.titre')}</h1>
         <p className="acc-sous">
@@ -119,8 +136,8 @@ function Accueil() {
         <CarteEvenements />
       </div>
 
-      <a className="acc-details" href="#vs">
-        <span>{t('accueil.voir-details')}</span>
+      <a className="acc-details" href="#vs" aria-label={t('accueil.voir-details')}>
+        <span className="acc-details-texte">{t('accueil.voir-details')}</span>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -131,6 +148,9 @@ function Accueil() {
 
 const REGLAGE_VIDE = reglageVide()
 
+/** L'accueil a-t-il déjà été affiché dans cette visite ? */
+let dejaVu = false
+
 /** Les sections de détail que l'accueil ouvre. */
 const DETAILS = new Set(['vs', 'dons', 'puissance', 'train'])
 
@@ -140,7 +160,7 @@ const DETAILS = new Set(['vs', 'dons', 'puissance', 'train'])
  * d'ordinateur : `.acc-arrivee`, console téléphone : la couche d'accueil se retire et
  * découvre la page qu'elle recouvrait). Sans animation si le système le demande.
  */
-function partVers(racine: HTMLElement | null, cible: string) {
+export function partVers(racine: HTMLElement | null, cible: string) {
   const va = () => {
     window.location.hash = cible
   }
