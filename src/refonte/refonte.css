@@ -84,8 +84,24 @@
 .rf .rf-vide-titre{font-family:'LW Grotesk','LW Inter',sans-serif;font-size:21px;font-weight:600}
 .rf .rf-vide-texte{margin-top:8px;font-size:14px;color:var(--mu);line-height:1.5}
 
-/* Les blocs hérités (identification, super-utilisateur seulement) gardent leurs classes. */
-.rf .rf-herite .champ input{background:rgba(255,255,255,.05)}
+/* L'identification sur la carte (super-utilisateur) : un champ royaume, un bouton, l'indicateur.
+   Les composants partagés qu'elle pose (lanceur de tâche, suivi de file, indicateur) gardent
+   leurs classes d'origine : on les habille ici aux couleurs de la refonte. */
+.rf .rf-label{display:block;margin-bottom:8px;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--mu)}
+.rf .rf-ident-champ{max-width:260px}
+.rf .rf-ident-champ .rf-champ{width:100%;flex:none}
+.rf .rf-ident-aide{display:block;margin-top:6px;font-size:12px;color:var(--mu);line-height:1.4}
+.rf .rf-herite .bouton{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);font-weight:600;font-size:14px;transition:background .2s,transform .2s}
+.rf .rf-herite .bouton:hover{background:rgba(255,255,255,.09)}
+.rf .rf-herite .bouton.primaire{padding:0 20px;border:0;background:var(--ac);color:#04150d;font-weight:700;box-shadow:0 8px 24px color-mix(in srgb,var(--ac) 30%,transparent)}
+.rf .rf-herite .bouton.primaire .tertiaire{color:inherit;opacity:.7}
+.rf .rf-herite .bouton:active{transform:scale(.95)}
+.rf .rf-herite .bouton[disabled]{opacity:.45;box-shadow:none;cursor:default;transform:none}
+.rf .rf-herite .aide{margin:12px 0 0;font-size:13px;color:var(--mu);line-height:1.5}
+.rf .rf-herite .indicateur{margin-top:16px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--ln)}
+.rf .rf-herite .indicateur.vert{background:color-mix(in srgb,var(--ac) 10%,transparent);border-color:color-mix(in srgb,var(--ac) 35%,transparent)}
+.rf .rf-herite .indicateur-tete{font-weight:600;font-size:14px}
+.rf .rf-herite .indicateur p{margin:8px 0 0;font-size:13px;line-height:1.5;color:var(--mu)}
 
 @media (max-width:760px){
   .rf{gap:14px}.rf .rf-grille,.rf .rf-bots{gap:14px}
@@ -94,3 +110,20 @@
   .rf .rf-stat-val{font-size:26px}
   .rf .rf-langues{grid-template-columns:repeat(2,1fr)}
 }
+
+/* La porte d'alliance (arrivée sans UID) : une seule carte, de la largeur d'une colonne. */
+.rf.rf-porte{max-width:640px;margin-top:8px}
+
+/* Dérogations : la tuile porte, pour le super-utilisateur, l'UID et un bouton de copie posé
+   en haut à droite (hors du bouton qui coche : deux boutons ne s'imbriquent pas). */
+.rf .rf-membre-boite{position:relative;min-width:0}
+.rf .rf-membre-boite>.rf-membre{width:100%;height:100%}
+.rf .rf-membre.avec-uid{padding-right:40px}
+.rf .rf-membre.fixe{cursor:default;padding-left:14px}
+.rf .rf-membre-uid{display:block;margin-top:2px;font:500 11.5px 'LW Mono',ui-monospace,monospace;letter-spacing:.02em;color:var(--mu);opacity:.85}
+.rf .rf-copie{position:absolute;top:6px;right:6px;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;color:var(--mu);background:transparent;transition:background .2s,color .2s}
+.rf .rf-copie:hover{background:rgba(255,255,255,.08);color:var(--tx)}
+.rf .rf-copie.ok{color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.rf .rf-membres-court{max-height:none}
+.rf .rf-perso{margin-top:18px;padding-top:16px;border-top:1px solid var(--ln)}
+.rf .rf-perso .rf-champ{max-width:320px}

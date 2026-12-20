@@ -12,7 +12,7 @@
  * 16 chiffres), et un UID saisi identifie, il ne signe rien (CANA-52).
  */
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { SuperSeulement, useAcces } from '../acces/Acces'
 import { CarteDerogations } from '../acces/CarteDerogations'
 import { libelleRang, estR4R5 } from '../data/acces'
@@ -21,7 +21,8 @@ import { useSourceActive } from '../data'
 import { firebaseConfigure, projetFirebase } from '../data/firebase'
 import { LANGUES, estLangue, infoLangue, choisisLangue, t } from '../i18n'
 import { origineDit, useLangue } from '../i18n/Langue'
-import { UID_LONGUEUR, uidValide, useUid } from '../reglages/uid'
+import { UID_LONGUEUR, useUid } from '../reglages/uid'
+import { FormulaireUid } from './FormulaireUid'
 import { ZoneLog } from '../ui/ZoneLog'
 import { CarteIdentification } from '../vues/VueReglages'
 import { Alerte, Carte, IconeBase, IconeCadenas, IconeCible, IconeGlobe, IconeId } from './briques'
@@ -56,12 +57,8 @@ export function PageReglages() {
 // ──────────────────────────────────────────────────────────────── ton UID
 
 function CarteUidR() {
-  const { uid, memorise, efface } = useUid()
+  const { uid, efface } = useUid()
   const { acces } = useAcces()
-  const [saisie, setSaisie] = useState(uid)
-  useEffect(() => setSaisie(uid), [uid])
-  const valide = uidValide(saisie)
-  const part = Math.min(1, saisie.length / UID_LONGUEUR)
 
   const etat =
     acces.etat === 'membre'
@@ -76,34 +73,7 @@ function CarteUidR() {
 
   return (
     <Carte titre={t('acces.ton-uid-court')} sous={t('acces.carte-quoi')} icone={<IconeId />}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (valide) memorise(saisie)
-        }}
-      >
-        <div className="rf-rangee">
-          <input
-            className="rf-champ"
-            inputMode="numeric"
-            autoComplete="off"
-            aria-label={t('acces.ton-uid')}
-            maxLength={UID_LONGUEUR}
-            placeholder={t('acces.n-chiffres', { n: UID_LONGUEUR })}
-            value={saisie}
-            onChange={(e) => setSaisie(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))}
-          />
-          <button type="submit" className="savebtn" disabled={!valide || saisie === uid}>
-            {t('acces.valider')}
-          </button>
-        </div>
-        <div className="rf-jauge" aria-hidden="true">
-          <span style={{ width: `${part * 100}%`, background: valide ? 'var(--ac)' : 'var(--am)' }} />
-        </div>
-        <div className="rf-compte">
-          <span className={valide ? 'rf-ok' : undefined}>{t('acces.compte-chiffres', { n: saisie.length, max: UID_LONGUEUR })}</span>
-        </div>
-      </form>
+      <FormulaireUid />
 
       <div className="rf-etat" style={{ marginTop: 14 }}>
         <span className={`rf-pastille ${etat.ton}`} />
@@ -126,7 +96,7 @@ function CarteUidR() {
 // ──────────────────────────────────────────────────────────────── l'accès
 
 function CarteAccesR() {
-  const { acces, motDePasse, admin, tout, deroge } = useAcces()
+  const { acces, motDePasse, admin, tout, deroge, invitees } = useAcces()
   const [mdp, setMdp] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [occupe, setOccupe] = useState(false)
@@ -153,6 +123,11 @@ function CarteAccesR() {
             {qui}
           </strong>
           <span style={{ fontSize: 13, color: 'var(--mu)' }}>{role}</span>
+          {invitees.length > 0 && (
+            <span style={{ display: 'block', fontSize: 13, color: 'var(--mu)' }}>
+              Dérogation sur {invitees.map((i) => i.libelle).join(', ')}
+            </span>
+          )}
         </div>
       </div>
 

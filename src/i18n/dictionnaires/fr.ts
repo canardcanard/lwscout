@@ -75,12 +75,11 @@ export const fr = {
 
   // ── langue
   'langue.titre': 'Langue',
-  'langue.auto': 'Automatique (drapeau du joueur)',
+  'langue.auto': 'Automatique (langue du navigateur)',
   'langue.auto-court': 'Auto',
   'langue.origine-drapeau': 'Langue choisie d’après le drapeau de ton joueur ({drapeau}).',
-  'langue.origine-navigateur':
-    'Langue de ton navigateur : le drapeau de ton joueur n’est pas connu, ou sa langue n’est pas proposée.',
-  'langue.origine-manuel': 'Langue choisie à la main. « Automatique » revient au drapeau du joueur.',
+  'langue.origine-navigateur': 'Langue de ton navigateur.',
+  'langue.origine-manuel': 'Langue choisie à la main. « Automatique » revient à la langue du navigateur.',
   'langue.origine-defaut': 'Anglais par défaut : ni le drapeau ni le navigateur ne donnent une langue proposée.',
 
   // ── accès

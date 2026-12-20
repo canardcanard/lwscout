@@ -64,12 +64,11 @@ export const en: Record<Cle, string> = {
   'bot.certains': 'Bot status — only {v} of {n} bot(s) are alive.',
 
   'langue.titre': 'Language',
-  'langue.auto': 'Automatic (player’s flag)',
+  'langue.auto': 'Automatic (browser language)',
   'langue.auto-court': 'Auto',
   'langue.origine-drapeau': 'Language picked from your player’s flag ({drapeau}).',
-  'langue.origine-navigateur':
-    'Your browser’s language: your player’s flag is unknown, or its language is not available.',
-  'langue.origine-manuel': 'Language chosen by hand. “Automatic” goes back to the player’s flag.',
+  'langue.origine-navigateur': 'Your browser’s language.',
+  'langue.origine-manuel': 'Language chosen by hand. “Automatic” goes back to the browser language.',
   'langue.origine-defaut': 'English by default: neither the flag nor the browser gives an available language.',
 
   'acces.titre': 'Access to your alliance',

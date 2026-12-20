@@ -89,9 +89,9 @@ export function CarteIdentification() {
   const scanAJour = live ? resultatScan !== null && royaumeScanne === royaume : scanne === empreinte
 
   return (
-    <section className="carte">
-      <h2 className="carte-titre">Identification sur la carte</h2>
-
+    // Posé dans la carte « Identification sur la carte » des Réglages (refonte) : elle porte le
+    // titre, ce bloc n'en remet pas un second.
+    <div className="rf-ident">
       {!uid ? (
         <Vide
           titre="Aucun UID mémorisé"
@@ -102,21 +102,22 @@ export function CarteIdentification() {
         />
       ) : (
         <>
-          <div className="champ" style={{ maxWidth: 240 }}>
-            <label htmlFor="r-roy">Royaume à scanner</label>
+          <div className="rf-ident-champ">
+            <label className="rf-label" htmlFor="r-roy">
+              Royaume à scanner
+            </label>
             <input
               id="r-roy"
-              className="num"
+              className="rf-champ"
               inputMode="numeric"
-              style={{ minWidth: 0 }}
               value={royaumeSaisi}
               placeholder={String(origine ?? ROYAUME_DEFAUT)}
               onChange={(e) => {
-                setRoyaumeSaisi(e.target.value.replace(/D/g, ''))
+                setRoyaumeSaisi(e.target.value.replace(/\D/g, '').slice(0, 5))
                 setScanne(null)
               }}
             />
-            <span className="champ-aide">
+            <span className="rf-ident-aide">
               {royaumeSaisi === ''
                 ? origine
                   ? `vide = ${origine}, le royaume d’origine de ton UID`
@@ -127,7 +128,7 @@ export function CarteIdentification() {
             </span>
           </div>
 
-          <div className="rangee">
+          <div className="rf-rangee" style={{ marginTop: 16 }}>
             {live ? (
               // AUCUN ENDPOINT NE CHERCHE PAR UID : la tâche est un RECENSEMENT du
               // royaume (`search server=N`), et l'uid est rapproché à l'écran sur les
@@ -140,7 +141,7 @@ export function CarteIdentification() {
                 libelle="Lancer le scan"
               />
             ) : (
-              <button type="button" className="bouton primaire" onClick={lanceScan}>
+              <button type="button" className="savebtn" onClick={lanceScan}>
                 Lancer le scan (simulation)
               </button>
             )}
@@ -156,7 +157,7 @@ export function CarteIdentification() {
             // le premier appelle un clic, le second appelle une correction.
             <EchecDeLot bilan={bilan} quoi="Le scan d’identification" sinon="le relevé courant" />
           ) : !scanAJour ? (
-            <p className="aide">
+            <p className="rf-aide">
               Aucun indicateur tant que le scan n’a pas tourné. Il tient à une mesure, pas
               à une saisie — et changer d’UID ou de royaume le remet à zéro.
               {live && royaumeScanne !== undefined && royaumeScanne !== royaume && (
@@ -172,7 +173,7 @@ export function CarteIdentification() {
           )}
         </>
       )}
-    </section>
+    </div>
   )
 }
 

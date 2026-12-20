@@ -64,12 +64,11 @@ export const de: Record<Cle, string> = {
   'bot.certains': 'Bot-Status — nur {v} von {n} Bot(s) aktiv.',
 
   'langue.titre': 'Sprache',
-  'langue.auto': 'Automatisch (Flagge des Spielers)',
+  'langue.auto': 'Automatisch (Sprache des Browsers)',
   'langue.auto-court': 'Auto',
   'langue.origine-drapeau': 'Sprache nach der Flagge deines Spielers gewählt ({drapeau}).',
-  'langue.origine-navigateur':
-    'Sprache deines Browsers: die Flagge deines Spielers ist unbekannt, oder ihre Sprache wird nicht angeboten.',
-  'langue.origine-manuel': 'Sprache von Hand gewählt. „Automatisch“ kehrt zur Flagge des Spielers zurück.',
+  'langue.origine-navigateur': 'Sprache deines Browsers.',
+  'langue.origine-manuel': 'Sprache von Hand gewählt. „Automatisch“ kehrt zur Sprache des Browsers zurück.',
   'langue.origine-defaut': 'Englisch als Standard: weder Flagge noch Browser ergeben eine angebotene Sprache.',
 
   'acces.titre': 'Zugang zu deiner Allianz',

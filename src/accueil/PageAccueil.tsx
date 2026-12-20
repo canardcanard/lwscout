@@ -46,8 +46,8 @@ import { useGlisserVertical, useMoletteVersBas } from './geste'
 import './accueil.css'
 
 export function PageAccueil() {
-  const { acces, tout } = useAcces()
-  if (!(acces.etat === 'membre' || tout))
+  const { ouvert } = useAcces()
+  if (!ouvert)
     return (
       <div className="acc">
         <PorteAlliance>{null}</PorteAlliance>

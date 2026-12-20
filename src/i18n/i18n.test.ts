@@ -29,9 +29,10 @@ describe('choix de la langue', () => {
     expect(langueDuNavigateur(['pl'])).toBeNull()
   })
 
-  it('ordre : manuel, drapeau, navigateur, anglais', () => {
+  it('ordre : manuel, navigateur, drapeau, anglais', () => {
     expect(choisisLangue({ manuel: 'ja', pays: 'FR', navigateur: ['de'] })).toEqual({ langue: 'ja', origine: 'manuel' })
-    expect(choisisLangue({ manuel: null, pays: 'KR', navigateur: ['de'] })).toEqual({ langue: 'ko', origine: 'drapeau' })
+    expect(choisisLangue({ manuel: null, pays: 'KR', navigateur: ['de'] })).toEqual({ langue: 'de', origine: 'navigateur' })
+    expect(choisisLangue({ manuel: null, pays: 'KR', navigateur: ['pl'] })).toEqual({ langue: 'ko', origine: 'drapeau' })
     expect(choisisLangue({ manuel: null, pays: 'XX', navigateur: ['de'] })).toEqual({
       langue: 'de',
       origine: 'navigateur',

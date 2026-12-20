@@ -64,12 +64,11 @@ export const it: Record<Cle, string> = {
   'bot.certains': 'Stato del bot — solo {v} bot su {n} attivi.',
 
   'langue.titre': 'Lingua',
-  'langue.auto': 'Automatica (bandiera del giocatore)',
+  'langue.auto': 'Automatica (lingua del browser)',
   'langue.auto-court': 'Auto',
   'langue.origine-drapeau': 'Lingua scelta in base alla bandiera del tuo giocatore ({drapeau}).',
-  'langue.origine-navigateur':
-    'Lingua del tuo browser: la bandiera del tuo giocatore non è nota, oppure la sua lingua non è disponibile.',
-  'langue.origine-manuel': 'Lingua scelta a mano. «Automatica» torna alla bandiera del giocatore.',
+  'langue.origine-navigateur': 'Lingua del tuo browser.',
+  'langue.origine-manuel': 'Lingua scelta a mano. «Automatica» torna alla lingua del browser.',
   'langue.origine-defaut': 'Inglese predefinito: né la bandiera né il browser indicano una lingua disponibile.',
 
   'acces.titre': 'Accesso alla tua alleanza',

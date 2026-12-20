@@ -22,8 +22,7 @@ const ICONES: Record<(typeof PAGES_MOBILE)[number], string> = {
 }
 
 export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
-  const { acces, tout } = useAcces()
-  const ouvert = acces.etat === 'membre' || tout
+  const { ouvert } = useAcces()
   const corps = useRef<HTMLDivElement>(null)
   useEffect(() => {
     corps.current?.scrollTo({ top: 0 })

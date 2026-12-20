@@ -63,11 +63,11 @@ export const zh: Record<Cle, string> = {
   'bot.certains': '機器人狀態 — {n} 個中只有 {v} 個在線。',
 
   'langue.titre': '語言',
-  'langue.auto': '自動（依玩家國旗）',
+  'langue.auto': '自動（瀏覽器語言）',
   'langue.auto-court': '自動',
   'langue.origine-drapeau': '語言依你的玩家國旗（{drapeau}）選擇。',
-  'langue.origine-navigateur': '使用瀏覽器語言：玩家國旗未知，或該語言尚未提供。',
-  'langue.origine-manuel': '已手動選擇語言。選「自動」可改回依玩家國旗。',
+  'langue.origine-navigateur': '使用瀏覽器語言。',
+  'langue.origine-manuel': '已手動選擇語言。選「自動」可改回瀏覽器語言。',
   'langue.origine-defaut': '預設為英文：國旗和瀏覽器都未提供可用的語言。',
 
   'acces.titre': '進入你的聯盟',

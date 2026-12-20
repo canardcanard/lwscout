@@ -50,8 +50,7 @@ export function useSelection() {
   const { choisie: memorisee, memorise } = useAllianceVs()
   const choisie = useSemaineChoisie()
   const autorisee = useAllianceAutorisee()
-  const { acces, tout } = useAcces()
-  const ouvert = acces.etat === 'membre' || tout
+  const { ouvert } = useAcces()
 
   const tous = useMemo(
     () => [
