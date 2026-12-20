@@ -19,7 +19,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { datesDe, datesLigue, isoDeLigue, ligueDe, SEMAINES_PAR_LIGUE } from '../data/ligue'
-import { libelleAllianceSuivie, type AllianceSuivie } from '../data/membres'
+import { type AllianceSuivie } from '../data/membres'
 import { typeSemaine, type TypeSemaine } from '../data/train'
 import { LANGUES, estLangue, infoLangue, t, type Cle, type Langue } from '../i18n'
 import { Drapeau, useLangueAuto } from '../i18n/Drapeau'
@@ -201,6 +201,25 @@ function ChoixSemaine({
 
   return (
     <PleinEcran titre={t('nav.ligue-semaine')} surFermer={surFermer} surValider={() => surValider(cle, l, sv)}>
+      {/* La roue des alliances, au-dessus du résumé : tag en gros, nom complet dessous. */}
+      <div className="roue-col roue-alliance">
+        <div className="rubrique">{t('commun.alliance')}</div>
+        <Roue<string>
+          label={t('commun.alliance')}
+          compacte
+          options={alliances.map((a) => ({
+            valeur: a.cle,
+            libelle: (
+              <span className="roue-alliance-ligne">
+                <b>{a.tag || a.nom || '—'}</b>
+                {a.nom && a.tag ? <small>{a.nom}</small> : null}
+              </span>
+            ),
+          }))}
+          valeur={cle}
+          surChoix={setCle}
+        />
+      </div>
       {/* Le résumé de ce qui est choisi : ligue, semaine, et son type (Normale / Éco / Push). */}
       <div className="plein-resume" aria-live="polite">
         <b>S{l}</b>
@@ -213,22 +232,6 @@ function ChoixSemaine({
           </>
         )}
       </div>
-      {alliances.length > 1 && (
-        <div className="plein-alliances scr" role="radiogroup" aria-label={t('commun.alliance')}>
-          {alliances.map((a) => (
-            <button
-              key={a.cle}
-              type="button"
-              role="radio"
-              aria-checked={a.cle === cle}
-              className={`plein-alliance${a.cle === cle ? ' on' : ''}`}
-              onClick={() => setCle(a.cle)}
-            >
-              {libelleAllianceSuivie(a)}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="roues">
         <div className="roue-col">
           <div className="rubrique">{t('ligue.ligue')}</div>
