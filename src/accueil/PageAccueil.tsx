@@ -14,7 +14,7 @@
  * l'alliance choisie avec le reste du site. Les calculs sont dans `accueil.ts`.
  */
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { PorteAlliance, useAcces } from '../acces/Acces'
 import type { Attribution, CaseTrain } from '../data/flotte'
 import { parametrageVide } from '../data/flotte'
@@ -76,10 +76,21 @@ function Accueil() {
   const reglage = dossier.semaines[courante] ?? REGLAGE_VIDE
   const resume = resumeVs(semaine, uid, reglage, dossier.objectifs, jour)
 
+  const racine = useRef<HTMLDivElement>(null)
+  // Tout lien vers une page de détail (cartes, « Détails → », chevron) passe par la sortie animée.
+  const surClic = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    const a = (e.target as Element).closest?.('a[href^="#"]') as HTMLAnchorElement | null
+    const cible = a?.getAttribute('href')?.slice(1)
+    if (!cible || !DETAILS.has(cible)) return
+    e.preventDefault()
+    partVers(racine.current, cible)
+  }
+
   return (
-    <div className="acc">
+    <div className="acc" ref={racine} onClick={surClic}>
       <div className="acc-tete">
-        <h1 className="disp acc-titre">{t('accueil.titre')}</h1>
+        <h1 className="disp acc-titre" dir="auto">{ctx.alliance?.nom || ctx.alliance?.tag || t('accueil.titre')}</h1>
         <p className="acc-sous">
           {ctx.alliance ? `${ctx.alliance.tag || ctx.alliance.nom} · ` : ''}
           {libelleLigue(courante)}
@@ -120,6 +131,27 @@ function Accueil() {
 
 const REGLAGE_VIDE = reglageVide()
 
+/** Les sections de détail que l'accueil ouvre. */
+const DETAILS = new Set(['vs', 'dons', 'puissance', 'train'])
+
+/**
+ * LA SORTIE VERS LES DÉTAILS : l'accueil glisse vers le haut et s'efface, comme si l'on
+ * descendait dans la page ; la section de détail monte ensuite depuis le bas (console
+ * d'ordinateur : `.acc-arrivee`, console téléphone : la couche d'accueil se retire et
+ * découvre la page qu'elle recouvrait). Sans animation si le système le demande.
+ */
+function partVers(racine: HTMLElement | null, cible: string) {
+  const va = () => {
+    window.location.hash = cible
+  }
+  const reduit = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const couche = racine?.closest('.accueil-couche') as HTMLElement | null
+  const anime = couche ?? racine
+  if (!anime || reduit || anime.classList.contains('acc-sort')) return va()
+  anime.classList.add('acc-sort')
+  window.setTimeout(va, 260)
+}
+
 // ──────────────────────────────────────────────────────────────── les briques
 
 function Carte({
@@ -128,9 +160,12 @@ function Carte({
   coin,
   pied,
   classe = '',
+  vers,
   children,
 }: {
   classe?: string
+  /** La section de détail : toute la carte y mène (les liens et boutons gardent leur rôle). */
+  vers?: string
   titre: string
   icone: ReactNode
   coin?: ReactNode
@@ -138,7 +173,18 @@ function Carte({
   children: ReactNode
 }) {
   return (
-    <section className={`card acc-carte ${classe}`} aria-label={titre}>
+    <section
+      className={`card acc-carte ${classe}${vers ? ' acc-cliquable' : ''}`}
+      aria-label={titre}
+      onClick={
+        vers
+          ? (e) => {
+              if ((e.target as Element).closest?.('a, button, input, select, textarea')) return
+              partVers(e.currentTarget.closest('.acc'), vers)
+            }
+          : undefined
+      }
+    >
       <div className="acc-carte-tete">
         <span className="acc-carte-icone" aria-hidden="true">
           {icone}
@@ -188,6 +234,7 @@ function CarteVs({
   return (
     <Carte
       titre={t('accueil.vs')}
+      vers="vs"
       icone={<Svg d="M13 2 4 14h7l-1 8 9-12h-7z" />}
       pied={
         <a className="acc-lien acc-lien-fleche" href="#vs">
@@ -202,16 +249,20 @@ function CarteVs({
       ) : (
         <>
           <div className="acc-duel">
-            <div className="acc-camp-ligne">
-              <span className="acc-camp">{notre?.tag || notre?.nom || t('accueil.nous')}</span>
-              <span className={`mono acc-score${devant ? ' acc-devant' : ''}`}>{nombre(a)}</span>
+            <div className="acc-duel-ligne">
+              <span className="disp acc-nom nous" dir="auto" title={notre?.nom || notre?.tag}>
+                {notre?.nom || notre?.tag || t('accueil.nous')}
+              </span>
+              <span className="disp acc-nom eux" dir="auto" title={adverse?.nom || adverse?.tag}>
+                {adverse?.nom || adverse?.tag || t('accueil.adversaire')}
+              </span>
             </div>
             <div className="acc-barre" aria-hidden="true">
               <span style={{ width: `${Math.round(part * 1000) / 10}%` }} />
             </div>
-            <div className="acc-camp-ligne">
-              <span className="acc-camp">{adverse?.tag || adverse?.nom || t('accueil.adversaire')}</span>
-              <span className={`mono acc-score${!devant ? ' acc-devant' : ''}`}>{nombre(b)}</span>
+            <div className="acc-duel-ligne">
+              <span className={`mono acc-score nous${devant ? ' devant' : ''}`}>{nombre(a)}</span>
+              <span className={`mono acc-score eux${!devant ? ' devant' : ''}`}>{nombre(b)}</span>
             </div>
           </div>
 
@@ -288,6 +339,7 @@ function CarteTrain({
   return (
     <Carte
       titre={t('accueil.train')}
+      vers="train"
       icone={<Svg d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4" />}
       pied={
         <a className="acc-lien acc-lien-fleche" href="#train">

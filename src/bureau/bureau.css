@@ -129,3 +129,4 @@
 /* Tablette : les onglets passent sur une seconde ligne, à place fixe eux aussi. */
 @media (max-width:900px){.lwd .hdr{grid-template-columns:170px 56px minmax(0,1fr) 220px 156px;grid-template-rows:auto auto}.lwd .hnav{grid-column:1 / -1;grid-row:2;width:100%}.lwd .h-vide{display:block}}
 @media (max-width:720px){.lwd .hdr{grid-template-columns:auto 56px minmax(0,1fr) auto;}.lwd .h-alliance{grid-column:3}.lwd .h-vide{display:none}}
+.lwd .pad-details{display:flex;flex-direction:column;gap:inherit;min-width:0}

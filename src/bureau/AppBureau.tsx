@@ -44,6 +44,15 @@ const TITRES: Record<PageBureau, () => [string, string]> = {
 export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) {
   // L'accueil (2026-12-20) vit dans la même console ; le contexte garde une page de données.
   const accueil = demandee === 'accueil'
+  // En quittant l'accueil, la section de détail monte depuis le bas (voir accueil.css).
+  // L'enveloppe des détails naît à chaque sortie de l'accueil : sa classe ne joue qu'à ce
+  // moment-là (passer de VS à Dons ne la recrée pas).
+  const depuisAccueil = useRef(false)
+  const etaitAccueil = useRef(accueil)
+  if (etaitAccueil.current !== accueil) {
+    depuisAccueil.current = etaitAccueil.current
+    etaitAccueil.current = accueil
+  }
   const page: PageBureau = accueil ? 'vs' : demandee
   const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, ouvreLigue, memorise, ouvert } =
     useSelection()
@@ -175,7 +184,7 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
             {accueil ? (
               <PageAccueil />
             ) : (
-            <>
+            <div className={`pad-details${depuisAccueil.current ? ' acc-arrivee' : ''}`}>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
               <div>
                 <h1 className="disp h1t" style={{ margin: 0, fontSize: 40, lineHeight: 1.05, fontWeight: 700, letterSpacing: '-.01em' }}>
@@ -236,7 +245,7 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
             ) : (
               <PageTrainB />
             )}
-            </>
+            </div>
             )}
           </div>
         </main>
