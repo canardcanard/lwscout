@@ -39,7 +39,7 @@ import { TotalLigue } from './TotalLigue'
 import { useAcces } from '../acces/Acces'
 import { Sauvegarde } from './PageTrain'
 import { TrainVs } from './TrainVs'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 
 type Cote = 'A' | 'W' | 'G'
@@ -159,7 +159,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const liste = useRef<HTMLDivElement>(null)
   useDefilementBorne(ancre, section, liste)
   const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, semaine.semaineIso)
-  const { uid: moi } = useUid()
+  const mesUids = useMesUids()
 
   const jours = useMemo(
     () =>
@@ -248,7 +248,12 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   // s'affiche dessous, en jaune.
   const complet = classementCompte(ici.releve, aid, notreAid, jour, semaine, reglage)
   // Ta place, collée en bas de page : lue sur TOUT le classement, filtres ou recherche mis à part.
-  const mien = moi ? classementCompte(ici.releve, '', notreAid, jour, semaine, reglage).find((j) => j.uid === moi) : undefined
+  const mien = premierDeMesUids(
+    mesUids,
+    // « Le joueur » : le premier de mes UID qui a un score DANS l'alliance affichée.
+    classementCompte(ici.releve, '', notreAid, jour, semaine, reglage).filter((j) => !notreAid || j.alliance_id === notreAid),
+    (j) => j.score,
+  )
   const f = plie(q.trim())
   const lignes = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const totalDe = (a: string) => (a === aidA ? ici.a?.total : a === aidB ? ici.b?.total : 0) || ici.releve?.somme || 1

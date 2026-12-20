@@ -24,12 +24,12 @@ import { libelleLigue, ligueDe } from '../data/ligue'
 import { jourDeJeu } from '../data/membres'
 import { reglageVide, type ReglageSemaine } from '../data/train'
 import type { SemaineVs } from '../data/types'
-import { cleAlliance, libelleJour } from '../data/vs'
+import { cleAlliance, libelleJour, classement, releveDe, VS_TOTAL } from '../data/vs'
 import { formatDate, majuscule, t, type Cle } from '../i18n'
 import { useCtx } from '../mobile/selection'
 import { useDossierLu, useHorairesAlliance } from '../reglages/train'
 import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { useClassements } from '../vues/OngletFlotte'
 import {
   creneauxDuJoueur,
@@ -61,7 +61,7 @@ export function PageAccueil() {
 
 function Accueil() {
   const ctx = useCtx()
-  const { uid } = useUid()
+  const mesUids = useMesUids()
   const flux = useSemainesVs()
   const courante = ctx.courante
   const ici = ligueDe(courante) ?? { ligue: 0, semaine: 1 }
@@ -81,6 +81,12 @@ function Accueil() {
 
   const dossier = useDossierLu(ctx.cle, ici.ligue)
   const reglage = dossier.semaines[courante] ?? REGLAGE_VIDE
+  // Plusieurs UID : « le joueur » est le premier qui a un score dans la semaine de l'alliance
+  // affichée ; à défaut le premier qui y figure, à défaut l'UID principal.
+  const uid = useMemo(() => {
+    const dans = semaine ? classement(releveDe(semaine, VS_TOTAL).releve, semaine.allianceId) : []
+    return premierDeMesUids(mesUids, dans, (j) => j.score)?.uid ?? mesUids[0] ?? ''
+  }, [semaine, mesUids])
   const resume = resumeVs(semaine, uid, reglage, dossier.objectifs, jour)
 
   const racine = useRef<HTMLDivElement>(null)

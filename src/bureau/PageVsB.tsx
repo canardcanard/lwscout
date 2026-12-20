@@ -35,7 +35,7 @@ import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
 import { useAcces } from '../acces/Acces'
 import { Sauvegarde } from './PageTrainB'
 import { TrainVsB } from './TrainVsB'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { classementCompte } from '../data/compte'
 import { TotalLigueB } from './TotalLigueB'
@@ -153,7 +153,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const ep = ctx.ep + epLocal
   const rejoue = () => setEpLocal((e) => e + 1)
   const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, semaine.semaineIso)
-  const { uid: moi } = useUid()
+  const mesUids = useMesUids()
 
   const jours = useMemo(
     () =>
@@ -189,7 +189,12 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   // semaine) ; le réel s'affiche dessous, en jaune.
   const complet = classementCompte(ici.releve, aid, notreAid, jour, semaine, reglage)
   // Ta place, collée en bas de page : lue sur TOUT le classement, filtres ou recherche mis à part.
-  const mien = moi ? classementCompte(ici.releve, '', notreAid, jour, semaine, reglage).find((j) => j.uid === moi) : undefined
+  const mien = premierDeMesUids(
+    mesUids,
+    // « Le joueur » : le premier de mes UID qui a un score DANS l'alliance affichée.
+    classementCompte(ici.releve, '', notreAid, jour, semaine, reglage).filter((j) => !notreAid || j.alliance_id === notreAid),
+    (j) => j.score,
+  )
   const max = Math.max(1, ...complet.map((j) => j.score))
   const f = plie(q.trim())
   const filtres = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet

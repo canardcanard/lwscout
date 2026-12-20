@@ -18,7 +18,7 @@
  * suit l'utilisateur.
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Bot, Joueur } from '../data'
 import { ageBattement, battementFrais } from '../data/format'
 import { UID_LONGUEUR, uidValide } from '../moteur/requetes'
@@ -154,6 +154,36 @@ export function useUidsSup(): {
   }, [])
   const retire = useCallback((v: string) => ecris(lisUidsSup().filter((u) => u !== v)), [])
   return { uids, ajoute, retire }
+}
+
+/** Tous mes UID, l'UID principal en tête : c'est l'ordre dans lequel on cherche « le joueur ». */
+export function useMesUids(): string[] {
+  const { uid } = useUid()
+  const { uids } = useUidsSup()
+  return useMemo(() => [...new Set([uid, ...uids].filter(uidValide))], [uid, uids])
+}
+
+/**
+ * « LE JOUEUR », AVEC PLUSIEURS UID (demande d'Anthony du 2026-12-20) : parmi les lignes d'un
+ * classement, celle du PREMIER de mes UID qui y a un score ; à défaut, le premier qui y figure.
+ * Sans `score`, le premier qui figure. Pur : testable sans React.
+ */
+export function premierDeMesUids<T extends { uid: string }>(
+  uids: readonly string[],
+  lignes: readonly T[],
+  score?: (l: T) => number | null | undefined,
+): T | undefined {
+  if (uids.length === 0) return undefined
+  const par = new Map<string, T>()
+  for (const l of lignes) if (!par.has(l.uid)) par.set(l.uid, l)
+  let present: T | undefined
+  for (const u of uids) {
+    const l = par.get(u)
+    if (!l) continue
+    if (!score || (score(l) ?? 0) > 0) return l
+    present ??= l
+  }
+  return present
 }
 
 // ──────────────────────────────────────────────── l'indicateur d'alliance (CANA-57)

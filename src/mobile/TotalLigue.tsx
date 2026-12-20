@@ -11,7 +11,7 @@ import { t } from '../i18n'
 import { entree, plie, pousse, Recherche, useCompte } from './briques'
 import { useCtx } from './selection'
 import { useTotalLigue } from './totalLigue'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { ValeurPlafonnee } from '../ui/AlerteSemaine'
 
@@ -21,8 +21,8 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
   const { lignes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
   const [q, setQ] = useState('')
   const [ouvert, setOuvert] = useState('')
-  const { uid: moi } = useUid()
-  const mien = moi ? lignes.find((l) => l.uid === moi) : undefined
+  const mesUids = useMesUids()
+  const mien = premierDeMesUids(mesUids, lignes, (l) => l.total)
   const somme = lignes.reduce((s, l) => s + l.total, 0)
   const sommeAffichee = lignes.reduce((s, l) => s + l.compte, 0)
   const n = useCompte(sommeAffichee, actif, `${ctx.ligue}|${ctx.ep}`)
