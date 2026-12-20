@@ -169,6 +169,10 @@ export const ko: Record<Cle, string> = {
   'vs.total-du-jour': "일일 합계",
 
   'vs.pouls': "주간 개요",
+  'vs.vue-ensemble': "개요",
+  'vs.vue-admin': "관리",
+  'ma-ligne.ta-place': "내 순위",
+  'ma-ligne.aller': "순위표에서 {nom} 행으로 이동",
 
   'vs.rechercher': "플레이어 검색",
 

@@ -173,6 +173,10 @@ export const ru: Record<Cle, string> = {
   'vs.total-du-jour': "Итог дня",
 
   'vs.pouls': "Обзор недели",
+  'vs.vue-ensemble': "Обзор",
+  'vs.vue-admin': "Управление",
+  'ma-ligne.ta-place': "Твоё место",
+  'ma-ligne.aller': "Перейти к строке {nom} в рейтинге",
 
   'vs.rechercher': "Найти игрока",
 

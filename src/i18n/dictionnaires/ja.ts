@@ -172,6 +172,10 @@ export const ja: Record<Cle, string> = {
   'vs.total-du-jour': "その日の合計",
 
   'vs.pouls': "週の概要",
+  'vs.vue-ensemble': "概要",
+  'vs.vue-admin': "管理",
+  'ma-ligne.ta-place': "あなたの順位",
+  'ma-ligne.aller': "ランキングの{nom}の行へ移動",
 
   'vs.rechercher': "プレイヤーを検索",
 

@@ -36,6 +36,11 @@ import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
 import { classementCompte, compteJour } from '../data/compte'
 import { VideSemaine } from './VideSemaine'
 import { TotalLigue } from './TotalLigue'
+import { useAcces } from '../acces/Acces'
+import { Sauvegarde } from './PageTrain'
+import { TrainVs } from './TrainVs'
+import { useUid } from '../reglages/uid'
+import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 
 type Cote = 'A' | 'W' | 'G'
 
@@ -75,18 +80,59 @@ export function PageVs() {
     [flux.donnees, ctx.cle, ctx.ouverte],
   )
 
+  const { admin } = useAcces()
+  const [vue, setVue] = useState<VueVs>('ensemble')
+  const semainesVs = useMemo(() => flux.donnees.filter((s) => cleAlliance(s) === ctx.cle), [flux.donnees, ctx.cle])
+  // L'Administration est celle de Train > Vs, sur la ligue et la semaine CHOISIES ici
+  // (Train S41 = Vs S40). Réservée aux R4/R5.
+  const enAdmin = admin && vue === 'admin'
+
   return (
     <div className="pgi">
       <div className="col">
         <Tete titre={t('mobile.vs-titre')} sous={t('mobile.vs-sous')} total={ctx.totalLigue} />
-        {ctx.totalLigue ? (
+        {admin && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 14 }}>
+            <Seg<VueVs>
+              label="Vs"
+              role="tablist"
+              taille={14}
+              options={[
+                ['ensemble', t('vs.vue-ensemble')],
+                ['admin', t('vs.vue-admin')],
+              ]}
+              valeur={vue}
+              surChoix={setVue}
+            />
+            {enAdmin && <Sauvegarde alliance={ctx.cle} ligue={ctx.ligue} semaines={semainesVs} />}
+          </div>
+        )}
+        {enAdmin ? (
+          <div className="pile">
+            <TrainVs alliance={ctx.cle} ligue={ctx.ligue} iso={ctx.ouverte} semainesVs={semainesVs} actif={ctx.page === 'vs'} />
+          </div>
+        ) : ctx.totalLigue ? (
           <TotalLigue semaines={flux.donnees} chargement={flux.statut === 'chargement'} />
         ) : semaine ? (
           <Semaine key={semaine.id} semaine={semaine} />
         ) : (
-          <VideSemaine chargement={flux.statut === 'chargement'} />
+          <SemaineVide chargement={flux.statut === 'chargement'} />
         )}
       </div>
+    </div>
+  )
+}
+
+type VueVs = 'ensemble' | 'admin'
+
+/** Une semaine sans relevé : pas encore jouée, son alerte (Économique, Push…) s'affiche quand même. */
+function SemaineVide({ chargement }: { chargement: boolean }) {
+  const ctx = useCtx()
+  const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, ctx.ouverte)
+  return (
+    <div className="pile">
+      {ctx.ouverte >= ctx.courante && <AlerteSemaine reglage={reglage} />}
+      <VideSemaine chargement={chargement} />
     </div>
   )
 }
@@ -113,6 +159,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const liste = useRef<HTMLDivElement>(null)
   useDefilementBorne(ancre, section, liste)
   const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, semaine.semaineIso)
+  const { uid: moi } = useUid()
 
   const jours = useMemo(
     () =>
@@ -200,6 +247,8 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   // Classé sur les points COMPTÉS (blocage Éco du jour, économie de la semaine) : le réel
   // s'affiche dessous, en jaune.
   const complet = classementCompte(ici.releve, aid, notreAid, jour, semaine, reglage)
+  // Ta place, collée en bas de page : lue sur TOUT le classement, filtres ou recherche mis à part.
+  const mien = moi ? classementCompte(ici.releve, '', notreAid, jour, semaine, reglage).find((j) => j.uid === moi) : undefined
   const f = plie(q.trim())
   const lignes = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const totalDe = (a: string) => (a === aidA ? ici.a?.total : a === aidB ? ici.b?.total : 0) || ici.releve?.somme || 1
@@ -376,6 +425,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
             return (
               <div
                 key={`${cleL}|${ep}`}
+                data-ligne={j.uid}
                 className={`cl-carte${nous ? ' nous' : ''}${est ? ' ouvert' : ''}`}
                 style={entree(actif, ep, Math.min(k, 12) * 30)}
               >
@@ -417,8 +467,24 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                 })
               : t('vs.date-absente')}
           </div>
+          {mien && <EspaceMaLigne />}
         </div>
       </div>
+      {mien && actif && (
+        <MaLigne
+          uid={mien.uid}
+          rang={mien.rang}
+          tag={mien.tag}
+          nom={mien.nom}
+          part={pct(mien.score / totalDe(mien.alliance_id))}
+          valeur={<ValeurPlafonnee exact={mien.score} affiche={mien.compte} />}
+          couleur={aidA && mien.alliance_id === aidA ? 'var(--ac)' : 'var(--rv)'}
+          avant={() => {
+            setQ('')
+            setCote('A')
+          }}
+        />
+      )}
     </div>
   )
 }

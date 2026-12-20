@@ -12,6 +12,8 @@ import { t } from '../i18n'
 import { useT1 } from '../reglages/t1'
 import { useCtx } from './selection'
 import { entree, plie, pousse, Recherche, Tete, useCompte } from './briques'
+import { useUid } from '../reglages/uid'
+import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { VideSemaine } from './VideSemaine'
 
 
@@ -25,6 +27,10 @@ export function PagePuissance() {
   const [q, setQ] = useState('')
   const actif = ctx.page === 'puissance'
   const lignes = useMemo(() => (doc ? lignesPuissance(doc, ref) : []), [doc, ref])
+  const { uid: moi } = useUid()
+  const parHeros = [...lignes].sort((a, b) => (b.heroPower ?? -1) - (a.heroPower ?? -1) || a.nom.localeCompare(b.nom))
+  const kMien = moi ? parHeros.findIndex((l) => l.uid === moi) : -1
+  const mien = kMien >= 0 ? parHeros[kMien] : undefined
   const total = lignes.reduce((s, l) => s + (l.heroPower ?? 0), 0)
   const n1 = useCompte(total, actif, `${ctx.ep}`)
   const max = Math.max(1, ...lignes.map((l) => l.heroPower ?? 0))
@@ -103,7 +109,7 @@ export function PagePuissance() {
                 <Recherche valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
                 <div className="lst">
                   {tries.map((l, k) => (
-                    <div key={`${l.uid}|${ctx.ep}`} className="row" style={{ padding: '14px 16px 14px', ...entree(actif, ctx.ep, Math.min(k, 12) * 45) }}>
+                    <div key={`${l.uid}|${ctx.ep}`} data-ligne={l.uid} className="row" style={{ padding: '14px 16px 14px', ...entree(actif, ctx.ep, Math.min(k, 12) * 45) }}>
                       <div className="nom-valeur">
                         <span dir="auto">{l.nom}</span>
                         <span className="mono">{puissance(l.heroPower)}</span>
@@ -136,11 +142,15 @@ export function PagePuissance() {
                       {t('vs.aucun-resultat', { q })}
                     </div>
                   )}
+                  {mien && <EspaceMaLigne />}
                 </div>
               </div>
           </div>
         )}
       </div>
+      {mien && actif && (
+        <MaLigne uid={mien.uid} rang={kMien + 1} tag={ctx.alliance?.tag} nom={mien.nom} valeur={puissance(mien.heroPower)} avant={() => setQ('')} />
+      )}
     </div>
   )
 }

@@ -1,0 +1,52 @@
+/* MA LIGNE — la place de l'utilisateur, collée en bas de page (2026-12-20).
+   Trois variantes : carte flottante, bandeau ancré, ligne de tableau. Hauteur : deux lignes. */
+.ma-ligne.ma-ligne{position:fixed;z-index:30;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:44px auto minmax(0,1fr) auto auto 20px;align-items:center;gap:16px;
+  box-sizing:border-box;width:min(1216px,calc(100% - 64px));height:96px;padding:0 24px;border:0;font:inherit;color:var(--tx);text-align:left;cursor:pointer;
+  animation:ml-entre .45s cubic-bezier(.2,.8,.2,1) both}
+.ma-ligne:focus-visible{outline:2px solid var(--ml);outline-offset:3px}
+.ma-ligne .ml-rang{display:grid;place-items:center;font:600 18px/1 'LW Mono',ui-monospace,monospace;color:var(--mu)}
+.ma-ligne .ml-tag{display:inline-flex;align-items:center;justify-content:center;width:64px;height:26px;border-radius:99px;font-size:12px;font-weight:700;
+  background:color-mix(in srgb,var(--ml) 18%,transparent);color:var(--ml);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ma-ligne .ml-id{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ma-ligne .ml-sur{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ml)}
+.ma-ligne .ml-nom{font-size:19px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ma-ligne .ml-part{font-size:15px;color:var(--mu);text-align:right;min-width:64px}
+.ma-ligne .ml-val{font-size:20px;font-weight:700;text-align:right;min-width:120px}
+.ma-ligne .ml-val .valeur-plafonnee{display:inline-flex;flex-direction:column}
+.ma-ligne .ml-fleche{color:var(--mu);transition:transform .2s,color .2s}
+.ma-ligne:hover .ml-fleche{color:var(--ml);transform:translateY(-2px)}
+
+/* A — CARTE FLOTTANTE : détachée du bord, verre dépoli, liseré à la couleur de l'alliance. */
+.ma-ligne.ma-ligne--carte{bottom:20px;border-radius:20px;background:rgba(17,23,33,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--ml) 45%,transparent),0 18px 50px rgba(0,0,0,.55),0 0 40px color-mix(in srgb,var(--ml) 14%,transparent)}
+
+/* B — BANDEAU ANCRÉ : posé sur le bord bas, toute la largeur, filet de couleur en haut. */
+.ma-ligne.ma-ligne--bandeau{bottom:0;width:100%;padding:0 max(24px,calc(50vw - 584px));border-radius:0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ml) 16%,rgba(12,17,26,.96)),rgba(12,17,26,.96) 55%);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-top:2px solid var(--ml);box-shadow:0 -14px 40px rgba(0,0,0,.45)}
+
+/* C — LIGNE DE TABLEAU : la ligne telle qu'au classement, en plus haute, collée au bas. */
+.ma-ligne.ma-ligne--tableau{bottom:0;border-radius:16px 16px 0 0;background:color-mix(in srgb,var(--ml) 9%,#0e131c);
+  box-shadow:inset 4px 0 0 var(--ml),inset 0 1px 0 rgba(255,255,255,.08),0 -10px 30px rgba(0,0,0,.5)}
+.ma-ligne--tableau .ml-sur{color:var(--mu)}
+
+@keyframes ml-entre{from{opacity:0;transform:translate(-50%,24px)}to{opacity:1;transform:translate(-50%,0)}}
+.ma-ligne-espace{flex:none;height:110px}
+
+/* Téléphone : au-dessus de la barre des pages, plus compacte. */
+.lw .ma-ligne.ma-ligne{grid-template-columns:30px 48px minmax(0,1fr) auto 16px;gap:10px;width:calc(100% - 28px);max-width:560px;height:78px;padding:0 14px;
+  bottom:calc(88px + env(safe-area-inset-bottom))}
+.lw .ma-ligne .ml-part{display:none}
+.lw .ma-ligne .ml-tag{width:48px;height:22px;font-size:11px}
+.lw .ma-ligne .ml-rang{font-size:15px}
+.lw .ma-ligne .ml-nom{font-size:16px}
+.lw .ma-ligne .ml-sur{font-size:10px}
+.lw .ma-ligne .ml-val{font-size:16px;min-width:0}
+.lw .ma-ligne.ma-ligne--bandeau,.lw .ma-ligne.ma-ligne--tableau{width:100%;max-width:none;bottom:calc(82px + env(safe-area-inset-bottom));padding:0 18px}
+.lw .ma-ligne.ma-ligne--bandeau{border-radius:0}
+.lw .ma-ligne-espace{height:96px}
+
+/* La ligne retrouvée s'éclaire un instant. */
+@keyframes ml-trouvee{0%,30%{background-color:color-mix(in srgb,var(--ac) 30%,transparent)}100%{background-color:transparent}}
+.ligne-trouvee,.ligne-trouvee>td{animation:ml-trouvee 1.8s ease-out}
+@media (prefers-reduced-motion:reduce){.ma-ligne{animation:none}.ligne-trouvee,.ligne-trouvee>td{animation:none}}

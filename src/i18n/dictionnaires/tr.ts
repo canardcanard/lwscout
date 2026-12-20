@@ -173,6 +173,10 @@ export const tr: Record<Cle, string> = {
   'vs.total-du-jour': "Günün toplamı",
 
   'vs.pouls': "Hafta görünümü",
+  'vs.vue-ensemble': "Genel bakış",
+  'vs.vue-admin': "Yönetim",
+  'ma-ligne.ta-place': "Senin sıran",
+  'ma-ligne.aller': "Sıralamada {nom} satırına git",
 
   'vs.rechercher': "Oyuncu ara",
 

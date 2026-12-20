@@ -103,7 +103,7 @@ export function PageTrainB() {
   )
 }
 
-function Sauvegarde({ alliance, ligue, semaines }: { alliance: string; ligue: number; semaines: Semaines }) {
+export function Sauvegarde({ alliance, ligue, semaines }: { alliance: string; ligue: number; semaines: Semaines }) {
   const ctx = useCtx()
   const { statut, sale, occupe, enCours, valide, libelle } = useEnregistreTrain(alliance, ligue, semaines, ctx.maintenant)
   return (

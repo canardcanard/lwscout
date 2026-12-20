@@ -16,6 +16,8 @@ import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
 import { useTotalLigue, type LigneLigueCompte } from '../mobile/totalLigue'
 import { ValeurPlafonnee } from '../ui/AlerteSemaine'
+import { useUid } from '../reglages/uid'
+import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB, VideB } from './briques'
 
 type Tri = 'rang' | 'nom' | number | 'total'
@@ -44,10 +46,12 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
   const [epLocal, setEpLocal] = useState(0)
   const [ouvert, setOuvert] = useState('')
   const compacte = useCompacte()
+  const { uid: moi } = useUid()
   const ep = ctx.ep + epLocal
 
   const { lignes: toutes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
 
+  const mien = moi ? toutes.find((l) => l.uid === moi) : undefined
   const somme = toutes.reduce((s, l) => s + l.total, 0)
   const sommeAffichee = toutes.reduce((s, l) => s + l.compte, 0)
   const n = useCompte(sommeAffichee, true, `${ctx.ligue}|${ep}`)
@@ -167,7 +171,7 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                   : {}
                 return (
                   <Fragment key={`${l.uid}|${ep}`}>
-                  <tr className={`tr mine${depliable ? ' tr-dep' : ''}${est ? ' tr-ouvert' : ''}`} style={entreeB(ep, Math.min(k, 14) * 38)} {...clic}>
+                  <tr data-ligne={l.uid} className={`tr mine${depliable ? ' tr-dep' : ''}${est ? ' tr-ouvert' : ''}`} style={entreeB(ep, Math.min(k, 14) * 38)} {...clic}>
                     <td>
                       <span className={medaille ? `medal m${l.rang}` : 'mono'} style={medaille ? undefined : { color: 'var(--mu)', fontSize: 14 }}>
                         {l.rang}
@@ -217,6 +221,19 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
           <div style={{ padding: '48px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 15 }}>{t('vs.aucun-resultat', { q })}</div>
         )}
       </div>
+      {mien && (
+        <>
+          <EspaceMaLigne />
+          <MaLigne
+            uid={mien.uid}
+            rang={mien.rang}
+            tag={mien.tag}
+            nom={mien.nom}
+            valeur={<ValeurPlafonnee exact={mien.total} affiche={mien.compte} />}
+            avant={() => setQ('')}
+          />
+        </>
+      )}
     </section>
   )
 }
