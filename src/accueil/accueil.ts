@@ -19,6 +19,7 @@
  * garde le jour, et compte comme passé seulement une fois ce jour fini.
  */
 
+import { heureLocale, heureValide, horaireLocal, instantServeur } from '../data/evenements'
 import { lundiDe, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
 import {
   attribue,
@@ -60,6 +61,12 @@ function minuitLocal(ligue: number, semaine: number, jour: number): number | nul
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + jour).getTime()
 }
 
+/** Le jour de jeu « AAAA-MM-JJ » du jour `jour` (0 = lundi) de la semaine `semaine` d'une ligue. */
+function dateJeu(ligue: number, semaine: number, jour: number): string {
+  const lundi = lundiDe(isoDeLigue(ligue, semaine)) ?? 0
+  return new Date(lundi + jour * JOUR_MS).toISOString().slice(0, 10)
+}
+
 // ──────────────────────────────────────────────────────────────── les trains du joueur
 
 export interface CreneauTrain {
@@ -96,9 +103,13 @@ export function creneauxDuJoueur(
           if (a.etat !== 'joueur' || a.uid !== uid) continue
           const minuit = minuitLocal(ligue, s, j)
           if (minuit === null) continue
-          const libelle = p.horaires[h] ?? ''
-          const heure = heureDe(libelle)
-          const debut = heure ? minuit + (heure.h * 60 + heure.m) * 60_000 : minuit
+          const brut = p.horaires[h] ?? ''
+          // « HH:MM » : heure SERVEUR, posée sur le jour de jeu. Ancien libellé libre
+          // (« 21h ») : lu à l'heure locale, comme avant.
+          const serveur = heureValide(brut) ? instantServeur(dateJeu(ligue, s, j), brut) : null
+          const libelle = serveur !== null ? heureLocale(serveur) : brut
+          const heure = serveur !== null ? null : heureDe(brut)
+          const debut = serveur ?? (heure ? minuit + (heure.h * 60 + heure.m) * 60_000 : minuit)
           out.push({
             semaine: s,
             jour: j,
@@ -106,8 +117,8 @@ export function creneauxDuJoueur(
             role: r.cle,
             libelle,
             debut,
-            fin: heure ? debut : minuit + JOUR_MS - 1,
-            heureConnue: Boolean(heure),
+            fin: serveur !== null || heure ? debut : minuit + JOUR_MS - 1,
+            heureConnue: serveur !== null || Boolean(heure),
           })
         }
   return out.sort((a, b) => a.debut - b.debut || a.horaire - b.horaire)
@@ -154,7 +165,7 @@ export function trainsDuJour(
       return { role: r.cle, case: c, attribution: c ? attribue(c, classements) : null }
     })
     if (postes.every((x) => x.case === null)) continue
-    out.push({ horaire: h, libelle: p.horaires[h] ?? '', postes })
+    out.push({ horaire: h, libelle: horaireLocal(p.horaires[h] ?? ''), postes })
   }
   return out
 }

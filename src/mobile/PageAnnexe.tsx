@@ -11,14 +11,15 @@ import { PorteAlliance, useAcces } from '../acces/Acces'
 import { t } from '../i18n'
 import { PageBots } from '../refonte/PageBots'
 import { PageReglages } from '../refonte/PageReglages'
-import { PAGES_MOBILE } from './AppMobile'
+import { ICONE_EVENEMENTS, ICONE_TRAIN, PAGES_MOBILE } from './AppMobile'
 import './mobile.css'
 
 const ICONES: Record<(typeof PAGES_MOBILE)[number], string> = {
   vs: 'M13 2 4 14h7l-1 8 9-12h-7z',
   dons: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',
   puissance: 'M5 21V10M12 21V3M19 21v-7',
-  train: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+  train: ICONE_TRAIN,
+  evenements: ICONE_EVENEMENTS,
 }
 
 export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
@@ -90,7 +91,7 @@ export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={ICONES[p]} />
             </svg>
-            {t(`page.${p}`)}
+            {t(p === 'evenements' ? 'onglet.evenements' : `page.${p}`)}
           </a>
         ))}
       </nav>

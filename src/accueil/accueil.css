@@ -81,11 +81,14 @@
 
 /* Événements */
 .acc-chantier{ background: color-mix(in srgb, var(--jaune) 16%, transparent); color: var(--jaune); }
-.acc-evs{ display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; opacity: .8; }
+.acc-evs{ display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
 @media (min-width: 760px){ .acc-carte-evs .acc-carte-corps{ flex: 1; min-height: 0; } .acc-carte-evs .acc-evs{ flex: 1; } }
-.acc-ev{ flex: none; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--ln); background: rgba(255,255,255,.035); }
+.acc-ev{ position: relative; flex: none; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--ln); background: rgba(255,255,255,.045); }
+.acc-ev.passe{ opacity: .55; }
+.acc-ev.annule .acc-ev-heure, .acc-ev.annule .acc-ev-nom{ text-decoration: line-through; color: var(--mu); }
+.acc-ev-annule{ position: absolute; top: 10px; right: 10px; height: 20px; padding: 0 8px; font-size: 11px; background: rgba(255,107,107,.14); color: #ff9b9b; }
 .acc-ev-heure{ font-size: 16px; font-weight: 700; }
-.acc-ev-nom{ margin-top: 2px; font-size: 14px; color: var(--mu); }
+.acc-ev-nom{ margin-top: 2px; font-size: 14px; }
 
 /* Vers les détails — sur ordinateur et tablette seulement : sur téléphone il se perdait
    sous la barre du bas (retour d'Anthony du 2026-12-20), la pastille « maison » suffit. */
