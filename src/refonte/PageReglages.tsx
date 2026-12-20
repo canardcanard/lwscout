@@ -22,7 +22,6 @@ import { firebaseConfigure, projetFirebase } from '../data/firebase'
 import { LANGUES, estLangue, infoLangue, choisisLangue, t } from '../i18n'
 import { origineDit, useLangue } from '../i18n/Langue'
 import { UID_LONGUEUR, UIDS_SUP_MAX, uidValide, useUid, useUidsSup } from '../reglages/uid'
-import { FormulaireUid } from './FormulaireUid'
 import { ZoneLog } from '../ui/ZoneLog'
 import { CarteIdentification } from '../vues/VueReglages'
 import { Alerte, Carte, IconeBase, IconeCadenas, IconeCible, IconeGlobe, IconeId } from './briques'
@@ -56,58 +55,37 @@ export function PageReglages() {
 
 // ──────────────────────────────────────────────────────────────── ton UID
 
-function CarteUidR() {
-  const { uid, efface } = useUid()
-  const { acces } = useAcces()
-
-  const etat =
-    acces.etat === 'membre'
-      ? { ton: 'vert', texte: t('acces.alliance-ouverte', { alliance: acces.alliance || acces.tag || acces.cle, rang: libelleRang(acces.rang) }) }
-      : acces.etat === 'chargement'
-        ? { ton: '', texte: t('acces.recherche') }
-        : acces.etat === 'sans-uid'
-          ? { ton: 'ambre', texte: t('acces.sans-uid') }
-          : acces.etat === 'invalide'
-            ? { ton: 'rouge', texte: t('acces.invalide', { uid: acces.uid, n: UID_LONGUEUR }) }
-            : { ton: 'ambre', texte: t('acces.introuvable', { uid: acces.uid }) }
-
-  return (
-    <Carte titre={t('acces.ton-uid-court')} sous={t('acces.carte-quoi')} icone={<IconeId />}>
-      <FormulaireUid />
-
-      <div className="rf-etat" style={{ marginTop: 14 }}>
-        <span className={`rf-pastille ${etat.ton}`} />
-        <span style={{ fontSize: 14, lineHeight: 1.45 }}>{etat.texte}</span>
-      </div>
-
-      <div className="rf-rangee" style={{ marginTop: 12, justifyContent: 'space-between' }}>
-        <span style={{ fontSize: 13, color: 'var(--mu)' }}>{t('acces.memorise-ici')}</span>
-        {uid && (
-          <button type="button" className="rf-bouton" onClick={efface}>
-            {t('acces.oublier')}
-          </button>
-        )}
-      </div>
-      <p className="rf-aide">{t('acces.ou-lire-uid')}</p>
-
-      <AutresUid />
-    </Carte>
-  )
-}
-
 /**
- * LES AUTRES UID (2026-12-20) — chacun ouvre EN PLUS son alliance : la vue combinée. Un UID
- * R4/R5 (ou en dérogation) y ouvre aussi l'administration.
+ * « TON UID » — UNE seule liste (demande d'Anthony du 2026-12-20 : « un seul input qui
+ * ajoute ») : chaque UID ajouté ouvre son alliance, avec ses droits ; ensemble, ils font la
+ * vue combinée. Le premier de la liste reste, en coulisse, l'UID principal (langue, carte
+ * Accès) ; le retirer fait monter le suivant.
  */
-function AutresUid() {
-  const { uid } = useUid()
-  const { uids, ajoute, retire } = useUidsSup()
-  const { comptes } = useAcces()
+function CarteUidR() {
+  const { uid, memorise, efface } = useUid()
+  const { uids: sup, ajoute, retire } = useUidsSup()
+  const { acces, comptes } = useAcces()
   const [saisie, setSaisie] = useState('')
+  const liste = uid ? [uid, ...sup.filter((u) => u !== uid)] : sup
   const valide = uidValide(saisie)
-  const deja = saisie === uid || uids.includes(saisie)
-  const plein = uids.length >= UIDS_SUP_MAX
+  const deja = liste.includes(saisie)
+  const plein = liste.length >= UIDS_SUP_MAX + 1
+  const part = Math.min(1, saisie.length / UID_LONGUEUR)
 
+  const ajouteUid = () => {
+    if (!valide || deja || plein) return
+    const ok = uid ? ajoute(saisie) : memorise(saisie)
+    if (ok) setSaisie('')
+  }
+  const retireUid = (u: string) => {
+    if (u !== uid) return retire(u)
+    // L'UID principal part : le suivant prend sa place.
+    const suivant = sup.find((x) => x !== uid)
+    if (suivant) {
+      memorise(suivant)
+      retire(suivant)
+    } else efface()
+  }
   const etatDe = (u: string): { ton: string; texte: string } => {
     const c = comptes.find((a) => a.etat === 'membre' && a.uid === u)
     if (c && c.etat === 'membre')
@@ -115,19 +93,50 @@ function AutresUid() {
         ton: 'vert',
         texte: `${c.nomJoueur ? c.nomJoueur + ' · ' : ''}${c.alliance || c.tag || c.cle} · ${libelleRang(c.rang)}`,
       }
+    if (acces.etat === 'chargement') return { ton: '', texte: t('acces.recherche') }
     return { ton: 'ambre', texte: 'Absent des relevés publiés : aucune alliance ouverte.' }
   }
 
   return (
-    <div className="rf-perso">
-      <span className="rf-label">Autres UID · vue combinée</span>
-      <p className="rf-aide" style={{ marginTop: 0, marginBottom: 10 }}>
-        Chaque UID ajouté ouvre aussi son alliance sur le site, avec ses droits (administration
-        s’il y est R4/R5 ou en dérogation). Gardés dans ce navigateur seulement.
-      </p>
-      {uids.length > 0 && (
-        <div className="rf-uids">
-          {uids.map((u) => {
+    <Carte titre={t('acces.ton-uid-court')} sous="Tes UID de joueur : chacun ouvre son alliance sur le site." icone={<IconeId />}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          ajouteUid()
+        }}
+      >
+        <div className="rf-rangee">
+          <input
+            className="rf-champ"
+            inputMode="numeric"
+            autoComplete="off"
+            aria-label="Ajouter un UID"
+            maxLength={UID_LONGUEUR}
+            placeholder={t('acces.n-chiffres', { n: UID_LONGUEUR })}
+            value={saisie}
+            onChange={(e) => setSaisie(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))}
+          />
+          <button type="submit" className="savebtn" disabled={!valide || deja || plein}>
+            Ajouter
+          </button>
+        </div>
+        <div className="rf-jauge" aria-hidden="true">
+          <span style={{ width: `${part * 100}%`, background: valide ? 'var(--ac)' : 'var(--am)' }} />
+        </div>
+        <div className="rf-compte">
+          <span className={valide && !deja ? 'rf-ok' : undefined}>
+            {deja && saisie
+              ? 'Cet UID est déjà dans la liste.'
+              : plein
+                ? `${UIDS_SUP_MAX + 1} UID au plus.`
+                : t('acces.compte-chiffres', { n: saisie.length, max: UID_LONGUEUR })}
+          </span>
+        </div>
+      </form>
+
+      {liste.length > 0 ? (
+        <div className="rf-uids" style={{ marginTop: 14 }}>
+          {liste.map((u) => {
             const e = etatDe(u)
             return (
               <div key={u} className="rf-uid-ligne">
@@ -138,7 +147,7 @@ function AutresUid() {
                     {e.texte}
                   </span>
                 </span>
-                <button type="button" className="rf-retire" aria-label={`Retirer l’UID ${u}`} title="Retirer" onClick={() => retire(u)}>
+                <button type="button" className="rf-retire" aria-label={`Retirer l’UID ${u}`} title="Retirer" onClick={() => retireUid(u)}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
@@ -147,35 +156,19 @@ function AutresUid() {
             )
           })}
         </div>
+      ) : (
+        <div className="rf-etat" style={{ marginTop: 14 }}>
+          <span className="rf-pastille ambre" />
+          <span style={{ fontSize: 14, lineHeight: 1.45 }}>{t('acces.sans-uid')}</span>
+        </div>
       )}
-      <form
-        className="rf-rangee"
-        style={{ marginTop: 10 }}
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (valide && !deja && ajoute(saisie)) setSaisie('')
-        }}
-      >
-        <input
-          className="rf-champ"
-          inputMode="numeric"
-          autoComplete="off"
-          aria-label="Ajouter un UID"
-          maxLength={UID_LONGUEUR}
-          placeholder={t('acces.n-chiffres', { n: UID_LONGUEUR })}
-          value={saisie}
-          onChange={(e) => setSaisie(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))}
-        />
-        <button type="submit" className="rf-bouton" disabled={!valide || deja || plein}>
-          Ajouter
-        </button>
-      </form>
-      {(deja || plein) && saisie && (
-        <p className="rf-aide" style={{ marginTop: 6 }}>
-          {deja ? 'Cet UID est déjà dans la liste.' : `${UIDS_SUP_MAX} UID au plus.`}
-        </p>
-      )}
-    </div>
+
+      <p className="rf-aide">
+        Plusieurs UID donnent une vue combinée : chacun ouvre son alliance, avec ses droits
+        (administration s’il y est R4/R5 ou en dérogation).
+      </p>
+      <p className="rf-aide">{t('acces.ou-lire-uid')}</p>
+    </Carte>
   )
 }
 
