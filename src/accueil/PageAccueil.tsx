@@ -24,7 +24,7 @@ import { libelleLigue, ligueDe } from '../data/ligue'
 import { jourDeJeu } from '../data/membres'
 import { reglageVide, type ReglageSemaine } from '../data/train'
 import type { SemaineVs } from '../data/types'
-import { cleAlliance, nomJour, libelleJour } from '../data/vs'
+import { cleAlliance, libelleJour } from '../data/vs'
 import { formatDate, majuscule, t, type Cle } from '../i18n'
 import { useCtx } from '../mobile/selection'
 import { useDossierLu, useHorairesAlliance } from '../reglages/train'
@@ -34,7 +34,7 @@ import { useClassements } from '../vues/OngletFlotte'
 import {
   creneauxDuJoueur,
   duelParJour,
-  topDuJour,
+  topSemaine,
   icsDuTrain,
   lienReveilAndroid,
   prochainTrain,
@@ -150,7 +150,7 @@ function Accueil() {
         {semaine && (
           <>
             <CarteDuelJours semaine={semaine} jour={jour} />
-            <CarteTop semaine={semaine} jour={jour} uid={uid} />
+            <CarteTop semaine={semaine} reglage={reglage} uid={uid} />
           </>
         )}
       </div>
@@ -557,13 +557,13 @@ function CarteDuelJours({ semaine, jour }: { semaine: SemaineVs; jour: number })
   )
 }
 
-function CarteTop({ semaine, jour, uid }: { semaine: SemaineVs; jour: number; uid: string }) {
-  const top = topDuJour(semaine, jour)
+function CarteTop({ semaine, reglage, uid }: { semaine: SemaineVs; reglage: ReglageSemaine; uid: string }) {
+  const top = topSemaine(semaine, reglage)
   return (
     <Carte
       classe="acc-semaine"
       vers="vs"
-      titre={!top || top.aujourdhui ? t('accueil.top-jour') : t('accueil.top-de', { jour: nomJour(String(top.jour)) })}
+      titre={t('accueil.top-semaine')}
       icone={<Svg d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />}
       pied={
         <a className="acc-lien acc-lien-fleche" href="#vs">
@@ -581,7 +581,7 @@ function CarteTop({ semaine, jour, uid }: { semaine: SemaineVs; jour: number; ui
               <span className="acc-top-nom" dir="auto">
                 {j.nom}
               </span>
-              <span className="mono acc-top-score">{nombre(j.score)}</span>
+              <ValeurPlafonnee className="mono acc-top-score" exact={j.exact} affiche={j.compte} />
             </li>
           ))}
         </ol>

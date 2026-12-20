@@ -51,8 +51,7 @@ export const zh: Record<Cle, string> = {
   'accueil.ev-zombie': "殭屍入侵",
   'accueil.ev-bientot': "預覽：聯盟活動將由 R4/R5 在即將推出的頁面中輸入。",
   'accueil.duel-jours': "每日對決",
-  'accueil.top-jour': "今日前 5 名",
-  'accueil.top-de': "前 5 名 — {jour}",
+  'accueil.top-semaine': "本週前 5 名",
   'accueil.a-venir': "尚未開始",
 
   'app.reglages-titre': '設定 — 資料來源、UID、識別。',

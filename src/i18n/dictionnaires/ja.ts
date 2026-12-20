@@ -51,8 +51,7 @@ export const ja: Record<Cle, string> = {
   'accueil.ev-zombie': "ゾンビ襲来",
   'accueil.ev-bientot': "プレビュー：同盟のイベントは今後のページで R4/R5 が登録します。",
   'accueil.duel-jours': "日ごとのデュエル",
-  'accueil.top-jour': "今日のトップ5",
-  'accueil.top-de': "トップ5 — {jour}",
+  'accueil.top-semaine': "今週のトップ5",
   'accueil.a-venir': "予定",
 
   'app.reglages-titre': '設定 — データソース、UID、識別。',

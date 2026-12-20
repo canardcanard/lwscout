@@ -60,8 +60,7 @@ export const fr = {
   'accueil.ev-zombie': "Invasion zombie",
   'accueil.ev-bientot': "Aperçu : les événements de l’alliance seront saisis par les R4/R5 sur une prochaine page.",
   'accueil.duel-jours': "Duel jour par jour",
-  'accueil.top-jour': "Top 5 du jour",
-  'accueil.top-de': "Top 5 — {jour}",
+  'accueil.top-semaine': "Top 5 de la semaine",
   'accueil.a-venir': "à venir",
 
   // ── en-tête

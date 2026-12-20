@@ -12,7 +12,7 @@ import {
   prochainTrain,
   duelParJour,
   resumeVs,
-  topDuJour,
+  topSemaine,
   trainsDuJour,
 } from './accueil'
 
@@ -180,18 +180,13 @@ describe('le VS en une carte', () => {
     expect(d.slice(1).every((x) => !x.joue)).toBe(true)
   })
 
-  it('le top du jour ne garde que NOTRE alliance, et retombe sur le dernier jour relevé', () => {
-    expect(topDuJour(semaine, 0)).toEqual({
-      jour: 1,
-      aujourdhui: true,
-      joueurs: [
-        { uid: 'A', nom: 'A', score: 8_000_000 },
-        { uid: 'B', nom: 'B', score: 5_000_000 },
-      ],
-    })
-    // Le dimanche (6) comme le mardi (1) sans relevé : on montre lundi.
-    expect(topDuJour(semaine, 6)?.jour).toBe(1)
-    expect(topDuJour(semaine, 6)?.aujourdhui).toBe(false)
-    expect(topDuJour(undefined, 0)).toBeNull()
+  it('le top de la semaine ne garde que NOTRE alliance, classé sur les points comptés', () => {
+    expect(topSemaine(semaine, reglageVide())?.joueurs).toEqual([
+      { uid: 'A', nom: 'A', compte: 120_000_000, exact: 120_000_000 },
+      { uid: 'B', nom: 'B', compte: 5_000_000, exact: 5_000_000 },
+    ])
+    const eco = topSemaine(semaine, { ...reglageVide(), eco: 100_000_000 })
+    expect(eco?.joueurs[0]).toEqual({ uid: 'A', nom: 'A', compte: 100_000_000, exact: 120_000_000 })
+    expect(topSemaine(undefined, reglageVide())).toBeNull()
   })
 })

@@ -51,8 +51,7 @@ export const tr: Record<Cle, string> = {
   'accueil.ev-zombie': "Zombi istilası",
   'accueil.ev-bientot': "Önizleme: ittifak etkinlikleri R4/R5 tarafından yakında bir sayfada girilecek.",
   'accueil.duel-jours': "Gün gün düello",
-  'accueil.top-jour': "Günün ilk 5’i",
-  'accueil.top-de': "İlk 5 — {jour}",
+  'accueil.top-semaine': "Haftanın ilk 5’i",
   'accueil.a-venir': "sırada",
 
   'app.reglages-titre': 'Ayarlar — veri kaynağı, UID, kimlik.',
