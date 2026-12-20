@@ -98,6 +98,64 @@ export function useUid(): {
   return { uid, memorise, efface }
 }
 
+// ──────────────────────────────────────────────── les UID supplémentaires (2026-12-20)
+
+/**
+ * LES AUTRES UID — demande d'Anthony du 2026-12-20 : « une liste d'UID, pour avoir une vue
+ * combinée ». L'UID principal (`lwscout.uid`) reste celui qui choisit la langue et qu'on
+ * montre dans « Accès » ; ceux-ci ouvrent EN PLUS les alliances où ils figurent (lecture,
+ * et administration quand l'UID y est R4/R5 ou en dérogation). Gardés dans ce navigateur.
+ */
+const CLE_SUP = 'lwscout.uids.plus'
+/** Au-delà, la liste ne sert plus une vue lisible : une douzaine suffit largement. */
+export const UIDS_SUP_MAX = 12
+
+export function lisUidsSup(): string[] {
+  try {
+    const v = JSON.parse(window.localStorage.getItem(CLE_SUP) ?? '[]')
+    return Array.isArray(v) ? [...new Set(v.filter((u): u is string => typeof u === 'string' && uidValide(u)))] : []
+  } catch {
+    return []
+  }
+}
+
+const ecouteursSup = new Set<(v: string[]) => void>()
+
+export function useUidsSup(): {
+  uids: string[]
+  ajoute: (v: string) => boolean
+  retire: (v: string) => void
+} {
+  const [uids, setLocal] = useState<string[]>(lisUidsSup)
+  useEffect(() => {
+    const surStockage = (e: StorageEvent) => {
+      if (e.key === CLE_SUP) setLocal(lisUidsSup())
+    }
+    window.addEventListener('storage', surStockage)
+    ecouteursSup.add(setLocal)
+    return () => {
+      window.removeEventListener('storage', surStockage)
+      ecouteursSup.delete(setLocal)
+    }
+  }, [])
+  const ecris = (v: string[]) => {
+    try {
+      window.localStorage.setItem(CLE_SUP, JSON.stringify(v))
+    } catch {
+      /* stockage refusé : la liste vaut pour la visite */
+    }
+    for (const e of ecouteursSup) e(v)
+  }
+  const ajoute = useCallback((v: string) => {
+    const liste = lisUidsSup()
+    if (!uidValide(v) || liste.includes(v) || liste.length >= UIDS_SUP_MAX) return false
+    ecris([...liste, v])
+    return true
+  }, [])
+  const retire = useCallback((v: string) => ecris(lisUidsSup().filter((u) => u !== v)), [])
+  return { uids, ajoute, retire }
+}
+
 // ──────────────────────────────────────────────── l'indicateur d'alliance (CANA-57)
 
 export interface BotDeLAlliance {

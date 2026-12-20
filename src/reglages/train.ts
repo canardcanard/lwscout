@@ -416,7 +416,7 @@ export function useSauvegarde(alliance: string, ligue: number) {
       }
       setStatut({ etat: 'enregistrement' })
       try {
-        await redeclare()
+        await redeclare(alliance)
         await enregistreDossier(alliance, ligue, brouillon, resultats)
         const actuel = etat[k]
         publie({

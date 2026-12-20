@@ -127,3 +127,10 @@
 .rf .rf-membres-court{max-height:none}
 .rf .rf-perso{margin-top:18px;padding-top:16px;border-top:1px solid var(--ln)}
 .rf .rf-perso .rf-champ{max-width:320px}
+
+/* Ton UID : les UID supplémentaires (vue combinée). */
+.rf .rf-uids{display:flex;flex-direction:column;gap:8px}
+.rf .rf-uid-ligne{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.04)}
+.rf .rf-uid-num{display:block;font:600 14px 'LW Mono',ui-monospace,monospace;letter-spacing:.03em}
+.rf .rf-retire{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;color:var(--mu);transition:background .2s,color .2s}
+.rf .rf-retire:hover{background:rgba(255,90,90,.12);color:#ff8080}

@@ -42,7 +42,7 @@ import { declare, redeclare } from '../data/declaration'
 import { firebaseConfigure, firestore } from '../data/firebase'
 import { alliancesDesDocs, libelleAllianceSuivie } from '../data/membres'
 import { useSemainesDons, useSemainesVs } from '../data/hooks'
-import { UID_LONGUEUR, uidValide, useUid } from '../reglages/uid'
+import { UID_LONGUEUR, uidValide, useUid, useUidsSup } from '../reglages/uid'
 import { Chargement, EnteteVue } from '../ui/Briques'
 import { t } from '../i18n'
 import { ChoixLangue } from '../i18n/Langue'
@@ -67,6 +67,10 @@ interface ContexteAcces {
   invitees: AllianceInvitee[]
   /** Au moins une alliance est ouverte : la sienne, une invitation, ou toutes (super). */
   ouvert: boolean
+  /** Les alliances ouvertes (hors super) : celles des UID, puis les invitations. */
+  cles: string[]
+  /** Chaque UID (principal et supplémentaires) qui ouvre une alliance. */
+  comptes: Acces[]
 }
 
 export interface AllianceInvitee {
@@ -82,81 +86,113 @@ const Contexte = createContext<ContexteAcces>({
   deroge: false,
   invitees: [],
   ouvert: false,
+  cles: [],
+  comptes: [],
 })
 
 export const useAcces = (): ContexteAcces => useContext(Contexte)
 
-/** Ce que les pages peuvent montrer : la seule alliance de l'UID, ou toutes (super). */
+/** Ce que les pages peuvent montrer : les alliances des UID (et invitations), ou toutes (super). */
 export function useAllianceAutorisee(): (cle: string) => boolean {
-  const { acces, tout, invitees } = useAcces()
-  const cle = acces.etat === 'membre' ? acces.cle : null
+  const { tout, cles } = useAcces()
   // La clé d'une alliance est son `allianceId` dès que le document le porte (`cleAllianceDoc`).
-  const ids = invitees.map((i) => i.allianceId).join(',')
+  const liste = cles.join(',')
   return useMemo(() => {
-    const autres = new Set(ids ? ids.split(',') : [])
-    return (c: string) => tout || c === cle || autres.has(c)
-  }, [tout, cle, ids])
+    const ouvertes = new Set(liste ? liste.split(',') : [])
+    return (c: string) => tout || ouvertes.has(c)
+  }, [tout, liste])
 }
+
+type Membre = Extract<Acces, { etat: 'membre' }>
+const estMembre = (a: Acces): a is Membre => a.etat === 'membre'
 
 export function FournisseurAcces({ children }: { children: ReactNode }) {
   const { uid } = useUid()
+  const { uids: sup } = useUidsSup()
   const dons = useSemainesDons()
   const vs = useSemainesVs()
   const auth = useAuth()
 
   const charge = dons.statut === 'chargement' || vs.statut === 'chargement'
-  const acces = useMemo(
+  // L'UID principal, puis les UID supplémentaires (vue combinée, 2026-12-20).
+  const tousUids = useMemo(() => [...new Set([uid, ...sup].filter(uidValide))], [uid, sup])
+  const principal = useMemo(
     () => accesDe(uid, dons.donnees, vs.donnees, charge),
     [uid, dons.donnees, vs.donnees, charge],
   )
-  const motDePasse = estAdminMotDePasse(auth)
-  const tout = estSuperUtilisateur(uid)
-  const derogations = useDerogations(acces.etat === 'membre' ? acces.allianceId : '')
-  const deroge = acces.etat === 'membre' && derogations.uids[acces.uid] !== undefined
+  const comptes = useMemo<Membre[]>(() => {
+    const autres = tousUids.filter((u) => u !== uid).map((u) => accesDe(u, dons.donnees, vs.donnees, charge))
+    return [principal, ...autres].filter(estMembre)
+  }, [principal, tousUids, uid, dons.donnees, vs.donnees, charge])
+  // L'accès montré (« Accès », langue, rang) : l'UID principal ; à défaut, le premier UID
+  // supplémentaire qui ouvre une alliance.
+  const acces: Acces = principal.etat === 'membre' || comptes.length === 0 ? principal : comptes[0]
 
-  // Les invitations : les listes de dérogations des AUTRES alliances qui portent cet UID.
+  const motDePasse = estAdminMotDePasse(auth)
+  const uidSuper = tousUids.find(estSuperUtilisateur) ?? null
+  const tout = uidSuper !== null
+
+  // Les listes de dérogations de toutes les alliances connues : elles disent si un de ces
+  // UID est en dérogation chez lui, ou invité dans une autre alliance.
   const alliancesDons = useMemo(() => alliancesDesDocs(dons.donnees).filter((a) => a.allianceId), [dons.donnees])
-  const propre = acces.etat === 'membre' ? acces.allianceId : ''
-  const autresIds = useMemo(
-    () => alliancesDons.map((a) => a.allianceId).filter((id) => id !== propre),
-    [alliancesDons, propre],
+  const idsListes = useMemo(
+    () => (tout ? [] : [...new Set([...alliancesDons.map((a) => a.allianceId), ...comptes.map((c) => c.allianceId)])].sort()),
+    [tout, alliancesDons, comptes],
   )
-  const idsInvitees = useInvitations(tout ? '' : uid, autresIds)
+  const listes = useListesDerogations(tousUids.length ? idsListes : [])
+  const liste = (id: string, u: string) => listes[id]?.[u] !== undefined
+
+  const propres = useMemo(() => new Set(comptes.map((c) => c.allianceId)), [comptes])
+  const deroge = comptes.some((c) => liste(c.allianceId, c.uid))
   const invitees = useMemo<AllianceInvitee[]>(
     () =>
       alliancesDons
-        .filter((a) => idsInvitees.includes(a.allianceId))
+        .filter((a) => !propres.has(a.allianceId) && tousUids.some((u) => listes[a.allianceId]?.[u] !== undefined))
         .map((a) => ({ allianceId: a.allianceId, libelle: libelleAllianceSuivie(a) })),
-    [alliancesDons, idsInvitees],
+    [alliancesDons, propres, tousUids, listes],
+  )
+  const cles = useMemo(
+    () => [...new Set([...comptes.map((c) => c.cle), ...invitees.map((i) => i.allianceId)])],
+    [comptes, invitees],
   )
 
-  const admin = peutAdministrer(acces, motDePasse) || deroge || invitees.length > 0
-  const ouvert = acces.etat === 'membre' || tout || invitees.length > 0
+  const admin =
+    motDePasse || tout || comptes.some((c) => peutAdministrer(c, false)) || deroge || invitees.length > 0
+  const ouvert = comptes.length > 0 || tout || invitees.length > 0
+
+  // Par alliance, l'UID qui l'administre : chaque écriture d'administration se déclare avec
+  // lui (`redeclare(alliance)`) — les règles ne lisent qu'un UID par session.
+  const parAlliance = useMemo(() => {
+    const m: Record<string, { uid: string; dons: string }> = {}
+    if (tout) return m
+    for (const c of comptes) if (estR4R5(c) && c.donsDoc) m[c.allianceId] = { uid: c.uid, dons: c.donsDoc }
+    for (const id of Object.keys(listes))
+      for (const u of tousUids)
+        if (!m[id] && listes[id][u] !== undefined)
+          m[id] = { uid: u, dons: comptes.find((c) => c.uid === u)?.donsDoc ?? 'invite_0000_00' }
+    return m
+  }, [tout, comptes, listes, tousUids])
 
   // La déclaration pour les règles : tout membre en session anonyme (un R3 peut être mis
   // en dérogation à tout moment), une fois par couple (session, uid, document).
   const authUid = auth.etat === 'connectee' && !auth.admin ? auth.uid : null
-  const donsDoc = acces.etat === 'membre' ? acces.donsDoc : null
+  const uidDeclare = uidSuper ?? (acces.etat === 'membre' ? acces.uid : Object.values(parAlliance)[0]?.uid ?? '')
+  const donsDoc = uidSuper ? 'super_0000_00' : acces.etat === 'membre' ? acces.donsDoc : (Object.values(parAlliance)[0]?.dons ?? null)
+  const empreinteAlliances = JSON.stringify(parAlliance)
   useEffect(() => {
-    if (!authUid) {
-      void declare(null)
-      return
-    }
-    const invite = idsInvitees.length > 0
-    if (!tout && !invite && (!donsDoc || acces.etat !== 'membre')) {
+    if (!authUid || !uidDeclare || !donsDoc) {
       void declare(null)
       return
     }
     // Le super-utilisateur n'a pas besoin d'un rang publié : les règles le reconnaissent
     // à son UID. Un invité hors de toute alliance non plus : les règles relisent la liste de
     // dérogations de l'alliance visée. Le champ reste au format attendu.
-    void declare({ authUid, uid, dons: donsDoc ?? (tout ? 'super_0000_00' : 'invite_0000_00') })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authUid, tout, donsDoc, uid, idsInvitees.length > 0])
+    void declare({ authUid, uid: uidDeclare, dons: donsDoc }, JSON.parse(empreinteAlliances))
+  }, [authUid, uidDeclare, donsDoc, empreinteAlliances])
 
   const valeur = useMemo(
-    () => ({ acces, motDePasse, admin, tout, deroge, invitees, ouvert }),
-    [acces, motDePasse, admin, tout, deroge, invitees, ouvert],
+    () => ({ acces, comptes, motDePasse, admin, tout, deroge, invitees, cles, ouvert }),
+    [acces, comptes, motDePasse, admin, tout, deroge, invitees, cles, ouvert],
   )
   return <Contexte.Provider value={valeur}>{children}</Contexte.Provider>
 }
@@ -210,19 +246,19 @@ export function useDerogations(allianceId: string): Derogations {
 }
 
 /**
- * Les alliances (parmi `allianceIds`) dont la liste de dérogations porte `uid`. Une lecture
- * par alliance connue — il y en a une poignée —, tenue à jour : retirer l'UID de la liste
- * referme l'alliance sans recharger la page.
+ * Les listes de dérogations des alliances `allianceIds`, `allianceId → { uid: pseudo }`. Une
+ * lecture par alliance connue — il y en a une poignée —, tenue à jour : retirer un UID d'une
+ * liste referme l'alliance sans recharger la page.
  */
-function useInvitations(uid: string, allianceIds: string[]): string[] {
-  const [ids, setIds] = useState<string[]>([])
+function useListesDerogations(allianceIds: string[]): Record<string, Record<string, string>> {
+  const [listes, setListes] = useState<Record<string, Record<string, string>>>({})
   const cle = allianceIds.join(',')
   useEffect(() => {
-    if (!uidValide(uid) || !cle || !firebaseConfigure()) {
-      setIds([])
+    if (!cle || !firebaseConfigure()) {
+      setListes({})
       return
     }
-    const dedans = new Set<string>()
+    const lu: Record<string, Record<string, string>> = {}
     let fin = false
     const desabonne: (() => void)[] = []
     assureConnexion()
@@ -234,12 +270,14 @@ function useInvitations(uid: string, allianceIds: string[]): string[] {
               doc(firestore(), COLLECTION_DEROGATIONS, id),
               (snap) => {
                 const u = snap.data()?.uids
-                if (u && typeof u === 'object' && uid in u) dedans.add(id)
-                else dedans.delete(id)
-                if (!fin) setIds([...dedans].sort())
+                const r: Record<string, string> = {}
+                if (u && typeof u === 'object')
+                  for (const [k, v] of Object.entries(u as Record<string, unknown>)) r[k] = typeof v === 'string' ? v : ''
+                lu[id] = r
+                if (!fin) setListes({ ...lu })
               },
               () => {
-                /* lecture refusée : pas d'invitation lisible, rien ne s'ouvre */
+                /* lecture refusée : pas de liste lisible, rien ne s'ouvre */
               },
             ),
           )
@@ -251,8 +289,8 @@ function useInvitations(uid: string, allianceIds: string[]): string[] {
       fin = true
       desabonne.forEach((f) => f())
     }
-  }, [uid, cle])
-  return ids
+  }, [cle])
+  return listes
 }
 
 /** Enregistre la liste entière, en une écriture. Rend `null` si c'est bon, sinon la phrase. */
@@ -262,7 +300,7 @@ export async function enregistreDerogations(
 ): Promise<string | null> {
   try {
     await assureConnexion()
-    await redeclare()
+    await redeclare(allianceId)
     await setDoc(doc(firestore(), COLLECTION_DEROGATIONS, allianceId), {
       allianceId,
       uids,
