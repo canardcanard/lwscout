@@ -12,7 +12,7 @@ import { t } from '../i18n'
 import { useT1 } from '../reglages/t1'
 import { useCtx } from './selection'
 import { entree, plie, pousse, Recherche, Tete, useCompte } from './briques'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { VideSemaine } from './VideSemaine'
 
@@ -27,10 +27,10 @@ export function PagePuissance() {
   const [q, setQ] = useState('')
   const actif = ctx.page === 'puissance'
   const lignes = useMemo(() => (doc ? lignesPuissance(doc, ref) : []), [doc, ref])
-  const { uid: moi } = useUid()
+  const mesUids = useMesUids()
   const parHeros = [...lignes].sort((a, b) => (b.heroPower ?? -1) - (a.heroPower ?? -1) || a.nom.localeCompare(b.nom))
-  const kMien = moi ? parHeros.findIndex((l) => l.uid === moi) : -1
-  const mien = kMien >= 0 ? parHeros[kMien] : undefined
+  const mien = premierDeMesUids(mesUids, parHeros, (l) => l.heroPower)
+  const kMien = mien ? parHeros.indexOf(mien) : -1
   const total = lignes.reduce((s, l) => s + (l.heroPower ?? 0), 0)
   const n1 = useCompte(total, actif, `${ctx.ep}`)
   const max = Math.max(1, ...lignes.map((l) => l.heroPower ?? 0))

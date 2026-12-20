@@ -17,7 +17,7 @@ import { useT1 } from '../reglages/t1'
 import { toast } from '../ui/Toast'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 
 type Tri = 'nom' | 'heroPower' | 'armyPower' | 'power' | 'lv' | 't1' | 'evolution'
@@ -40,7 +40,7 @@ export function PagePuissanceB() {
   const t1 = useT1(ctx.cle, ctx.ligue)
   const { admin } = useAcces()
   const fichier = useRef<HTMLInputElement>(null)
-  const { uid: moi } = useUid()
+  const mesUids = useMesUids()
   const occupe = t1.statut.etat === 'lecture' || t1.statut.etat === 'ecriture'
 
   if (!doc) return <VideSemaineB chargement={flux.statut === 'chargement'} />
@@ -62,8 +62,8 @@ export function PagePuissanceB() {
   const max = Math.max(1, ...lignes.map((l) => l.heroPower ?? 0))
   // Ta place, collée en bas de page : rang sur la puissance des héros.
   const parHeros = [...lignes].sort((a, b) => (b.heroPower ?? -1) - (a.heroPower ?? -1) || a.nom.localeCompare(b.nom))
-  const kMien = moi ? parHeros.findIndex((l) => l.uid === moi) : -1
-  const mien = kMien >= 0 ? parHeros[kMien] : undefined
+  const mien = premierDeMesUids(mesUids, parHeros, (l) => l.heroPower)
+  const kMien = mien ? parHeros.indexOf(mien) : -1
   const trie = (k: Tri) => {
     setSens(tri === k ? (sens === 1 ? -1 : 1) : k === 'nom' ? 1 : -1)
     setTri(k)

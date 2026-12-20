@@ -9,7 +9,7 @@ import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 
 type Tri = 'nom' | 'total'
@@ -27,7 +27,7 @@ export function PageDonsB() {
   const [epLocal, setEpLocal] = useState(0)
   const ep = ctx.ep + epLocal
   const lignes = useMemo(() => (doc ? lignesDons(doc) : []), [doc])
-  const { uid: moi } = useUid()
+  const mesUids = useMesUids()
   const total = lignes.reduce((s, l) => s + l.weekly, 0)
   const donateurs = lignes.filter((l) => l.weekly > 0).length
   const n1 = useCompte(total, true, `${ctx.ep}`)
@@ -44,8 +44,8 @@ export function PageDonsB() {
     .sort((a, b) => sens * (tri === 'nom' ? a.nom.localeCompare(b.nom) : a.weekly - b.weekly) || a.nom.localeCompare(b.nom))
   // Ta place, collée en bas de page : rang sur le total de la semaine.
   const parTotal = [...lignes].sort((a, b) => b.weekly - a.weekly || a.nom.localeCompare(b.nom))
-  const k = moi ? parTotal.findIndex((l) => l.uid === moi) : -1
-  const mien = k >= 0 ? parTotal[k] : undefined
+  const mien = premierDeMesUids(mesUids, parTotal, (l) => l.weekly)
+  const k = mien ? parTotal.indexOf(mien) : -1
   const trie = (k: Tri) => {
     setSens(tri === k ? (sens === 1 ? -1 : 1) : k === 'nom' ? 1 : -1)
     setTri(k)

@@ -16,7 +16,7 @@ import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
 import { useTotalLigue, type LigneLigueCompte } from '../mobile/totalLigue'
 import { ValeurPlafonnee } from '../ui/AlerteSemaine'
-import { useUid } from '../reglages/uid'
+import { premierDeMesUids, useMesUids } from '../reglages/uid'
 import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB, VideB } from './briques'
 
@@ -46,12 +46,12 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
   const [epLocal, setEpLocal] = useState(0)
   const [ouvert, setOuvert] = useState('')
   const compacte = useCompacte()
-  const { uid: moi } = useUid()
+  const mesUids = useMesUids()
   const ep = ctx.ep + epLocal
 
   const { lignes: toutes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
 
-  const mien = moi ? toutes.find((l) => l.uid === moi) : undefined
+  const mien = premierDeMesUids(mesUids, toutes, (l) => l.total)
   const somme = toutes.reduce((s, l) => s + l.total, 0)
   const sommeAffichee = toutes.reduce((s, l) => s + l.compte, 0)
   const n = useCompte(sommeAffichee, true, `${ctx.ligue}|${ep}`)
