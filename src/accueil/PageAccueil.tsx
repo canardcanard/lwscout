@@ -26,7 +26,7 @@ import { reglageVide, type ReglageSemaine } from '../data/train'
 import { cleAlliance } from '../data/vs'
 import { formatDate, majuscule, t, type Cle } from '../i18n'
 import { useCtx } from '../mobile/selection'
-import { useDossierLu } from '../reglages/train'
+import { useDossierLu, useHorairesAlliance } from '../reglages/train'
 import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
 import { useUid } from '../reglages/uid'
 import { useClassements } from '../vues/OngletFlotte'
@@ -274,7 +274,9 @@ function CarteTrain({
   // La flotte de la ligue L se paramètre dans le dossier de L − 1 (même règle que la page Train).
   const precedente = ligue - 1
   const dossier = useDossierLu(alliance, precedente)
-  const p = dossier.trains ?? parametrageVide()
+  // Les libellés d'horaires appartiennent à l'alliance, pas à la ligue (refonte Train).
+  const horaires = useHorairesAlliance(alliance)
+  const p = useMemo(() => ({ ...(dossier.trains ?? parametrageVide()), horaires }), [dossier.trains, horaires])
   const { classements } = useClassements(alliance, precedente, semainesVs)
   const creneaux = useMemo(() => creneauxDuJoueur(p, classements, uid, ligue), [p, classements, uid, ligue])
   const prochain = prochainTrain(creneaux, maintenant)

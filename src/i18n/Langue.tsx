@@ -148,7 +148,7 @@ export function FournisseurLangue({ children }: { children: ReactNode }) {
 }
 
 /** D'où vient la langue automatique, en une phrase. */
-function origineDit(origine: OrigineLangue, pays: string | null): string {
+export function origineDit(origine: OrigineLangue, pays: string | null): string {
   switch (origine) {
     case 'drapeau':
       return t('langue.origine-drapeau', { drapeau: `${emojiDrapeau(pays)} ${pays ?? ''}`.trim() })

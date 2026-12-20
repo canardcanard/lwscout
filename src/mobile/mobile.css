@@ -146,7 +146,19 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .jour-carte{ padding: 14px 16px 16px; }
 .lw .jour-tete{ display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .lw .jour-tete > span:first-child{ font-family: 'LW Grotesk', 'LW Inter', sans-serif; font-weight: 600; font-size: 18px; }
-.lw .deux{ margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lw .deux{ margin-top: 12px; display: flex; flex-direction: column; gap: 16px; }
+/* Deux horaires nettement écartés : un nom, puis ses deux postes (2026-12-20). */
+.lw .horaire-bloc + .horaire-bloc{ padding-top: 14px; border-top: 1px solid var(--ln); }
+.lw .horaire-nom{ margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mu); }
+.lw .horaire-postes{ display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Dimanche, seul sur sa rangée quand les jours tiennent sur deux colonnes : toute la largeur. */
+.lw .lst > .jour-carte:last-child:nth-child(odd){ grid-column: 1 / -1; }
+.lw .horaires-titres{ display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; font-family: 'LW Grotesk','LW Inter',sans-serif; font-weight: 600; font-size: 15px; }
+.lw .th{ display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+.lw .th-nom{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lw .th-crayon{ display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--mu); }
+.lw .th-crayon:active{ background: rgba(255,255,255,.1); color: var(--ac); }
+.lw .th-champ{ width: 160px; height: 38px; padding: 0 10px; border-radius: 10px; border: 1px solid color-mix(in srgb,var(--ac) 60%,transparent); background: rgba(255,255,255,.07); color: var(--tx); font: inherit; font-size: 16px; font-weight: 600; }
 .lw .poste{ padding: 10px 12px; border-radius: 14px; min-width: 0; }
 .lw .poste-role{ font-size: 11px; font-weight: 600; color: var(--mu); letter-spacing: .04em; }
 .lw .poste-tag{ margin-top: 2px; font-size: 11px; font-weight: 600; }
@@ -241,3 +253,5 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .roue-note{ font-size: 11px; font-weight: 600; color: var(--dim); white-space: nowrap; }
 .lw .roue-libelle{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lw .roue-langue{ display: inline-flex; align-items: center; gap: 12px; }
+.lw .annexe-retour{ display: grid; place-items: center; width: 40px; height: 40px; margin-left: -8px; border-radius: 12px; color: var(--tx); }
+.lw .annexe-retour:active{ background: rgba(255,255,255,.1); }

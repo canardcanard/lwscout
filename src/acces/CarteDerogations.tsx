@@ -17,6 +17,7 @@ import { alliancesDesDocs, libelleAllianceSuivie } from '../data/membres'
 import { duree } from '../data/format'
 import { useHorloge } from '../data/hooks'
 import { enregistreDerogations, useAcces, useDerogations } from './Acces'
+import { Carte, IconeEquipe } from '../refonte/briques'
 
 export function CarteDerogations() {
   const { acces, tout, motDePasse } = useAcces()
@@ -89,117 +90,89 @@ export function CarteDerogations() {
   const partis = Object.entries(coches).filter(([u]) => !membres.some((m) => m.uid === u))
 
   return (
-    <section className="carte">
-      <h2 className="carte-titre">Dérogations — l’administration ouverte à des R3</h2>
-      <p className="aide">
-        Les R4 et R5 administrent d’office. Coche ici les membres à qui tu ouvres aussi la
+    <Carte
+      large
+      titre="Dérogations"
+      sous="L’administration ouverte à des R3 de l’alliance"
+      icone={<IconeEquipe />}
+    >
+      <p className="rf-aide" style={{ marginTop: 0 }}>
+        Les R4 et R5 administrent d’office. Coche les membres à qui tu ouvres aussi la
         personnalisation VS, le train, l’import T1 et les Réglages, puis enregistre. Décocher
         puis enregistrer <strong>révoque</strong>.
       </p>
 
       {multi && alliances.length > 0 && (
-        <label className="champ" style={{ maxWidth: 360 }}>
-          <span>Alliance</span>
-          <select value={allianceId} onChange={(e) => setChoisie(e.target.value)}>
+        <div className="rf-rangee" style={{ marginTop: 14 }}>
+          <select className="rf-select" aria-label="Alliance" value={allianceId} onChange={(e) => setChoisie(e.target.value)}>
             {alliances.map((a) => (
               <option key={a.allianceId} value={a.allianceId}>
                 {libelleAllianceSuivie(a)}
               </option>
             ))}
           </select>
-        </label>
+        </div>
       )}
 
       {!allianceId ? (
-        <p className="aide">Aucune alliance n’a encore publié de dons : rien à proposer.</p>
+        <p className="rf-aide">Aucune alliance n’a encore publié de dons : rien à proposer.</p>
       ) : derog.statut === 'chargement' || dons.statut === 'chargement' ? (
-        <p className="aide">Chargement…</p>
+        <p className="rf-aide">Chargement…</p>
       ) : (
         <>
           {derog.statut === 'erreur' && (
-            <p className="aide" style={{ color: 'var(--err)' }}>
+            <p className="rf-aide rf-ko">
               Lecture de la liste refusée : les règles Firestore ne sont peut-être pas encore
               déployées.
             </p>
           )}
-          <div className="tableau-derogations">
-            <table className="donnees">
-              <thead>
-                <tr>
-                  <th style={{ width: 40 }}>Dérog.</th>
-                  <th>Membre</th>
-                  <th>Rang</th>
-                </tr>
-              </thead>
-              <tbody>
-                {candidats.map((m) => (
-                  <tr key={m.uid}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={`Dérogation pour ${m.nom}`}
-                        checked={coches[m.uid] !== undefined}
-                        onChange={() => bascule(m.uid, m.nom)}
-                      />
-                    </td>
-                    <td>
-                      {m.nom} <span className="tertiaire num" style={{ fontSize: 11 }}>{m.uid}</span>
-                    </td>
-                    <td>{libelleRang(m.rang)}</td>
-                  </tr>
-                ))}
-                {partis.map(([u, nom]) => (
-                  <tr key={u}>
-                    <td>
-                      <input
-                        type="checkbox"
-                        aria-label={`Dérogation pour ${nom || u}`}
-                        checked
-                        onChange={() => bascule(u, nom)}
-                      />
-                    </td>
-                    <td>
-                      {nom || '(sans nom)'} <span className="tertiaire num" style={{ fontSize: 11 }}>{u}</span>
-                    </td>
-                    <td className="tertiaire">absent du dernier relevé</td>
-                  </tr>
-                ))}
-                {candidats.length + partis.length === 0 && (
-                  <tr>
-                    <td colSpan={3} className="tertiaire">
-                      Aucun membre R1–R3 dans le dernier relevé de dons.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+          <div className="rf-membres">
+            {candidats.map((m) => (
+              <Membre key={m.uid} nom={m.nom} sous={libelleRang(m.rang)} on={coches[m.uid] !== undefined} surClic={() => bascule(m.uid, m.nom)} />
+            ))}
+            {partis.map(([u, nom]) => (
+              <Membre key={u} nom={nom || '(sans nom)'} sous="absent du dernier relevé" on surClic={() => bascule(u, nom)} />
+            ))}
           </div>
-          <div className="rangee" style={{ marginTop: 10 }}>
-            <button
-              type="button"
-              className="bouton primaire"
-              disabled={!sale || occupe}
-              onClick={() => void enregistre()}
-            >
-              {occupe ? 'Enregistrement…' : 'Enregistrer la liste'}
+          {candidats.length + partis.length === 0 && (
+            <p className="rf-aide">Aucun membre R1–R3 dans le dernier relevé de dons.</p>
+          )}
+          <div className="rf-rangee" style={{ marginTop: 16 }}>
+            <button type="button" className="savebtn" disabled={!sale || occupe} onClick={() => void enregistre()}>
+              {occupe && <span className="spin" />}
+              {occupe ? 'Enregistrement' : 'Enregistrer la liste'}
             </button>
             {sale && (
-              <button type="button" className="bouton" onClick={() => setBrouillon(null)}>
+              <button type="button" className="rf-bouton" onClick={() => setBrouillon(null)}>
                 Annuler
               </button>
             )}
-            <span className="tertiaire" style={{ fontSize: 11.5 }}>
+            <span style={{ fontSize: 13, color: 'var(--mu)' }}>
               {Object.keys(coches).length} en dérogation
               {derog.majAt && !sale ? ` · enregistré il y a ${duree(maintenant - derog.majAt)}` : ''}
             </span>
           </div>
-          {dit && (
-            <p className="aide" style={{ color: dit.ok ? 'var(--acc)' : 'var(--err)' }}>
-              {dit.texte}
-            </p>
-          )}
+          {dit && <p className={`rf-aide ${dit.ok ? 'rf-ok' : 'rf-ko'}`}>{dit.texte}</p>}
         </>
       )}
-    </section>
+    </Carte>
+  )
+}
+
+function Membre({ nom, sous, on, surClic }: { nom: string; sous: string; on: boolean; surClic: () => void }) {
+  return (
+    <button type="button" className={`rf-membre${on ? ' on' : ''}`} aria-pressed={on} aria-label={`Dérogation pour ${nom}`} onClick={surClic}>
+      <span className="rf-coche">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12l5 5L20 7" />
+        </svg>
+      </span>
+      <span style={{ minWidth: 0 }}>
+        <span className="rf-membre-nom" dir="auto">
+          {nom}
+        </span>
+        <span className="rf-membre-sous">{sous}</span>
+      </span>
+    </button>
   )
 }

@@ -22,28 +22,36 @@ import { PagePuissanceB } from './PagePuissanceB'
 import { PageTrainB } from './PageTrainB'
 import { PageVsB } from './PageVsB'
 import { SegB } from './briques'
+import { PageBots } from '../refonte/PageBots'
+import { PageReglages } from '../refonte/PageReglages'
 import '../mobile/polices.css'
 import './bureau.css'
 
 const PAGES: PageConsole[] = ['vs', 'dons', 'puissance', 'train']
 
-const TITRES: Record<PageConsole, () => [string, string]> = {
+/** Bot et Réglages vivent dans la même console depuis la refonte (2026-12-20). */
+export type PageBureau = PageConsole | 'bot' | 'reglages'
+
+const TITRES: Record<PageBureau, () => [string, string]> = {
   vs: () => [t('mobile.vs-titre'), t('bureau.vs-sous')],
   dons: () => [t('page.dons'), t('bureau.dons-sous')],
   puissance: () => [t('page.puissance'), t('bureau.puissance-sous')],
   train: () => [t('page.train'), t('bureau.train-sous')],
+  bot: () => ['État des bots', 'Qui bat, depuis quand, avec quel tunnel et quelle version d’APK. Un silence se dit « vu il y a X mn », jamais « hors ligne ».'],
+  reglages: () => [t('page.reglages'), 'Ton UID, la langue du site et ton accès.'],
 }
 
-export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' }) {
+export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) {
   // L'accueil (2026-12-20) vit dans la même console ; le contexte garde une page de données.
   const accueil = demandee === 'accueil'
-  const page: PageConsole = accueil ? 'vs' : demandee
+  const page: PageBureau = accueil ? 'vs' : demandee
   const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, ouvreLigue, memorise, ouvert } =
     useSelection()
   const [menu, setMenu] = useState(false)
   const [ep, setEp] = useState(0)
   const [totalChoisi, setTotalChoisi] = useState(false)
   const totalLigue = totalChoisi && page === 'vs'
+  const annexe = page === 'bot' || page === 'reglages'
   const principal = useRef<HTMLElement>(null)
 
   // L'entrée des lignes se rejoue quand la page ou la sélection change.
@@ -64,9 +72,9 @@ export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' })
     return () => document.removeEventListener('keydown', k)
   }, [menu])
 
-  const ctx: Contexte = { alliance, cle, ouverte, courante, ligue: ici.ligue, semaine: ici.semaine, maintenant, page, ep, totalLigue }
+  const ctx: Contexte = { alliance, cle, ouverte, courante, ligue: ici.ligue, semaine: ici.semaine, maintenant, page: annexe ? 'vs' : page, ep, totalLigue }
   const [titre, sous] = TITRES[page]()
-  const i = PAGES.indexOf(page)
+  const i = annexe ? -1 : PAGES.indexOf(page as PageConsole)
 
   return (
     <Ctx.Provider value={ctx}>
@@ -93,7 +101,7 @@ export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' })
             </svg>
           </a>
           <nav aria-label={t('app.pages')} className="seg hnav" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
-            <span className="ind" aria-hidden="true" style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${Math.max(0, i) * 100}%)`, opacity: accueil ? 0 : 1 }} />
+            <span className="ind" aria-hidden="true" style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${Math.max(0, i) * 100}%)`, opacity: i < 0 || accueil ? 0 : 1 }} />
             {PAGES.map((p) => (
               <a key={p} href={`#${p}`} className={`segb disp${!accueil && p === page ? ' on' : ''}`} aria-current={!accueil && p === page ? 'page' : undefined}>
                 {t(`page.${p}`)}
@@ -150,8 +158,8 @@ export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' })
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <BoutonDrapeau />
-            <BoutonBot />
-            <a className="ib" href="#reglages" aria-label={t('page.reglages')} title={t('app.reglages-titre')}>
+            <BoutonBot actif={page === 'bot'} />
+            <a className={`ib${page === 'reglages' ? ' ib-on' : ''}`} href="#reglages" aria-current={page === 'reglages' ? 'page' : undefined} aria-label={t('page.reglages')} title={t('app.reglages-titre')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                 <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
                 <circle cx="16" cy="7" r="2" />
@@ -173,7 +181,7 @@ export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' })
                   {titre}
                 </h1>
                 <p style={{ margin: '8px 0 0', fontSize: 15, color: 'var(--mu)', maxWidth: 560, lineHeight: 1.5 }}>{sous}</p>
-                {ouvert && ici.ligue > 0 && (
+                {!annexe && ouvert && ici.ligue > 0 && (
                   <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--mu)' }}>
                     {totalLigue
                       ? `${datesLigue(ici.ligue)} · ${t('bureau.toute-la-ligue', { l: ici.ligue })}`
@@ -181,7 +189,7 @@ export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' })
                   </p>
                 )}
               </div>
-              {ouvert && ici.ligue > 0 && (
+              {!annexe && ouvert && ici.ligue > 0 && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
                   {ligues.length > 0 && (
                     <SegB<number>
@@ -210,10 +218,14 @@ export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' })
               )}
             </div>
 
-            {!ouvert ? (
+            {page === 'reglages' ? (
+              <PageReglages />
+            ) : !ouvert ? (
               <div className="porte-bureau">
                 <PorteAlliance>{null}</PorteAlliance>
               </div>
+            ) : page === 'bot' ? (
+              <PageBots />
             ) : page === 'vs' ? (
               <PageVsB />
             ) : page === 'dons' ? (
@@ -233,7 +245,7 @@ export function AppBureau({ page: demandee }: { page: PageConsole | 'accueil' })
 }
 
 /** Le robot : une pastille ambre quand un bot ne donne plus signe de vie. */
-function BoutonBot() {
+function BoutonBot({ actif }: { actif?: boolean }) {
   const bots = useBots()
   const maintenant = useHorloge(5000)
   const liste = bots.statut === 'pret' ? bots.donnees : []
@@ -251,7 +263,7 @@ function BoutonBot() {
             ? t('bot.tous', { v: vivants, n: liste.length })
             : t('bot.certains', { v: vivants, n: liste.length })
   return (
-    <a className="ib" href="#bot" aria-label={titre} title={titre} style={{ position: 'relative' }}>
+    <a className={`ib${actif ? ' ib-on' : ''}`} href="#bot" aria-current={actif ? 'page' : undefined} aria-label={titre} title={titre} style={{ position: 'relative' }}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="5" y="8" width="14" height="11" rx="3" />
         <path d="M12 4v4M9 13h.01M15 13h.01" />
