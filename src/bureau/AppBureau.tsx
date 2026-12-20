@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { PorteAlliance } from '../acces/Acces'
+import { PageAccueil } from '../accueil/PageAccueil'
 import { battementFrais, SEUIL_MUET_MS } from '../data/format'
 import { useBots, useHorloge } from '../data/hooks'
 import { datesDe, datesLigue, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
@@ -40,7 +41,10 @@ const TITRES: Record<PageBureau, () => [string, string]> = {
   reglages: () => [t('page.reglages'), 'Ton UID, la langue du site et ton accès.'],
 }
 
-export function AppBureau({ page }: { page: PageBureau }) {
+export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) {
+  // L'accueil (2026-12-20) vit dans la même console ; le contexte garde une page de données.
+  const accueil = demandee === 'accueil'
+  const page: PageBureau = accueil ? 'vs' : demandee
   const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, ouvreLigue, memorise, ouvert } =
     useSelection()
   const [menu, setMenu] = useState(false)
@@ -51,7 +55,7 @@ export function AppBureau({ page }: { page: PageBureau }) {
   const principal = useRef<HTMLElement>(null)
 
   // L'entrée des lignes se rejoue quand la page ou la sélection change.
-  const cleEp = `${page}|${cle}|${ouverte}|${totalLigue}`
+  const cleEp = `${demandee}|${cle}|${ouverte}|${totalLigue}`
   const dernierEp = useRef(cleEp)
   useEffect(() => {
     if (dernierEp.current !== cleEp) {
@@ -83,18 +87,23 @@ export function AppBureau({ page }: { page: PageBureau }) {
 
         <header className="hdr">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="disp" style={{ fontWeight: 700, fontSize: 21, letterSpacing: '.01em' }}>
+            <a href="#accueil" className="disp" title={t('page.accueil')} style={{ fontWeight: 700, fontSize: 21, letterSpacing: '.01em' }}>
               LW<span style={{ color: 'var(--ac)' }}>SCOUT</span>
-            </div>
+            </a>
             <span className="chip" style={{ background: 'color-mix(in srgb,var(--ac) 16%,transparent)', color: 'var(--ac)', gap: 8 }}>
               <span className="dot" />
               LIVE
             </span>
           </div>
+          <a className={`ib acc-maison${accueil ? ' on' : ''}`} href="#accueil" aria-label={t('page.accueil')} title={t('page.accueil')} aria-current={accueil ? 'page' : undefined}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+            </svg>
+          </a>
           <nav aria-label={t('app.pages')} className="seg hnav" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
-            <span className="ind" aria-hidden="true" style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${Math.max(0, i) * 100}%)`, opacity: i < 0 ? 0 : 1 }} />
+            <span className="ind" aria-hidden="true" style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${Math.max(0, i) * 100}%)`, opacity: i < 0 || accueil ? 0 : 1 }} />
             {PAGES.map((p) => (
-              <a key={p} href={`#${p}`} className={`segb disp${p === page ? ' on' : ''}`} aria-current={p === page ? 'page' : undefined}>
+              <a key={p} href={`#${p}`} className={`segb disp${!accueil && p === page ? ' on' : ''}`} aria-current={!accueil && p === page ? 'page' : undefined}>
                 {t(`page.${p}`)}
               </a>
             ))}
@@ -162,6 +171,10 @@ export function AppBureau({ page }: { page: PageBureau }) {
 
         <main ref={principal} style={{ position: 'relative', zIndex: 2, flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
           <div className="pad">
+            {accueil ? (
+              <PageAccueil />
+            ) : (
+            <>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
               <div>
                 <h1 className="disp h1t" style={{ margin: 0, fontSize: 40, lineHeight: 1.05, fontWeight: 700, letterSpacing: '-.01em' }}>
@@ -221,6 +234,8 @@ export function AppBureau({ page }: { page: PageBureau }) {
               <PagePuissanceB />
             ) : (
               <PageTrainB />
+            )}
+            </>
             )}
           </div>
         </main>

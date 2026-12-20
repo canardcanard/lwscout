@@ -121,7 +121,7 @@ export function App() {
         <Toasts />
       </FournisseurAcces>
     )
-  if (cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train')
+  if (cle === 'accueil' || cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train')
     return (
       <FournisseurAcces>
         {telephone ? <AppMobile /> : <AppBureau page={cle} />}

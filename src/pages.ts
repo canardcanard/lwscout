@@ -25,6 +25,7 @@
  * montés, puisque son composant ne l'est pas.
  */
 
+import { PageAccueil } from './accueil/PageAccueil'
 import { t, type Cle } from './i18n'
 import { VueBoucliers } from './vues/VueBoucliers'
 import { VueBots } from './vues/VueBots'
@@ -38,6 +39,7 @@ import { VueTachesSecretes } from './vues/VueTachesSecretes'
 import { VueTrain } from './vues/VueTrain'
 
 export const VUES = [
+  { cle: 'accueil', titre: 'Accueil', rendu: PageAccueil },
   { cle: 'bot', titre: 'État du bot', rendu: VueBots },
   { cle: 'joueurs', titre: 'Joueurs', rendu: VueJoueurs },
   { cle: 'boucliers', titre: 'Boucliers', rendu: VueBoucliers },
@@ -60,6 +62,8 @@ export type CleVue = (typeof VUES)[number]['cle']
  * mémorisé par le navigateur, sans moyen d'en sortir.
  */
 export const PAGES_ACTIVES: Record<CleVue, boolean> = {
+  // La page d'arrivée (demande d'Anthony du 2026-12-20) : VS, Train et événements du jour.
+  accueil: true,
   bot: true,
   joueurs: false,
   boucliers: false,
@@ -76,8 +80,8 @@ export const PAGES_ACTIVES: Record<CleVue, boolean> = {
   reglages: true,
 }
 
-/** Là où le site s'ouvre, et où retombe toute adresse qui ne mène nulle part. */
-export const PAGE_DEFAUT: CleVue = 'vs'
+/** Là où le site s'ouvre, et où retombe toute adresse qui ne mène nulle part : l'accueil (2026-12-20). */
+export const PAGE_DEFAUT: CleVue = 'accueil'
 
 /** Les pages de données actives, dans l'ordre de la barre. Bot et Réglages sont à droite. */
 const ORDRE_BARRE: readonly CleVue[] = [

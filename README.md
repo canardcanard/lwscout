@@ -2,6 +2,22 @@
 
 Console web de LWScout — **VS**, **Dons** et **Puissance** de l'alliance, lus dans Firestore.
 
+## Accueil : la page d'arrivée (2026-12-20)
+
+Le site s'ouvre sur `#accueil` (`src/accueil/`), sur la **semaine en cours** :
+- **VS** : le type de la semaine (Normale / Économique / Push, carte partagée
+  `ui/AlerteSemaine.tsx`), notre total face à l'adversaire, les points du joueur (plafonnés
+  s'il le faut, l'exact en dessous) et son rang, l'objectif du jour ; « Détails → » ouvre le VS.
+- **Train** : le prochain train du joueur (même lecture que la page Train : flotte paramétrée
+  dans le dossier de la ligue précédente), un bouton **Rappel** (événement d'agenda `.ics`
+  avec alerte 10 min avant, par la feuille de partage du téléphone) et, sur Android, un
+  bouton **Réveil** pour un train dans les 24 h ; puis les trains programmés du jour.
+- **Événements du jour** : en construction, un aperçu seulement.
+
+Le joueur est l'UID déclaré dans ce navigateur. Retour à l'accueil : la marque LWScout, la
+maison (pilule du bas sur téléphone, en-tête sur ordinateur). Vers les détails : les liens
+« Détails → » et le chevron en bas de page. Calculs testés dans `accueil.test.ts`.
+
 ## v8 : le site parle douze langues
 
 Français, anglais, espagnol, portugais (Brésil), allemand, italien, russe, turc, japonais,

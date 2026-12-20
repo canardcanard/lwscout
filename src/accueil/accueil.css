@@ -1,0 +1,89 @@
+/*
+ * LA PAGE D'ACCUEIL — montée dans la console téléphone (`.lw`) comme dans celle
+ * d'ordinateur (`.lwd`) : elle en reprend les variables (--ac, --mu, --ln…) et la classe
+ * `.card`, et ne définit que ce qui lui est propre, sous `.acc`.
+ *
+ * Une seule animation, un fondu court à l'arrivée : pas de chiffres qui montent, pas de
+ * glissements empilés (retour d'Anthony du 2026-12-20 sur la fluidité).
+ */
+
+.acc{ --jaune: #ffc857; max-width: 1180px; margin: 0 auto; padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 18px; animation: acc-in .35s ease-out both; }
+@keyframes acc-in{ from{ opacity: 0; } }
+@media (prefers-reduced-motion: reduce){ .acc{ animation: none; } }
+.lwd .acc{ padding: 0; }
+
+.acc-tete{ display: flex; flex-direction: column; gap: 6px; }
+.acc-titre{ margin: 0; font-size: 30px; line-height: 1.1; font-weight: 700; letter-spacing: -.01em; }
+.lwd .acc-titre{ font-size: 40px; }
+.acc-sous{ margin: 0; font-size: 15px; color: var(--mu); }
+
+.acc-grille{ display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+@media (min-width: 760px){ .acc-grille{ grid-template-columns: 1fr 1fr; align-items: stretch; } .acc-grille > :last-child{ grid-column: 1 / -1; } }
+@media (min-width: 1180px){ .acc-grille{ grid-template-columns: 1.15fr 1fr 1fr; } .acc-grille > :last-child{ grid-column: auto; } }
+
+.acc-carte{ padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.acc-carte-tete{ display: flex; align-items: center; gap: 10px; }
+.acc-carte-tete h2{ margin: 0; font-size: 19px; font-weight: 600; flex: 1; min-width: 0; }
+.acc-carte-icone{ flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, transparent); }
+.acc-coin{ flex: none; }
+.acc-carte-corps{ display: flex; flex-direction: column; gap: 12px; }
+.acc-pied{ display: flex; justify-content: flex-end; margin-top: auto; }
+
+.acc-lien{ color: var(--ac); font-weight: 600; font-size: 14px; text-decoration: none; }
+.acc-lien:hover{ text-decoration: underline; }
+.acc-lien-fleche span{ display: inline-block; transition: transform .2s; }
+.acc-lien-fleche:hover span{ transform: translateX(3px); }
+.acc-muet{ margin: 0; font-size: 14px; color: var(--mu); line-height: 1.45; }
+.acc-etiquette{ font-size: 12px; color: var(--mu); font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+
+/* VS ─ le duel */
+.acc-duel{ display: flex; flex-direction: column; gap: 8px; }
+.acc-camp-ligne{ display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0; }
+.acc-camp{ font-size: 15px; font-weight: 600; color: var(--mu); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-score{ font-size: 20px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; }
+.acc-devant{ color: var(--ac); }
+.acc-barre{ height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--rv, #a98bff) 45%, transparent); overflow: hidden; }
+.acc-barre span{ display: block; height: 100%; background: var(--ac); border-radius: 99px; transition: width .6s ease; }
+
+.acc-moi{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); }
+.acc-points{ margin-top: 2px; font-size: 20px; font-weight: 600; }
+.acc-sur{ font-size: 14px; color: var(--mu); font-weight: 500; }
+.acc-objectif{ font-size: 14px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.04); color: var(--mu); }
+.acc-objectif.ok{ color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, transparent); }
+
+/* Train */
+.acc-prochain{ position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); }
+.acc-phrase{ margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+.acc-role{ display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; vertical-align: 2px; color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, transparent); }
+.acc-rappels{ position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.acc-icones{ display: flex; gap: 2px; }
+.acc-icone{ display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--ac); background: none; border: 0; cursor: pointer; transition: background .2s, transform .15s; }
+.acc-icone:hover{ background: rgba(255,255,255,.08); }
+.acc-icone:active{ transform: scale(.9); }
+.acc-prochain .acc-phrase{ padding-right: 8px; }
+.acc-note{ max-width: 180px; text-align: right; font-size: 11px; color: var(--mu); }
+
+.acc-trains{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.acc-train{ display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 2px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--ln); background: rgba(255,255,255,.035); }
+.acc-heure{ grid-row: span 2; font-size: 15px; font-weight: 700; }
+.acc-poste{ display: flex; justify-content: space-between; gap: 10px; font-size: 13px; line-height: 1.35; }
+.acc-poste-role{ color: var(--mu); flex: none; }
+.acc-poste-nom{ font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-poste-nom.moi{ color: var(--ac); }
+
+/* Événements */
+.acc-chantier{ background: color-mix(in srgb, var(--jaune) 16%, transparent); color: var(--jaune); }
+.acc-evs{ display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; opacity: .8; }
+@media (min-width: 760px){ .acc-carte-evs .acc-carte-corps{ flex: 1; min-height: 0; } .acc-carte-evs .acc-evs{ flex: 1; } }
+.acc-ev{ flex: none; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--ln); background: rgba(255,255,255,.035); }
+.acc-ev-heure{ font-size: 16px; font-weight: 700; }
+.acc-ev-nom{ margin-top: 2px; font-size: 14px; color: var(--mu); }
+
+/* Vers les détails */
+.acc-details{ align-self: center; margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 16px; border-radius: 14px; color: var(--mu); font-size: 13px; font-weight: 600; text-decoration: none; transition: color .2s; }
+.acc-details:hover{ color: var(--tx); }
+.acc-details svg{ animation: acc-rebond 2.4s ease-in-out infinite; }
+@keyframes acc-rebond{ 50%{ transform: translateY(3px); } }
+
+/* La maison de l'en-tête d'ordinateur, allumée sur l'accueil. */
+.lwd .acc-maison.on{ color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, transparent); }

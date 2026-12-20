@@ -35,8 +35,8 @@ describe('la mise en sommeil décidée par Canard', () => {
     expect(estActive('puissance')).toBe(true)
   })
 
-  it('ouvre le site sur la page VS', () => {
-    expect(PAGE_DEFAUT).toBe('vs')
+  it('ouvre le site sur la page d’accueil (2026-12-20)', () => {
+    expect(PAGE_DEFAUT).toBe('accueil')
     expect(PAGES_ACTIVES[PAGE_DEFAUT]).toBe(true)
   })
 })
@@ -63,9 +63,9 @@ describe('les routes éteintes ne mènent plus nulle part', () => {
 })
 
 describe('le code des pages éteintes est GARDÉ, pas effacé', () => {
-  it('garde les dix vues dans la table, drapeau ou pas', () => {
+  it('garde les onze vues dans la table, drapeau ou pas', () => {
     expect(VUES.map((v) => v.cle).sort()).toEqual(
-      ['bot', 'boucliers', 'chasse', 'dons', 'joueurs', 'puissance', 'reglages', 'taches', 'train', 'vs'].sort(),
+      ['accueil', 'bot', 'boucliers', 'chasse', 'dons', 'joueurs', 'puissance', 'reglages', 'taches', 'train', 'vs'].sort(),
     )
   })
 
