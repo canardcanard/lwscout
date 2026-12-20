@@ -161,3 +161,9 @@
 .lwd .sc.sc-derog{border-color:color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 10%,transparent)}
 .lwd .sc .sc-ico{flex:none}
 .lwd .sc .sc-crayon{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:7px;color:#fff;pointer-events:none}
+
+/* VS > Total, tablette : une ligne se touche pour afficher le détail par semaine (2026-12-20) */
+.lwd .tr-dep{cursor:pointer}
+.lwd .tr-dep:focus-visible td{outline:none;background:rgba(255,255,255,.07)}
+.lwd .tr.tr-ouvert td{background:color-mix(in srgb,var(--ac) 12%,transparent)}
+.lwd .tb .tr-detail td{height:40px;background:rgba(255,255,255,.025)}
