@@ -6,7 +6,7 @@
  * de la ligue précédente. Membres et Personnalisation restent réservés à l'administration.
  */
 
-import { useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { PorteAdmin, useAcces } from '../acces/Acces'
 import {
   CASES_MAX,
@@ -15,6 +15,7 @@ import {
   MODELES_FLOTTE,
   ROLES,
   attribue,
+  caseJeu,
   cleCase,
   parametrageVide,
   type CaseTrain,
@@ -35,6 +36,8 @@ import { apparait, entreeB, RechercheB, SegB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
 import { TrainVsB } from './TrainVsB'
 import { TitreHoraire } from '../ui/TitreHoraire'
+import { ChoixJoueur } from '../ui/ChoixJoueur'
+import { CONTOUR_ALERTE, PastilleAlerte, useAlerteVs } from '../ui/PastilleAlerte'
 
 type Sous = 'attribution' | 'membres' | 'perso' | 'vs'
 type Semaines = ReturnType<typeof useSemainesVs>['donnees']
@@ -43,7 +46,13 @@ export function PageTrainB() {
   const ctx = useCtx()
   const { admin } = useAcces()
   const vsFlux = useSemainesVs()
-  const ligueR = ctx.ligue - 1
+  // « Ligue suivante » (R4/R5, demande d'Anthony du 2026-12-20) : 0 = la ligue choisie, à la
+  // semaine en cours (le défaut) ; 1 à 4 = la semaine N de la ligue suivante, dont la flotte se
+  // lit dans les classements de la ligue choisie.
+  const [vue, setVue] = useState(0)
+  const suivante = admin && vue > 0
+  const ligueR = suivante ? ctx.ligue : ctx.ligue - 1
+  const semaineF = suivante ? vue : ctx.semaine
   const semainesVs = useMemo(() => vsFlux.donnees.filter((s) => cleAlliance(s) === ctx.cle), [vsFlux.donnees, ctx.cle])
   const [sous, setSous] = useState<Sous>('attribution')
   const [epLocal, setEpLocal] = useState(0)
@@ -73,8 +82,26 @@ export function PageTrainB() {
         />
         {admin && <Sauvegarde alliance={ctx.cle} ligue={sous === 'vs' ? ctx.ligue : ligueR} semaines={semainesVs} />}
       </div>
+      {admin && sous !== 'vs' && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', ...apparait(0) }}>
+          <SegB<number>
+            label="Ligue affichée"
+            largeur="min(100%,620px)"
+            options={[
+              [0, `S${ctx.ligue} · Sem. ${ctx.semaine}`],
+              ...[1, 2, 3, 4].map((n): [number, string] => [n, `S${ctx.ligue + 1} · Sem. ${n}`]),
+            ]}
+            valeur={suivante ? vue : 0}
+            surChoix={(v) => {
+              setVue(v)
+              setEpLocal((e) => e + 1)
+            }}
+          />
+          {suivante && <span style={{ fontSize: 13, color: 'var(--am)' }}>Ligue suivante, visible des R4/R5 seulement</span>}
+        </div>
+      )}
       {sous === 'attribution' ? (
-        <Attribution alliance={ctx.cle} ligue={ligueR} semainesVs={semainesVs} ep={ep} />
+        <Attribution alliance={ctx.cle} ligue={ligueR} semaine={semaineF} semainesVs={semainesVs} ep={ep} />
       ) : sous === 'vs' ? (
         <TrainVsB alliance={ctx.cle} semainesVs={semainesVs} ep={ep} />
       ) : sous === 'membres' ? (
@@ -83,7 +110,7 @@ export function PageTrainB() {
         </PorteAdmin>
       ) : (
         <PorteAdmin quoi={t('admin.quoi-parametrage')}>
-          <Perso alliance={ctx.cle} ligue={ligueR} ep={ep} />
+          <Perso alliance={ctx.cle} ligue={ligueR} semaine={semaineF} semainesVs={semainesVs} ep={ep} />
         </PorteAdmin>
       )}
     </section>
@@ -151,13 +178,13 @@ function TeteGrille({ horaires, puce }: { horaires: string[]; puce?: boolean }) 
  * (ils appartiennent à l'alliance, pas à la ligue) ; dans chaque carte, les deux horaires
  * sont deux blocs nettement écartés, séparés d'un filet.
  */
-function Attribution({ alliance, ligue, semainesVs, ep }: { alliance: string; ligue: number; semainesVs: Semaines; ep: number }) {
+function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string; ligue: number; semaine: number; semainesVs: Semaines; ep: number }) {
   const ctx = useCtx()
   const { admin } = useAcces()
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
   const { classements } = useClassements(alliance, ligue, semainesVs)
-  const s = ctx.semaine
+  const s = semaine
   const iso = isoDeLigue(ligue + 1, s)
   const aujourdhui = jourDeJeu(ctx.maintenant)
 
@@ -340,14 +367,21 @@ function Carte({ children }: { children: ReactNode }) {
   )
 }
 
-function Perso({ alliance, ligue, ep }: { alliance: string; ligue: number; ep: number }) {
-  const ctx = useCtx()
+function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string; ligue: number; semaine: number; semainesVs: Semaines; ep: number }) {
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
   const cases: Record<string, CaseTrain> = p.cases
-  const semaine = ctx.semaine
   const [pinceau, setPinceau] = useState<TypeClassement>('vs')
   const [menu, setMenu] = useState(false)
+  const { classements, membres } = useClassements(alliance, ligue, semainesVs)
+  const joueurs = useMemo(() => {
+    const dehors = new Set(dossier.ineligibles ?? [])
+    return membres.filter((m) => !dehors.has(m.uid))
+  }, [membres, dossier.ineligibles])
+  const alerte = useAlerteVs(p, classements)
+  const [voirAlerte, setVoirAlerte] = useState(false)
+  const [choix, setChoix] = useState<{ cle: string; quoi: string } | null>(null)
+  const fermeChoix = useCallback(() => setChoix(null), [])
   const posees = Object.keys(cases).length
   const iso = isoDeLigue(ligue + 1, semaine)
 
@@ -398,11 +432,19 @@ function Perso({ alliance, ligue, ep }: { alliance: string; ligue: number; ep: n
         </span>
       </div>
       <div className="card trc" style={{ padding: '12px 20px 20px' }}>
-        <div style={{ padding: '10px 0 4px', fontSize: 14, color: 'var(--mu)' }}>
-          <b className="disp" style={{ color: 'var(--tx)', fontSize: 16 }}>
-            {libelleLigue(iso)}
-          </b>{' '}
-          · {datesCourtes(iso)}
+        <div className="pa-ligne" style={{ padding: '10px 0 4px', fontSize: 14, color: 'var(--mu)' }}>
+          <span>
+            <b className="disp" style={{ color: 'var(--tx)', fontSize: 16 }}>
+              {libelleLigue(iso)}
+            </b>{' '}
+            · {datesCourtes(iso)}
+          </span>
+          {alerte.message && <PastilleAlerte ouvert={voirAlerte} surBascule={() => setVoirAlerte(!voirAlerte)} />}
+          {alerte.message && voirAlerte && (
+            <div className="pa-message" role="status">
+              {alerte.message}
+            </div>
+          )}
         </div>
         <TeteGrille horaires={p.horaires} puce />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -424,14 +466,20 @@ function Perso({ alliance, ligue, ep }: { alliance: string; ligue: number; ep: n
                         <span className="role" style={{ fontSize: 11, color: 'var(--mu)', fontWeight: 600 }}>
                           {role}
                         </span>
-                        <button type="button" className="lblb" style={{ color: 'var(--mu)' }} onClick={() => fixeCase(alliance, ligue, cle, { type: pinceau, rang: null })}>
+                        <button type="button" className="lblb" style={{ color: 'var(--mu)' }} onClick={() => fixeCase(alliance, ligue, cle, pinceau === 'jeu' ? caseJeu(null) : { type: pinceau, rang: null })}>
                           + {info(pinceau).lib}
                         </button>
                       </div>
                     )
                   const x = info(c.type)
+                  const quoi = `${majuscule(nomDuJour(j))} · ${role}`
                   return (
-                    <div key={cle} className="slot cell" style={{ background: `color-mix(in srgb,${x.couleur} 11%,transparent)`, boxShadow: `inset 3px 0 0 ${x.couleur}` }}>
+                    <div
+                      key={cle}
+                      className="slot cell"
+                      style={{ background: `color-mix(in srgb,${x.couleur} 11%,transparent)`, boxShadow: `inset 3px 0 0 ${x.couleur}`, ...(alerte.cles.has(cle) ? CONTOUR_ALERTE : {}) }}
+                      title={alerte.cles.has(cle) ? `Vs #${c.rang} : personne à ce rang` : undefined}
+                    >
                       <span className="role" style={{ fontSize: 11, color: 'var(--mu)', fontWeight: 600 }}>
                         {role}
                       </span>
@@ -440,24 +488,32 @@ function Perso({ alliance, ligue, ep }: { alliance: string; ligue: number; ep: n
                         className="lblb"
                         title="Poser le classement choisi"
                         style={{ color: x.couleur }}
-                        onClick={() => c.type !== pinceau && fixeCase(alliance, ligue, cle, { type: pinceau, rang: c.rang })}
+                        onClick={() => c.type !== pinceau && fixeCase(alliance, ligue, cle, pinceau === 'jeu' ? caseJeu(null) : { type: pinceau, rang: c.rang })}
                       >
-                        {x.lib} #
+                        {c.type === 'jeu' ? x.lib : `${x.lib} #`}
                       </button>
-                      <input
-                        className="rk"
-                        type="text"
-                        inputMode="numeric"
-                        value={c.rang ?? ''}
-                        aria-label={`Rang ${x.lib}, ${nomDuJour(j)}, ${role}`}
-                        onChange={(e) => {
-                          const v = e.target.value.replace(/\D/g, '').slice(0, 3)
-                          const n = Number(v)
-                          fixeCase(alliance, ligue, cle, { type: c.type, rang: v && n > 0 ? n : null })
-                        }}
-                      />
-                      <button type="button" className="xb" aria-label="Effacer la case" onClick={() => fixeCase(alliance, ligue, cle, null)}>
-                        ×
+                      {c.type === 'jeu' ? (
+                        <button type="button" className={`pj${c.uid ? ' on' : ''}`} aria-label={`Choisir le joueur, ${quoi}`} title={c.nom ?? 'Choisir un joueur'} onClick={() => setChoix({ cle, quoi })}>
+                          <span dir="auto">{c.nom ?? (c.rang !== null ? `#${c.rang}` : 'Choisir')}</span>
+                        </button>
+                      ) : (
+                        <input
+                          className="rk"
+                          type="text"
+                          inputMode="numeric"
+                          value={c.rang ?? ''}
+                          aria-label={`Rang ${x.lib}, ${nomDuJour(j)}, ${role}`}
+                          onChange={(e) => {
+                            const v = e.target.value.replace(/\D/g, '').slice(0, 3)
+                            const n = Number(v)
+                            fixeCase(alliance, ligue, cle, { type: c.type, rang: v && n > 0 ? n : null })
+                          }}
+                        />
+                      )}
+                      <button type="button" className="xb" aria-label="Effacer la case" title="Effacer la case" onClick={() => fixeCase(alliance, ligue, cle, null)}>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                          <path d="M6 6l12 12M18 6 6 18" />
+                        </svg>
                       </button>
                     </div>
                   )
@@ -467,6 +523,16 @@ function Perso({ alliance, ligue, ep }: { alliance: string; ligue: number; ep: n
           ))}
         </div>
       </div>
+      {choix && (
+        <ChoixJoueur
+          titre="Choisir un joueur"
+          sous={choix.quoi}
+          membres={joueurs}
+          choisi={cases[choix.cle]?.uid}
+          surChoix={(jr) => fixeCase(alliance, ligue, choix.cle, caseJeu(jr))}
+          surFerme={fermeChoix}
+        />
+      )}
     </div>
   )
 }

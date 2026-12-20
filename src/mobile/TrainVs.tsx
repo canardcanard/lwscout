@@ -24,6 +24,7 @@ import {
 } from '../data/train'
 import { VS_JOURS } from '../data/vs'
 import { majuscule, nomDuJour, t, type Cle } from '../i18n'
+import { ScoreDerog } from '../ui/ScoreDerog'
 import { basculeDerogation, fixeEco, fixeMode, fixeObjectif, useDossier, useReglageSemaine } from '../reglages/train'
 import { toast } from '../ui/Toast'
 import { entree, plie, Recherche, Seg } from './briques'
@@ -216,10 +217,10 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
           const c = l.jours[jour]
           const sansReleve = c.brut === null
           return (
-            <label
+            <div
               key={`${l.uid}|${ctx.ep}|${jour}`}
               className="row"
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', ...entree(actif, ctx.ep, Math.min(k, 12) * 35) }}
+              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 10px 10px 14px', ...entree(actif, ctx.ep, Math.min(k, 12) * 35) }}
             >
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span dir="auto" style={{ display: 'block', fontWeight: 600, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -229,18 +230,13 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
                   <span style={{ fontSize: 12, color: 'var(--mu)' }}>{t('train.score-brut', { n: nombre(c.brut) })}</span>
                 )}
               </span>
-              <span className={`mono ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}`} style={{ fontSize: 16, fontWeight: 600, color: c.atteint === null ? 'var(--mu)' : undefined }}>
-                {c.retenu === null ? '—' : nombre(c.retenu)}
-              </span>
-              <input
-                type="checkbox"
-                className="derog"
-                checked={c.derogation}
-                disabled={!admin || sansObjectif || sansReleve}
-                aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(jour) })}
-                onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, jour)}
+              <ScoreDerog
+                c={c}
+                modifiable={admin && !sansObjectif && !sansReleve}
+                label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(jour) })}
+                surClic={() => basculeDerogation(alliance, ligue, iso, l.uid, jour)}
               />
-            </label>
+            </div>
           )
         })}
       </div>
@@ -256,3 +252,4 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
     </>
   )
 }
+

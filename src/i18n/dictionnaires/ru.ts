@@ -344,7 +344,7 @@ export const ru: Record<Cle, string> = {
   'train.manque': 'цель не достигнута',
   'train.derog-sans-releve': 'День не записан: пока нечего исключать.',
   'train.derog-sans-objectif': 'В этот день нет цели: нечего исключать.',
-  'train.derog': 'Исключение: засчитать не меньше минимальной цели дня',
+  'train.derog': 'Исключение: щелчок по очкам засчитывает цель дня, сами очки не меняются',
   'train.derog-label': 'Исключение {nom} {jour}',
   'train.avant-plafond': '{n} до потолка недели',
   'train.plafonne': 'ограничено',

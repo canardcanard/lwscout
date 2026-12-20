@@ -372,7 +372,7 @@ function useLectureDossier(alliance: string, ligue: number): [EtatSauvegarde, (e
           message: code.endsWith('permission-denied')
             ? 'Lecture de `train` refusée par les règles Firestore : la collection n’est pas ' +
               'encore déployée. Le brouillon de ce navigateur est affiché.'
-            : `Lecture du dossier enregistré impossible — ${expliqueErreur(err)}`,
+            : 'La ligue est inexistante en base, aucune attribution possible.',
         })
       })
     return () => {

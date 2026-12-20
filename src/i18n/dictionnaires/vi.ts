@@ -342,7 +342,7 @@ export const vi: Record<Cle, string> = {
   'train.manque': 'chưa đạt mục tiêu',
   'train.derog-sans-releve': 'Ngày chưa ghi nhận: chưa có gì để áp dụng ngoại lệ.',
   'train.derog-sans-objectif': 'Ngày đó không có mục tiêu: không có gì để áp dụng ngoại lệ.',
-  'train.derog': 'Ngoại lệ: tính ít nhất bằng mục tiêu tối thiểu của ngày',
+  'train.derog': 'Ngoại lệ: nhấn vào điểm để công nhận mục tiêu của ngày; điểm giữ nguyên',
   'train.derog-label': 'Ngoại lệ {nom} {jour}',
   'train.avant-plafond': '{n} trước giới hạn tuần',
   'train.plafonne': 'đã giới hạn',

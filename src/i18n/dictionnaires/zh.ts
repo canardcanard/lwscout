@@ -328,7 +328,7 @@ export const zh: Record<Cle, string> = {
   'train.manque': '未達目標',
   'train.derog-sans-releve': '未紀錄的日子：目前沒有可例外的內容。',
   'train.derog-sans-objectif': '當天沒有目標：沒有可例外的內容。',
-  'train.derog': '例外：至少以當天的最低目標計算',
+  'train.derog': '例外：點擊分數即視為達成當天目標，分數保持不變',
   'train.derog-label': '例外 {nom} {jour}',
   'train.avant-plafond': '週上限前為 {n}',
   'train.plafonne': '已達上限',

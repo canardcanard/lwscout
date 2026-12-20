@@ -347,7 +347,7 @@ export const de: Record<Cle, string> = {
   'train.manque': 'Ziel verfehlt',
   'train.derog-sans-releve': 'Tag nicht erfasst: vorerst keine Ausnahme möglich.',
   'train.derog-sans-objectif': 'Kein Ziel an diesem Tag: keine Ausnahme nötig.',
-  'train.derog': 'Ausnahme: mindestens das Mindestziel des Tages zählen',
+  'train.derog': 'Ausnahme: ein Klick auf die Punktzahl bestätigt das Tagesziel, die Punktzahl bleibt unverändert',
   'train.derog-label': 'Ausnahme {nom} {jour}',
   'train.avant-plafond': '{n} vor der Wochenobergrenze',
   'train.plafonne': 'begrenzt',

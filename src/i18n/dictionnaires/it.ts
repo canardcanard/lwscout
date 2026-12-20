@@ -346,7 +346,7 @@ export const it: Record<Cle, string> = {
   'train.manque': 'obiettivo mancato',
   'train.derog-sans-releve': 'Giorno non rilevato: per ora nulla da derogare.',
   'train.derog-sans-objectif': 'Nessun obiettivo quel giorno: nulla da derogare.',
-  'train.derog': 'Deroga: contare almeno l’obiettivo minimo del giorno',
+  'train.derog': 'Deroga: un clic sul punteggio convalida l’obiettivo del giorno; il punteggio resta invariato',
   'train.derog-label': 'Deroga {nom} {jour}',
   'train.avant-plafond': '{n} prima del tetto della settimana',
   'train.plafonne': 'limitato',

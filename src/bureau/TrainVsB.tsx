@@ -32,6 +32,7 @@ import { basculeDerogation, fixeEco, fixeMode, fixeObjectif, useDossier, useRegl
 import { toast } from '../ui/Toast'
 import { apparait, entreeB, lueur, RechercheB, SegB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
+import { ScoreDerog } from '../ui/ScoreDerog'
 
 type SousVs = 'objectifs' | 'semaines'
 
@@ -238,37 +239,19 @@ function Semaine({ alliance, ligue, semaine, ep }: { alliance: string; ligue: nu
                   const sansReleve = c.brut === null
                   return (
                     <td key={i} style={{ padding: '0 8px', textAlign: 'right' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <span
-                          className={`mono ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}`}
-                          style={{ fontSize: 13, color: c.atteint === null ? 'var(--mu)' : undefined }}
-                          title={
-                            c.brut === null
-                              ? t('train.jour-non-releve')
-                              : t('train.score-brut', { n: nombre(c.brut) }) +
-                                (c.atteint === null ? '' : c.atteint ? ` · ${t('train.atteint')}` : ` · ${t('train.manque')}`)
-                          }
-                        >
-                          {c.retenu === null ? '—' : nombre(c.retenu)}
-                        </span>
-                        <input
-                          type="checkbox"
-                          className="derog"
-                          checked={c.derogation}
-                          disabled={!admin || sansObjectif || sansReleve}
-                          title={
-                            !admin
-                              ? t('train.verrou')
-                              : sansReleve
-                                ? t('train.derog-sans-releve')
-                                : sansObjectif
-                                  ? t('train.derog-sans-objectif')
-                                  : t('train.derog')
-                          }
-                          aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(i) })}
-                          onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
-                        />
-                      </span>
+                      <ScoreDerog
+                        c={c}
+                        modifiable={admin && !sansObjectif && !sansReleve}
+                        title={
+                          c.brut === null
+                            ? t('train.jour-non-releve')
+                            : t('train.score-brut', { n: nombre(c.brut) }) +
+                              (c.atteint === null ? '' : c.atteint ? ` · ${t('train.atteint')}` : ` · ${t('train.manque')}`) +
+                              (!admin ? '' : sansObjectif ? ` · ${t('train.derog-sans-objectif')}` : ` · ${t('train.derog')}`)
+                        }
+                        label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(i) })}
+                        surClic={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
+                      />
                     </td>
                   )
                 })}
@@ -300,6 +283,7 @@ function Semaine({ alliance, ligue, semaine, ep }: { alliance: string; ligue: nu
           </b>
         </span>
       </div>
+      {admin && <div style={{ padding: '0 20px 14px', fontSize: 13, color: 'var(--mu)' }}>{t('train.derog')}</div>}
     </div>
   )
 }

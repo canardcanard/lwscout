@@ -343,7 +343,7 @@ export const en: Record<Cle, string> = {
   'train.manque': 'goal missed',
   'train.derog-sans-releve': 'Day not recorded: nothing to except yet.',
   'train.derog-sans-objectif': 'No goal that day: nothing to except.',
-  'train.derog': 'Exception: count at least the day’s minimum goal',
+  'train.derog': 'Exception: click a score to validate the day’s goal; the score itself is unchanged',
   'train.derog-label': 'Exception {nom} {jour}',
   'train.avant-plafond': '{n} before the week cap',
   'train.plafonne': 'capped',

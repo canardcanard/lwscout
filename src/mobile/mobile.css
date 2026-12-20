@@ -272,3 +272,32 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .roue-alliance-ligne small{ font-size: 11px; font-weight: 500; color: var(--mu); }
 /* Le contenu du sélecteur descend un peu sous l'en-tête. */
 .lw-plein .plein-corps{ justify-content: flex-start; padding-top: 40px; }
+/* Train > Vs > Semaines : le score se touche pour valider l'objectif (2026-12-20) */
+.lw .sc{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:600;padding:9px 12px;border-radius:12px;border:1px solid transparent;line-height:1}
+.lw .sc-btn{background:rgba(255,255,255,.05);border-color:var(--ln);transition:background .2s,transform .15s}
+.lw .sc-btn:active{transform:scale(.94);background:rgba(255,255,255,.1)}
+.lw .sc-derog{background:color-mix(in srgb,var(--ac) 14%,transparent);border-color:color-mix(in srgb,var(--ac) 40%,transparent)}
+/* Personnalisation (2026-12-20) : deux cases par ligne, la croix plus grosse collée à droite, le sélecteur de joueur des cases Jeu */
+.lw .deux-perso{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lw .cellule{position:relative}
+.lw .cellule-saisie .xb{display:grid;place-items:center;width:40px;height:40px;margin-left:auto;margin-right:-6px;border-radius:12px}
+.lw .cellule-saisie .xb:active{background:rgba(255,122,122,.16);color:#ff8f8f}
+.lw .pj{flex:1;min-width:0;height:40px;padding:0 8px;border-radius:10px;border:1px dashed var(--ln);background:rgba(0,0,0,.28);color:var(--mu);font:600 13px 'LW Inter',system-ui,sans-serif;text-align:left}
+.lw .pj span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw .pj.on{border-style:solid;color:var(--tx)}
+.lw .pj:active{background:rgba(0,0,0,.4)}
+/* 2026-12-20 (suite) : crayon vert de la dérogation ; rang et joueur de même largeur, joueur centré */
+.lw .sc-crayon{color:var(--ac);flex:none}
+.lw .cellule-saisie .rk,.lw .cellule-saisie .pj{flex:1 1 0;min-width:0;width:0}
+.lw .pj.on{text-align:center}
+.lw .cellule-saisie .lblb{flex:none;width:46px;text-align:left}
+.lw .cellule-saisie .lblb{width:38px}
+.lw .cellule-saisie .pj{text-align:center}
+.lw .cellule-saisie .xb{width:36px}
+/* Score sous l'objectif : bouton entouré, croix rouge ; dérogation : coche verte + crayon blanc à l'extérieur (2026-12-20) */
+.lw .sc{position:relative;border:1px solid transparent}
+.lw .sc.sc-action{background:transparent}
+.lw .sc.sc-manque{border-color:rgba(255,122,122,.5)}
+.lw .sc.sc-derog{border-color:color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.lw .sc .sc-ico{flex:none}
+.lw .sc .sc-crayon{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:7px;color:#fff;pointer-events:none}
