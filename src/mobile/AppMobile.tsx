@@ -9,11 +9,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PorteAlliance } from '../acces/Acces'
-import { datesDe, datesLigue, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
-import { libelleAllianceSuivie } from '../data/membres'
 import { t } from '../i18n'
-import { choisisSemaine } from '../reglages/semaineLigue'
-import { reduit, Seg } from './briques'
+import { reduit } from './briques'
+import { NavHaut } from './NavHaut'
 import { PageDons } from './PageDons'
 import { PagePuissance } from './PagePuissance'
 import { PageTrain } from './PageTrain'
@@ -33,24 +31,54 @@ const ICONES: Record<PageMobile, string> = {
   train: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
 }
 
+const ICONE_ACCUEIL = 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'
+
+const hashCourant = () => window.location.hash.replace('#', '')
+
 const pageDuHash = (): PageMobile => {
-  const h = window.location.hash.replace('#', '')
+  const h = hashCourant()
   return (PAGES_MOBILE as readonly string[]).includes(h) ? (h as PageMobile) : 'vs'
 }
 
 export function AppMobile() {
-  const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, ouvreLigue, memorise, ouvert } =
+  const { maintenant, alliances, alliance, cle, semainesDe, courante, ouverte, ici, ligues, memorise, ouvert } =
     useSelection()
   const [page, setPage] = useState<PageMobile>(pageDuHash)
   const [totalLigue, setTotalLigue] = useState(false)
-  const [feuille, setFeuille] = useState(false)
+  // L'accueil (`#accueil`) se pose PAR-DESSUS les pages : elles gardent leur position.
+  const [surAccueil, setSurAccueil] = useState(() => hashCourant() === 'accueil')
   const [ep, setEp] = useState(0)
   const racine = useRef<HTMLDivElement>(null)
   const pager = useRef<HTMLDivElement>(null)
+  const bas = useRef<HTMLElement>(null)
   const index = useRef(PAGES_MOBILE.indexOf(page))
+  const surAccueilRef = useRef(surAccueil)
+  surAccueilRef.current = surAccueil
+  const finDefile = useRef(0)
 
-  // L'entrée des lignes se rejoue quand la page ou la sélection change.
-  const cleEp = `${page}|${cle}|${ouverte}|${totalLigue}`
+  useEffect(() => {
+    // Lu au tour suivant : l'ossature (`App.tsx`) a pu réécrire une adresse qu'elle ne sert pas.
+    const surHash = () => window.setTimeout(lisHash, 0)
+    const lisHash = () => {
+      const h = hashCourant()
+      setSurAccueil(h === 'accueil')
+      const i = (PAGES_MOBILE as readonly string[]).indexOf(h)
+      if (i >= 0 && i !== index.current) {
+        index.current = i
+        setPage(PAGES_MOBILE[i])
+        const pg = pager.current
+        if (pg) pg.scrollTo({ left: i * pg.clientWidth, behavior: 'auto' })
+      }
+    }
+    window.addEventListener('hashchange', surHash)
+    return () => window.removeEventListener('hashchange', surHash)
+  }, [])
+
+  // Les entrées (lignes, barres, chiffres) ne se rejouent QUE quand la SÉLECTION change —
+  // jamais en passant d'une page à l'autre : glisser de VS à Dons doit rester un seul
+  // mouvement, sans dix animations qui démarrent en même temps (retour d'Anthony,
+  // 2026-12-20 : « aucune saccade, que de la fluidité »).
+  const cleEp = `${cle}|${ouverte}|${totalLigue}`
   const dernierEp = useRef(cleEp)
   useEffect(() => {
     if (dernierEp.current !== cleEp) {
@@ -59,13 +87,25 @@ export function AppMobile() {
     }
   }, [cleEp])
 
-  // La position des pages pilote la pastille du bas et l'effet de profondeur.
+  // La position des pages pilote la pastille du bas et le fondu des pages voisines.
+  // ⚠️ On écrit sur QUATRE éléments seulement (la pastille et les pages), jamais une
+  // variable sur la racine : une variable CSS héritée fait recalculer le style de TOUTE la
+  // page à chaque image du glissement — c'était la saccade.
   const syncP = useCallback(() => {
     const pg = pager.current
-    const r = racine.current
-    if (!pg || !r) return
-    r.style.setProperty('--p', Math.max(0, Math.min(3, pg.scrollLeft / (pg.clientWidth || 1))).toFixed(3))
+    if (!pg) return
+    const p = Math.max(0, Math.min(3, pg.scrollLeft / (pg.clientWidth || 1)))
+    bas.current?.style.setProperty('--p', p.toFixed(3))
+    const pages = pg.children
+    for (let k = 0; k < pages.length; k++) {
+      const contenu = pages[k].firstElementChild as HTMLElement | null
+      if (contenu) contenu.style.opacity = (1 - Math.min(1, Math.abs(p - k)) * 0.5).toFixed(3)
+    }
   }, [])
+
+  useLayoutEffect(() => {
+    syncP()
+  }, [surAccueil, syncP])
 
   useLayoutEffect(() => {
     const pg = pager.current
@@ -81,6 +121,11 @@ export function AppMobile() {
 
   const surDefile = () => {
     syncP()
+    // Le décor animé du fond se met en pause pendant le glissement : une image de moins à
+    // recomposer sous les flous de l'en-tête et de la barre du bas.
+    racine.current?.classList.add('defile')
+    window.clearTimeout(finDefile.current)
+    finDefile.current = window.setTimeout(() => racine.current?.classList.remove('defile'), 160)
     const pg = pager.current
     if (!pg) return
     const i = Math.max(0, Math.min(3, Math.round(pg.scrollLeft / (pg.clientWidth || 1))))
@@ -93,15 +138,22 @@ export function AppMobile() {
 
   const va = (i: number) => {
     const pg = pager.current
+    if (surAccueilRef.current) {
+      // Depuis l'accueil : la page s'ouvre directement, sans traverser les autres.
+      window.history.replaceState(null, '', `#${PAGES_MOBILE[i]}`)
+      setSurAccueil(false)
+      index.current = i
+      setPage(PAGES_MOBILE[i])
+      if (pg) pg.scrollTo({ left: i * pg.clientWidth, behavior: 'auto' })
+      return
+    }
     if (pg) pg.scrollTo({ left: i * pg.clientWidth, behavior: reduit() ? 'auto' : 'smooth' })
   }
 
-  useEffect(() => {
-    if (!feuille) return
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && setFeuille(false)
-    document.addEventListener('keydown', k)
-    return () => document.removeEventListener('keydown', k)
-  }, [feuille])
+  const versAccueil = () => {
+    if (hashCourant() !== 'accueil') window.location.hash = 'accueil'
+    setSurAccueil(true)
+  }
 
   const ctx: Contexte = {
     alliance,
@@ -116,14 +168,6 @@ export function AppMobile() {
     totalLigue,
   }
 
-  const etiquette = [
-    alliance?.tag || alliance?.nom || '—',
-    ici.ligue ? `S${ici.ligue}` : '',
-    totalLigue && page === 'vs' ? t('commun.total') : t('contexte.sem', { n: ici.semaine }),
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
   return (
     <Ctx.Provider value={ctx}>
       <div className="lw" ref={racine}>
@@ -133,39 +177,27 @@ export function AppMobile() {
           <div className="blob b3" />
         </div>
 
-        <header className="tete">
-          <div className="m-marque">
-            <div className="disp marque-nom">
-              LW<span>SCOUT</span>
-            </div>
-            <span className="chip m-badge-live">
-              <span className="dot" />
-              LIVE
-            </span>
-          </div>
-          <button type="button" className="ctx" aria-haspopup="dialog" onClick={() => setFeuille(true)}>
-            <span className="ctx-trait" />
-            {etiquette}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m6 9 6 6 6-6" />
-            </svg>
-          </button>
-        </header>
+        <NavHaut
+          page={page}
+          alliances={alliances}
+          alliance={alliance}
+          ligues={ligues}
+          ligue={ici.ligue}
+          semaine={ici.semaine}
+          totalLigue={totalLigue}
+          semainesDe={semainesDe}
+          surTotal={setTotalLigue}
+          memorise={memorise}
+        />
 
         {ouvert ? (
           <div className="pager scr" ref={pager} onScroll={surDefile}>
-            {PAGES_MOBILE.map((p, i) => (
+            {PAGES_MOBILE.map((p) => (
               <section
                 key={p}
                 className="pg"
                 aria-label={t(`page.${p}`)}
-                style={
-                  {
-                    '--d': `min(1,max(var(--p) - ${i},${i} - var(--p)))`,
-                    '--hx': `calc(var(--p) - ${i})`,
-                    ...(p === 'train' ? { display: 'flex', flexDirection: 'column', overflow: 'hidden' } : {}),
-                  } as React.CSSProperties
-                }
+                style={p === 'train' ? { display: 'flex', flexDirection: 'column', overflow: 'hidden' } : undefined}
               >
                 {p === 'vs' ? <PageVs /> : p === 'dons' ? <PageDons /> : p === 'puissance' ? <PagePuissance /> : <PageTrain />}
               </section>
@@ -181,16 +213,33 @@ export function AppMobile() {
           </div>
         )}
 
-        <nav className="bas" aria-label={t('app.pages')}>
+        {surAccueil && (
+          <div className="accueil-couche scr">
+            {null /* ACCUEIL : rendre <PageAccueil /> ici (fil « page d'accueil ») */}
+          </div>
+        )}
+
+        <nav className={`bas${surAccueil ? ' accueil' : ''}`} ref={bas} aria-label={t('app.pages')}>
           <span className="bas-pastille" aria-hidden="true">
             <span />
           </span>
+          <button
+            type="button"
+            className={`tab tab-accueil${surAccueil ? ' on' : ''}`}
+            aria-current={surAccueil ? 'page' : undefined}
+            aria-label={t('nav.accueil')}
+            onClick={versAccueil}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={ICONE_ACCUEIL} />
+            </svg>
+          </button>
           {PAGES_MOBILE.map((p, i) => (
             <button
               key={p}
               type="button"
-              className={`tab${page === p ? ' on' : ''}`}
-              aria-current={page === p ? 'page' : undefined}
+              className={`tab${!surAccueil && page === p ? ' on' : ''}`}
+              aria-current={!surAccueil && page === p ? 'page' : undefined}
               onClick={() => va(i)}
             >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -201,78 +250,6 @@ export function AppMobile() {
           ))}
         </nav>
 
-        {feuille && (
-          <div className="m-voile">
-            <button type="button" className="m-voile-fond" aria-label={t('mobile.fermer')} onClick={() => setFeuille(false)} />
-            <div className="feuille" role="dialog" aria-label={t('contexte.titre')}>
-              <div className="poignee" aria-hidden="true" />
-              <div className="feuille-titre">{t('contexte.titre')}</div>
-              {alliances.length > 0 && (
-                <>
-                  <div className="rubrique">{t('commun.alliance')}</div>
-                  <div className="pile" style={{ gap: 6 }}>
-                    {alliances.map((a) => {
-                      const on = a.cle === cle
-                      const n = semainesDe(a.cle).length
-                      return (
-                        <button
-                          key={a.cle}
-                          type="button"
-                          role="radio"
-                          aria-checked={on}
-                          className="alliance-choix"
-                          style={{
-                            borderColor: on ? 'var(--ac)' : 'var(--ln)',
-                            background: on ? 'rgba(255,255,255,.07)' : 'transparent',
-                          }}
-                          onClick={() => memorise(a.cle)}
-                        >
-                          <span>
-                            {libelleAllianceSuivie(a)}
-                            <small>{t('mobile.n-semaines', { n })}</small>
-                          </span>
-                          <span style={{ color: 'var(--ac)', fontSize: 18, opacity: on ? 1 : 0, transition: 'opacity .3s' }}>●</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </>
-              )}
-              <div className="ligue-semaine" style={{ gridTemplateColumns: `${Math.max(2, ligues.length) * 48}px 1fr` }}>
-                <div>
-                  <div className="rubrique">{t('ligue.ligue')}</div>
-                  <Seg<number>
-                    label={t('ligue.ligue')}
-                    mono
-                    options={ligues.map((l): [number, string] => [l, `S${l}`])}
-                    valeur={ici.ligue}
-                    surChoix={ouvreLigue}
-                  />
-                </div>
-                <div style={{ minWidth: 0 }}>
-                  <div className="rubrique" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {t('mobile.semaine-dates', { dates: totalLigue ? datesLigue(ici.ligue) : datesDe(ouverte) })}
-                  </div>
-                  <Seg<number>
-                    label={t('ligue.semaine-de-la-ligue')}
-                    options={[
-                      ...Array.from({ length: SEMAINES_PAR_LIGUE }, (_, i): [number, string] => [i + 1, `S${i + 1}`]),
-                      [0, t('mobile.total-court')],
-                    ]}
-                    valeur={totalLigue ? 0 : ici.semaine}
-                    surChoix={(s) => {
-                      setTotalLigue(s === 0)
-                      if (s > 0) choisisSemaine(isoDeLigue(ici.ligue, s))
-                    }}
-                  />
-                </div>
-              </div>
-              <button type="button" className="termine" onClick={() => setFeuille(false)}>
-                {t('contexte.termine')}
-              </button>
-            </div>
-          </div>
-        )}
       </div>
     </Ctx.Provider>
   )

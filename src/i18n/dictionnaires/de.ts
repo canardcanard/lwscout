@@ -99,6 +99,22 @@ export const de: Record<Cle, string> = {
 
   'contexte.termine': "Fertig",
 
+  'nav.accueil': 'Start',
+
+  'nav.choisir': 'Liga und Woche wählen',
+
+  'nav.ligue-semaine': 'Liga und Woche',
+
+  'nav.type-normale': 'Normal',
+
+  'nav.type-eco': 'Eco',
+
+  'nav.type-push': 'Push',
+
+  'nav.annuler': 'Abbrechen',
+
+  'nav.valider': 'Bestätigen',
+
   'vs.part-alliance': "Anteil der Allianz",
   'semaine.type-normale': 'Normale Woche',
   'semaine.type-eco': 'Sparwoche',

@@ -99,6 +99,22 @@ export const ru: Record<Cle, string> = {
 
   'contexte.termine': "Готово",
 
+  'nav.accueil': 'Главная',
+
+  'nav.choisir': 'Выбрать лигу и неделю',
+
+  'nav.ligue-semaine': 'Лига и неделя',
+
+  'nav.type-normale': 'Обычная',
+
+  'nav.type-eco': 'Эко',
+
+  'nav.type-push': 'Пуш',
+
+  'nav.annuler': 'Отмена',
+
+  'nav.valider': 'Готово',
+
   'vs.part-alliance': "Доля альянса",
   'semaine.type-normale': 'Обычная неделя',
   'semaine.type-eco': 'Экономная неделя',

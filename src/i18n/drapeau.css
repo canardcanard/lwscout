@@ -1,0 +1,12 @@
+/* Le bouton drapeau des en-têtes et sa liste (i18n/Drapeau.tsx). */
+.drapeau{display:block;flex:none;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.drp{position:relative;display:inline-flex}
+.drp-bouton{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#9aa6b8;cursor:pointer;font:inherit;transition:background .2s,border-color .2s}
+.drp-bouton:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+.drp-bouton:focus-visible{outline:2px solid #34f5a4;outline-offset:2px}
+.drp-liste{position:absolute;z-index:50;top:calc(100% + 8px);right:0;margin:0;padding:6px;list-style:none;min-width:200px;max-height:min(70vh,520px);overflow-y:auto;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:#141b27;box-shadow:0 24px 60px rgba(0,0,0,.55);animation:drp-entree .18s ease-out both}
+.drp-liste button{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:none;color:#eef2f7;font:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.drp-liste button:hover{background:rgba(255,255,255,.07)}
+.drp-liste button[aria-selected="true"]{background:rgba(52,245,164,.12);color:#34f5a4}
+@keyframes drp-entree{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){.drp-liste{animation:none}}
