@@ -99,37 +99,7 @@ function CarteUidR() {
 
   return (
     <Carte titre={t('acces.ton-uid-court')} sous="Tes UID de joueur : chacun ouvre son alliance sur le site." icone={<IconeId />}>
-      {liste.length > 0 ? (
-        <div className="rf-uids">
-          {liste.map((u) => {
-            const e = etatDe(u)
-            return (
-              <div key={u} className="rf-uid-ligne">
-                <span className={`rf-pastille ${e.ton}`} />
-                <span style={{ minWidth: 0, flex: 1 }}>
-                  <span className="rf-uid-num">{u}</span>
-                  <span className="rf-membre-sous" dir="auto">
-                    {e.texte}
-                  </span>
-                </span>
-                <button type="button" className="rf-retire" aria-label={`Retirer l’UID ${u}`} title="Retirer" onClick={() => retireUid(u)}>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6L6 18" />
-                  </svg>
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="rf-etat">
-          <span className="rf-pastille ambre" />
-          <span style={{ fontSize: 14, lineHeight: 1.45 }}>{t('acces.sans-uid')}</span>
-        </div>
-      )}
-
       <form
-        style={{ marginTop: 14 }}
         onSubmit={(e) => {
           e.preventDefault()
           ajouteUid()
@@ -163,6 +133,35 @@ function CarteUidR() {
           </span>
         </div>
       </form>
+
+      {liste.length > 0 ? (
+        <div className="rf-uids" style={{ marginTop: 14 }}>
+          {liste.map((u) => {
+            const e = etatDe(u)
+            return (
+              <div key={u} className="rf-uid-ligne">
+                <span className={`rf-pastille ${e.ton}`} />
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span className="rf-uid-num">{u}</span>
+                  <span className="rf-membre-sous" dir="auto">
+                    {e.texte}
+                  </span>
+                </span>
+                <button type="button" className="rf-retire" aria-label={`Retirer l’UID ${u}`} title="Retirer" onClick={() => retireUid(u)}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="rf-etat" style={{ marginTop: 14 }}>
+          <span className="rf-pastille ambre" />
+          <span style={{ fontSize: 14, lineHeight: 1.45 }}>{t('acces.sans-uid')}</span>
+        </div>
+      )}
 
       <p className="rf-aide">
         Plusieurs UID donnent une vue combinée : chacun ouvre son alliance, avec ses droits
