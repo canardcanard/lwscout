@@ -376,7 +376,7 @@ function CarteTrain({
     <Carte
       titre={t('accueil.train')}
       vers="train"
-      icone={<Svg d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4" />}
+      icone={<Svg d="M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 11h16M12 3v8M8 19l-2 3M16 19l2 3M8 15h.01M16 15h.01" />}
       pied={
         <a className="acc-lien acc-lien-fleche" href="#train">
           {t('accueil.details')} <span aria-hidden="true">→</span>
