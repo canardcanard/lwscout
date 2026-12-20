@@ -34,11 +34,14 @@ export function Roue<T extends string | number>({
   options,
   valeur,
   surChoix,
+  compacte,
 }: {
   label: string
   options: OptionRoue<T>[]
   valeur: T
   surChoix: (v: T) => void
+  /** Trois lignes visibles au lieu de cinq. */
+  compacte?: boolean
 }) {
   const boite = useRef<HTMLDivElement>(null)
   const minuterie = useRef(0)
@@ -83,7 +86,7 @@ export function Roue<T extends string | number>({
   }
 
   return (
-    <div className="roue">
+    <div className={`roue${compacte ? ' compacte' : ''}`}>
       <div className="roue-bande" aria-hidden="true" />
       <div
         ref={boite}

@@ -19,7 +19,7 @@
 
 import { useCallback, useMemo, useState } from 'react'
 import { datesDe, datesLigue, isoDeLigue, ligueDe, SEMAINES_PAR_LIGUE } from '../data/ligue'
-import { libelleAllianceSuivie, type AllianceSuivie } from '../data/membres'
+import { type AllianceSuivie } from '../data/membres'
 import { typeSemaine, type TypeSemaine } from '../data/train'
 import { LANGUES, estLangue, infoLangue, t, type Cle, type Langue } from '../i18n'
 import { Drapeau, useLangueAuto } from '../i18n/Drapeau'
@@ -65,9 +65,7 @@ export function NavHaut({
   const [langues, setLangues] = useState(false)
   const { langue } = useLangue()
   const cle = alliance?.cle ?? ''
-  const dossier = useDossierLu(cle, ligue)
   const total = totalLigue && page === 'vs'
-  const type = typeDeReglage(dossier.semaines[isoDeLigue(ligue, semaine)])
 
   return (
     <header className="tete">
@@ -87,18 +85,11 @@ export function NavHaut({
         <span className="champ-semaine-texte">
           {ligue ? (
             <>
-              <b>S{ligue}</b>
+              <b>{(alliance?.tag || alliance?.nom || '—').slice(0, 4)}</b>
               <i aria-hidden="true">|</i>
-              {total ? (
-                t('commun.total')
-              ) : (
-                <>
-                  <span className="long">{t('ligue.semaine-n', { n: semaine })}</span>
-                  <span className="court">{t('contexte.sem', { n: semaine })}</span>
-                  <i aria-hidden="true">|</i>
-                  <span className={`champ-type ${type}`}>{t(CLE_TYPE[type])}</span>
-                </>
-              )}
+              <span>S{ligue}</span>
+              <i aria-hidden="true">|</i>
+              {total ? t('commun.total') : t('contexte.sem', { n: semaine })}
             </>
           ) : (
             '—'
@@ -206,25 +197,41 @@ function ChoixSemaine({
     ...(page === 'vs' ? [{ valeur: 0, libelle: t('commun.total') }] : []),
   ]
   const sv = optSemaines.some((o) => o.valeur === s) ? s : 1
+  const typeChoisi = sv === 0 ? null : typeDeReglage(dossier.semaines[isoDeLigue(l, sv)])
 
   return (
     <PleinEcran titre={t('nav.ligue-semaine')} surFermer={surFermer} surValider={() => surValider(cle, l, sv)}>
-      {alliances.length > 1 && (
-        <div className="plein-alliances scr" role="radiogroup" aria-label={t('commun.alliance')}>
-          {alliances.map((a) => (
-            <button
-              key={a.cle}
-              type="button"
-              role="radio"
-              aria-checked={a.cle === cle}
-              className={`plein-alliance${a.cle === cle ? ' on' : ''}`}
-              onClick={() => setCle(a.cle)}
-            >
-              {libelleAllianceSuivie(a)}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* La roue des alliances, au-dessus du résumé : tag en gros, nom complet dessous. */}
+      <div className="roue-col roue-alliance">
+        <div className="rubrique">{t('commun.alliance')}</div>
+        <Roue<string>
+          label={t('commun.alliance')}
+          compacte
+          options={alliances.map((a) => ({
+            valeur: a.cle,
+            libelle: (
+              <span className="roue-alliance-ligne">
+                <b>{a.tag || a.nom || '—'}</b>
+                {a.nom && a.tag ? <small>{a.nom}</small> : null}
+              </span>
+            ),
+          }))}
+          valeur={cle}
+          surChoix={setCle}
+        />
+      </div>
+      {/* Le résumé de ce qui est choisi : ligue, semaine, et son type (Normale / Éco / Push). */}
+      <div className="plein-resume" aria-live="polite">
+        <b>S{l}</b>
+        <i aria-hidden="true">|</i>
+        {sv === 0 ? t('commun.total') : t('ligue.semaine-n', { n: sv })}
+        {typeChoisi && (
+          <>
+            <i aria-hidden="true">|</i>
+            <span className={`champ-type ${typeChoisi}`}>{t(CLE_TYPE[typeChoisi])}</span>
+          </>
+        )}
+      </div>
       <div className="roues">
         <div className="roue-col">
           <div className="rubrique">{t('ligue.ligue')}</div>
