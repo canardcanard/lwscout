@@ -35,7 +35,7 @@ import {
 import { objectifAtteint, objectifDuJour, scoreRetenu, type ReglageSemaine } from '../data/train'
 import { classementCompte } from '../data/compte'
 import type { AllianceVs, ReleveVs, SemaineVs } from '../data/types'
-import { alliancesDuReleve, classement, releveDe, releveVide, VS_JOURS, VS_TOTAL } from '../data/vs'
+import { alliancesDuReleve, releveDe, releveVide, VS_JOURS, VS_TOTAL } from '../data/vs'
 
 const JOUR_MS = 86_400_000
 
@@ -321,23 +321,21 @@ export function duelParJour(semaine: SemaineVs | undefined): DuelDuJour[] {
   })
 }
 
-export interface TopDuJour {
-  /** Le jour montré (1..6) : aujourd'hui, ou le dernier jour relevé (le dimanche, samedi). */
-  jour: number
-  aujourdhui: boolean
-  joueurs: { uid: string; nom: string; score: number }[]
+export interface TopSemaine {
+  joueurs: { uid: string; nom: string; /** Points comptés (règles de Train). */ compte: number; /** Points du jeu. */ exact: number }[]
 }
 
-/** Les `n` premiers de NOTRE alliance sur le jour `jour` (0 = lundi … 6 = dimanche). */
-export function topDuJour(semaine: SemaineVs | undefined, jour: number, n = 5): TopDuJour | null {
+/**
+ * Les `n` premiers de NOTRE alliance sur la semaine, classés sur les points COMPTÉS (blocage
+ * Éco des jours, économie de la semaine), le réel départageant — même classement que la
+ * page VS (`data/compte.ts`).
+ */
+export function topSemaine(semaine: SemaineVs | undefined, reglage: ReglageSemaine, n = 5): TopSemaine | null {
   if (!semaine) return null
-  for (let d = Math.min(jour, VS_JOURS - 1); d >= 0; d--) {
-    const r = semaine.jours[String(d + 1)]
-    if (releveVide(r)) continue
-    const joueurs = classement(r, semaine.allianceId)
-      .slice(0, n)
-      .map((j) => ({ uid: j.uid, nom: j.nom, score: j.score }))
-    return { jour: d + 1, aujourdhui: d === jour, joueurs }
-  }
-  return null
+  const { releve } = releveDe(semaine, VS_TOTAL)
+  if (releveVide(releve)) return null
+  const joueurs = classementCompte(releve, semaine.allianceId, semaine.allianceId, VS_TOTAL, semaine, reglage)
+    .slice(0, n)
+    .map((j) => ({ uid: j.uid, nom: j.nom, compte: j.compte, exact: j.score || 0 }))
+  return { joueurs }
 }

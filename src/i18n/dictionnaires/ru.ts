@@ -49,8 +49,7 @@ export const ru: Record<Cle, string> = {
   'accueil.ev-zombie': "Нашествие зомби",
   'accueil.ev-bientot': "Предпросмотр: события альянса будут вносить R4/R5 на будущей странице.",
   'accueil.duel-jours': "Дуэль по дням",
-  'accueil.top-jour': "Топ-5 дня",
-  'accueil.top-de': "Топ-5 — {jour}",
+  'accueil.top-semaine': "Топ-5 недели",
   'accueil.a-venir': "впереди",
 
   'app.reglages-titre': 'Настройки — источник данных, UID, идентификация.',

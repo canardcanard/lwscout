@@ -49,8 +49,7 @@ export const en: Record<Cle, string> = {
   'accueil.ev-zombie': "Zombie invasion",
   'accueil.ev-bientot': "Preview: alliance events will be entered by R4/R5 on an upcoming page.",
   'accueil.duel-jours': "Duel day by day",
-  'accueil.top-jour': "Today’s top 5",
-  'accueil.top-de': "Top 5 — {jour}",
+  'accueil.top-semaine': "Week’s top 5",
   'accueil.a-venir': "upcoming",
 
   'app.reglages-titre': 'Settings — data source, UID, identification.',
