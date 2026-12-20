@@ -77,9 +77,9 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 /* ── la barre du bas ────────────────────────────────────────────────────── */
 .lw .bas{ position: relative; z-index: 5; flex: none; box-sizing: border-box; width: calc(100% - 28px); max-width: 560px; height: 66px; margin: 6px auto calc(10px + env(safe-area-inset-bottom)); padding: 0; display: grid; grid-template-columns: .72fr 4fr; border-radius: 999px; background: rgba(30,33,41,.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); }
 /* La seconde pilule : les quatre pages, sur toute la hauteur de la barre, un ton plus clair. */
-.lw .bas-pages{ position: relative; display: grid; grid-template-columns: repeat(4,1fr); padding: 5px; border-radius: 999px; background: rgba(255,255,255,.055); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
-/* La pastille ne court que sur les quatre pages ; sur l'accueil elle s'efface. */
-.lw .bas-pastille{ position: absolute; left: 5px; top: 5px; width: calc((100% - 10px) / 4); height: calc(100% - 10px); transform: translateX(calc(var(--p,0) * 100%)); transition: transform .2s cubic-bezier(.3,.7,.2,1), opacity .2s ease; }
+.lw .bas-pages{ position: relative; display: grid; grid-template-columns: repeat(5,1fr); padding: 5px; border-radius: 999px; background: rgba(255,255,255,.055); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+/* La pastille ne court que sur les cinq pages ; sur l'accueil elle s'efface. */
+.lw .bas-pastille{ position: absolute; left: 5px; top: 5px; width: calc((100% - 10px) / 5); height: calc(100% - 10px); transform: translateX(calc(var(--p,0) * 100%)); transition: transform .2s cubic-bezier(.3,.7,.2,1), opacity .2s ease; }
 .lw .bas.accueil .bas-pastille{ opacity: 0; }
 .lw .tab-accueil{ padding-top: 0; }
 .lw .tab-accueil svg{ width: 24px; height: 24px; }

@@ -37,6 +37,7 @@ import { VueReglages } from './vues/VueReglages'
 import { VueSuiviVs } from './vues/VueSuiviVs'
 import { VueTachesSecretes } from './vues/VueTachesSecretes'
 import { VueTrain } from './vues/VueTrain'
+import { PageEvenements } from './evenements/PageEvenements'
 
 export const VUES = [
   { cle: 'accueil', titre: 'Accueil', rendu: PageAccueil },
@@ -49,6 +50,7 @@ export const VUES = [
   { cle: 'dons', titre: 'Dons', rendu: VueDons },
   { cle: 'puissance', titre: 'Puissance', rendu: VuePuissance },
   { cle: 'train', titre: 'Train', rendu: VueTrain },
+  { cle: 'evenements', titre: 'Événements', rendu: PageEvenements },
   { cle: 'reglages', titre: 'Réglages', rendu: VueReglages },
 ] as const
 
@@ -77,6 +79,8 @@ export const PAGES_ACTIVES: Record<CleVue, boolean> = {
   // La page de gestion ligue par ligue (demande d'Anthony du 2026-12-16) : lit les mêmes
   // collections, et garde ses saisies dans le navigateur.
   train: true,
+  // L'agenda de l'alliance (demande d'Anthony du 2026-12-20) : lu par tous, écrit par les R4/R5.
+  evenements: true,
   reglages: true,
 }
 
@@ -93,6 +97,7 @@ const ORDRE_BARRE: readonly CleVue[] = [
   'dons',
   'puissance',
   'train',
+  'evenements',
 ]
 
 export const pagesDeLaBarre = (): CleVue[] => ORDRE_BARRE.filter((c) => PAGES_ACTIVES[c])

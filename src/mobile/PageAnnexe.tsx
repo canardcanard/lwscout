@@ -11,7 +11,7 @@ import { PorteAlliance, useAcces } from '../acces/Acces'
 import { t } from '../i18n'
 import { PageBots } from '../refonte/PageBots'
 import { PageReglages } from '../refonte/PageReglages'
-import { PAGES_MOBILE } from './AppMobile'
+import { ICONE_EVENEMENTS, PAGES_MOBILE } from './AppMobile'
 import './mobile.css'
 
 const ICONES: Record<(typeof PAGES_MOBILE)[number], string> = {
@@ -19,6 +19,7 @@ const ICONES: Record<(typeof PAGES_MOBILE)[number], string> = {
   dons: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',
   puissance: 'M5 21V10M12 21V3M19 21v-7',
   train: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+  evenements: ICONE_EVENEMENTS,
 }
 
 export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
