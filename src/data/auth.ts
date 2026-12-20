@@ -48,6 +48,7 @@ import {
 } from 'firebase/auth'
 import { useSyncExternalStore } from 'react'
 import { appFirebase, emulateurAuth, projetFirebase } from './firebase'
+import { t } from '../i18n'
 
 /** L'état de la connexion, tel qu'un écran doit le peindre. */
 export type EtatAuth =
@@ -207,19 +208,19 @@ export const estAdminMotDePasse = (e: EtatAuth): boolean => e.etat === 'connecte
  * intermédiaire : un instant sans jeton ferait refuser (et couper) les abonnements ouverts.
  */
 export async function deverrouille(motDePasse: string): Promise<string | null> {
-  if (!motDePasse) return 'Tape le mot de passe.'
+  if (!motDePasse) return t('auth.tape-mdp')
   try {
     await signInWithEmailAndPassword(auth(), emailAdmin(), motDePasse)
     return null
   } catch (e) {
     const code = typeof e === 'object' && e && 'code' in e ? String((e as { code: unknown }).code) : ''
     if (code === 'auth/invalid-credential' || code === 'auth/wrong-password' || code === 'auth/invalid-login-credentials')
-      return 'Mot de passe incorrect.'
+      return t('auth.mdp-incorrect')
     if (code === 'auth/user-not-found')
-      return `Le compte d'administration n'existe pas encore : crée-le dans la console Firebase (Authentication → Users → Add user) avec l'adresse ${emailAdmin()}.`
+      return t('auth.compte-absent', { email: emailAdmin() })
     if (code === 'auth/operation-not-allowed')
-      return 'Le fournisseur « E-mail/Mot de passe » n’est pas activé : console Firebase → Authentication → Sign-in method.'
-    if (code === 'auth/too-many-requests') return 'Trop d’essais : réessaie dans quelques minutes.'
+      return t('auth.fournisseur-inactif')
+    if (code === 'auth/too-many-requests') return t('auth.trop-essais')
     return expliqueErreurAuth(e).message
   }
 }

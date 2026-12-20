@@ -1,6 +1,8 @@
 import type { Cle } from './fr'
+import { pages_ja } from './pages/ja'
 
 export const ja: Record<Cle, string> = {
+  ...pages_ja,
   'page.bot': 'ボットの状態',
   'page.joueurs': 'プレイヤー',
   'page.boucliers': 'シールド',

@@ -27,6 +27,7 @@ import {
   type EtatBot,
 } from '../data/format'
 import { useBots, useHorloge } from '../data/hooks'
+import { t, type Cle } from '../i18n'
 import { Alerte, Carte, IconeAlerte } from './briques'
 import './refonte.css'
 
@@ -49,30 +50,20 @@ const COULEUR: Record<Ton, string> = {
   gris: 'var(--mu)',
 }
 
-const EXPLICATION: Record<EtatBot, string> = {
-  actif: 'Il bat, son tunnel passe, et il travaille sur une tâche.',
-  disponible: 'Il bat et son tunnel passe.',
-  degrade:
-    'Il bat — donc l’APK tourne — mais il rapporte lui-même que son tunnel ne passe pas. C’est le tunnel qu’il faut regarder, pas le bot.',
-  muet:
-    'Plus de nouvelles depuis plus de deux périodes de battement. On ne sait pas s’il est arrêté : on sait seulement qu’il n’a rien écrit.',
-  'jamais-vu':
-    'Déclaré dans la base, mais aucun battement n’a jamais été écrit pour lui — APK pas encore à jour, ou jamais démarrée. Ce n’est pas une panne.',
-  publie:
-    'Il s’est inscrit seul et publie la semaine VS à chaque relevé. Il ne bat pas, par choix : c’est sa dernière publication qui dit qu’il vit.',
-}
+/** L'explication de chaque état, dans la langue du site (clés `bots.explique-…`). */
+const EXPLICATION = (e: EtatBot): string => t(`bots.explique-${e}` as Cle)
 
 /** La dernière nouvelle du bot : battement s'il bat, publication sinon. */
 function derniereNouvelle(bot: Bot, maintenant: number): { val: string; sous: string } {
   const a = ageBattement(bot, maintenant)
   if (a !== null)
     return {
-      val: a < 90_000 ? 'Vu à l’instant' : `Vu il y a ${duree(a)}`,
-      sous: `battement toutes les ${PERIODE_BATTEMENT_MS / 60_000} mn · silence constaté au-delà de ${SEUIL_MUET_MS / 60_000} mn`,
+      val: a < 90_000 ? t('bots.vu-instant') : t('bots.vu-il-y-a', { duree: duree(a) }),
+      sous: t('bots.periode', { p: PERIODE_BATTEMENT_MS / 60_000, s: SEUIL_MUET_MS / 60_000 }),
     }
   if (bot.lastPublishAt !== null)
-    return { val: `Semaine VS publiée ${age(bot.lastPublishAt, maintenant)}`, sous: 'ce bot ne bat pas : il publie' }
-  return { val: 'Jamais vu', sous: 'aucun battement ni aucune publication écrits pour ce bot' }
+    return { val: t('bots.vs-publiee', { age: age(bot.lastPublishAt, maintenant) }), sous: t('bots.ne-bat-pas') }
+  return { val: t('bots.jamais-vu'), sous: t('bots.jamais-vu-sous') }
 }
 
 function Fait({ lib, val, sous, couleur }: { lib: string; val: ReactNode; sous?: ReactNode; couleur?: string }) {
@@ -101,7 +92,7 @@ function CarteBot({ bot, maintenant }: { bot: Bot; maintenant: number }) {
           <div className="rf-bot-nom">
             {bot.name || '—'} <span className="rf-bot-tag">[{bot.tag || '—'}]</span>
           </div>
-          <div className="rf-bot-id">royaume {bot.server || '—'} · uid {bot.uid || '—'}</div>
+          <div className="rf-bot-id">{t('bots.royaume-uid', { royaume: bot.server || '—', uid: bot.uid || '—' })}</div>
         </div>
         <span
           className="chip"
@@ -120,40 +111,40 @@ function CarteBot({ bot, maintenant }: { bot: Bot; maintenant: number }) {
         </div>
       </div>
 
-      <p className="rf-explique">{EXPLICATION[etat]}</p>
+      <p className="rf-explique">{EXPLICATION(etat)}</p>
 
       <div className="rf-faits">
         <Fait
-          lib="Tunnel"
-          val={bot.tunnel ? (bot.tunnel.ok ? 'Monté' : 'À terre') : 'Non publié'}
+          lib={t('bots.tunnel')}
+          val={bot.tunnel ? (bot.tunnel.ok ? t('bots.monte') : t('bots.a-terre')) : t('bots.non-publie')}
           couleur={bot.tunnel ? (bot.tunnel.ok ? 'var(--ac)' : '#ff6b6b') : undefined}
           sous={
             <>
               {ditTunnel(bot)}
-              {bot.tunnel?.at ? ` · constaté ${age(bot.tunnel.at, maintenant)}` : ''}
+              {bot.tunnel?.at ? ` · ${t('bots.constate', { age: age(bot.tunnel.at, maintenant) })}` : ''}
             </>
           }
         />
         <Fait
-          lib="Dernière publication VS"
-          val={bot.lastPublishAt ? age(bot.lastPublishAt, maintenant) : 'Aucune'}
-          sous={bot.inscritAt ? 'inscrit seul depuis l’APK' : undefined}
+          lib={t('bots.derniere-publication')}
+          val={bot.lastPublishAt ? age(bot.lastPublishAt, maintenant) : t('bots.aucune')}
+          sous={bot.inscritAt ? t('bots.inscrit-seul') : undefined}
         />
         <Fait
-          lib="Version APK"
-          val={bot.apkVersion ? <span className="mono">{bot.apkVersion}</span> : 'Non annoncée'}
-          sous={bot.source ? `battement écrit par ${bot.source}` : undefined}
+          lib={t('bots.version-apk')}
+          val={bot.apkVersion ? <span className="mono">{bot.apkVersion}</span> : t('bots.non-annoncee')}
+          sous={bot.source ? t('bots.ecrit-par', { source: bot.source }) : undefined}
         />
         <Fait
-          lib="Daemon PC"
-          val={bot.daemonOk ? 'Vivant' : 'À l’arrêt'}
+          lib={t('bots.daemon')}
+          val={bot.daemonOk ? t('bots.vivant') : t('bots.arret')}
           couleur={bot.daemonOk ? 'var(--ac)' : undefined}
-          sous={bot.daemonOk ? 'connexion vivante, gabarits présents' : 'pas une panne : seule la file de commandes en dépend'}
+          sous={bot.daemonOk ? t('bots.daemon-ok') : t('bots.daemon-ko')}
         />
       </div>
 
       <button type="button" className={`rf-plus${plus ? ' ouvert' : ''}`} aria-expanded={plus} onClick={() => setPlus(!plus)}>
-        {plus ? 'Moins de détails' : 'Plus de détails'}
+        {plus ? t('bots.moins') : t('bots.plus')}
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="m6 9 6 6 6-6" />
         </svg>
@@ -161,21 +152,21 @@ function CarteBot({ bot, maintenant }: { bot: Bot; maintenant: number }) {
       {plus && (
         <div className="rf-faits">
           <Fait
-            lib="Alliance"
+            lib={t('commun.alliance')}
             val={bot.tag || '—'}
-            sous={bot.allianceId ? `allianceId ${bot.allianceId.slice(0, 8)}…` : 'allianceId absent'}
+            sous={bot.allianceId ? `allianceId ${bot.allianceId.slice(0, 8)}…` : t('bots.alliance-absente')}
           />
-          <Fait lib="Tâche en cours" val={bot.currentTask ? <span className="mono">{bot.currentTask}</span> : 'Aucune'} />
-          <Fait lib="Sait faire" val={bot.capabilities.length ? bot.capabilities.join(', ') : 'Rien d’annoncé'} />
-          <Fait lib="Identifiant" val={<span className="mono">{bot.botId}</span>} />
+          <Fait lib={t('bots.tache')} val={bot.currentTask ? <span className="mono">{bot.currentTask}</span> : t('bots.aucune')} />
+          <Fait lib={t('bots.sait-faire')} val={bot.capabilities.length ? bot.capabilities.join(', ') : t('bots.rien-annonce')} />
+          <Fait lib={t('bots.identifiant')} val={<span className="mono">{bot.botId}</span>} />
           <Fait
-            lib="Où regarder"
+            lib={t('bots.ou-regarder')}
             val={
               <span className="mono">
                 {bot.device || '—'} · port {bot.httpPort || '—'}
               </span>
             }
-            sous="informatif, réécrit à chaque battement"
+            sous={t('bots.informatif')}
           />
         </div>
       )}
@@ -192,7 +183,7 @@ export function PageBots() {
       <div className="rf">
         <Carte>
           <div className="rf-vide-texte" style={{ marginTop: 0 }}>
-            Lecture de l’état des bots…
+            {t('bots.lecture')}
           </div>
         </Carte>
       </div>
@@ -202,7 +193,7 @@ export function PageBots() {
     return (
       <div className="rf">
         <Alerte ton="rouge">
-          <strong>Lecture de la collection `bots` impossible.</strong> {bots.erreur}
+          <strong>{t('bots.lecture-impossible')}</strong> {bots.erreur}
         </Alerte>
       </div>
     )
@@ -212,9 +203,9 @@ export function PageBots() {
     return (
       <div className="rf">
         <section className="card rf-vide">
-          <div className="rf-vide-titre">Aucun bot déclaré</div>
+          <div className="rf-vide-titre">{t('bots.aucun')}</div>
           <div className="rf-vide-texte">
-            La collection `bots` est vide : aucun appareil ne s’est encore annoncé. Ce n’est pas une panne du site.
+            {t('bots.aucun-quoi')}
           </div>
         </section>
       </div>
@@ -230,43 +221,42 @@ export function PageBots() {
       <div className="rf-resume">
         <div className="rf-stat">
           <div className="rf-stat-val">{nombre(liste.length)}</div>
-          <div className="rf-stat-lib">bot{liste.length > 1 ? 's' : ''} déclaré{liste.length > 1 ? 's' : ''}</div>
+          <div className="rf-stat-lib">{t('bots.stat-declares', { n: liste.length })}</div>
         </div>
         <div className="rf-stat">
           <div className="rf-stat-val" style={{ color: 'var(--ac)' }}>
             {nombre(vivants)}
           </div>
-          <div className="rf-stat-lib">donnent des nouvelles</div>
+          <div className="rf-stat-lib">{t('bots.stat-vivants')}</div>
         </div>
         <div className="rf-stat">
           <div className="rf-stat-val" style={{ color: muets.length ? 'var(--am)' : undefined }}>
             {nombre(muets.length)}
           </div>
-          <div className="rf-stat-lib">muet{muets.length > 1 ? 's' : ''} depuis plus de {SEUIL_MUET_MS / 60_000} mn</div>
+          <div className="rf-stat-lib">{t('bots.stat-muets', { n: SEUIL_MUET_MS / 60_000 })}</div>
         </div>
         <div className="rf-stat">
           <div className="rf-stat-val" style={{ color: degrades.length ? '#ff6b6b' : undefined }}>
             {nombre(degrades.length)}
           </div>
-          <div className="rf-stat-lib">tunnel à terre</div>
+          <div className="rf-stat-lib">{t('bots.stat-degrades')}</div>
         </div>
       </div>
 
       {degrades.length > 0 && (
         <Alerte ton="rouge" icone={<IconeAlerte />}>
           {degrades.length === 1
-            ? `${degrades[0].name || degrades[0].botId} bat, mais rapporte un tunnel qui ne passe pas.`
-            : `${nombre(degrades.length)} bots battent en rapportant un tunnel qui ne passe pas.`}{' '}
-          L’APK tourne : c’est la connexion au jeu qu’il faut regarder, pas le bot.
+            ? t('bots.degrade-un', { nom: degrades[0].name || degrades[0].botId })
+            : t('bots.degrade-n', { n: nombre(degrades.length) })}{' '}
+          {t('bots.degrade-quoi')}
         </Alerte>
       )}
       {muets.length > 0 && (
         <Alerte ton="ambre" icone={<IconeAlerte />}>
           {muets.length === 1
-            ? `${muets[0].name || muets[0].botId} n’a rien écrit depuis plus de ${SEUIL_MUET_MS / 60_000} mn.`
-            : `${nombre(muets.length)} bots n’ont rien écrit depuis plus de ${SEUIL_MUET_MS / 60_000} mn.`}{' '}
-          On ne sait pas s’il{muets.length > 1 ? 's tournent' : ' tourne'} encore : un battement est de la télémétrie, son
-          absence ne prouve pas une panne.
+            ? t('bots.muet-un', { nom: muets[0].name || muets[0].botId, m: SEUIL_MUET_MS / 60_000 })
+            : t('bots.muet-n', { n: nombre(muets.length), m: SEUIL_MUET_MS / 60_000 })}{' '}
+          {t('bots.muet-quoi')}
         </Alerte>
       )}
 

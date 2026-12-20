@@ -27,22 +27,46 @@ import { lundiDe } from './ligue'
 import type { LigneTrainVs } from './train'
 import type { PuissanceAlliance, SemaineDons, SemaineVs } from './types'
 import { CLES_JOURS, VS_JOURS, releveVide } from './vs'
+import { nomDuJour, t } from '../i18n'
 
 export type TypeClassement = 'vs' | 'dons' | 't1' | 'thp' | 'jeu'
 export const TYPES_CLASSEMENT: { cle: TypeClassement; libelle: string; couleur: string }[] = [
   { cle: 'vs', libelle: 'Vs', couleur: '#3b82f6' },
-  { cle: 'dons', libelle: 'Dons', couleur: '#ef4444' },
+  // Les libellés traduisibles sont des accesseurs : ils suivent la langue courante.
+  {
+    cle: 'dons',
+    get libelle() {
+      return t('type.dons')
+    },
+    couleur: '#ef4444',
+  },
   { cle: 't1', libelle: 'T1', couleur: '#eab308' },
   { cle: 'thp', libelle: 'THP', couleur: '#22c55e' },
-  { cle: 'jeu', libelle: 'Jeu', couleur: '#ec4899' },
+  {
+    cle: 'jeu',
+    get libelle() {
+      return t('type.jeu')
+    },
+    couleur: '#ec4899',
+  },
 ]
 const TYPES = new Set<string>(TYPES_CLASSEMENT.map((t) => t.cle))
 export const infoType = (t: TypeClassement) => TYPES_CLASSEMENT.find((x) => x.cle === t)!
 
 export type Role = 'c' | 'v'
 export const ROLES: { cle: Role; libelle: string }[] = [
-  { cle: 'c', libelle: 'Conducteur' },
-  { cle: 'v', libelle: 'VIP' },
+  {
+    cle: 'c',
+    get libelle() {
+      return t('role.c')
+    },
+  },
+  {
+    cle: 'v',
+    get libelle() {
+      return t('role.v')
+    },
+  },
 ]
 
 export const SEMAINES_FLOTTE = 4
@@ -165,8 +189,20 @@ export const MODELES_FLOTTE: {
   libelle: string
   cases: () => Record<string, CaseTrain>
 }[] = [
-  { cle: 'tsws', libelle: 'Défaut TsWs', cases: modeleVs },
-  { cle: 'wrgs', libelle: 'Défaut Wrgs', cases: modeleWrgs },
+  {
+    cle: 'tsws',
+    get libelle() {
+      return t('flotte.modele-defaut', { nom: 'TsWs' })
+    },
+    cases: modeleVs,
+  },
+  {
+    cle: 'wrgs',
+    get libelle() {
+      return t('flotte.modele-defaut', { nom: 'Wrgs' })
+    },
+    cases: modeleWrgs,
+  },
 ]
 
 // ──────────────────────────────────────────────────────────────── les classements
@@ -185,7 +221,6 @@ export interface HorsTrains {
   jours: string[]
 }
 
-const NOMS_JOURS_VS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi']
 
 /**
  * HORS DES TRAINS (demande d'Anthony du 2026-12-17) : un joueur qui a fini UN jour de la
@@ -205,7 +240,7 @@ export function horsTrains(
         if (c.atteint !== false) return
         if (clos && !clos[i]) return
         const x = m.get(l.uid) ?? { uid: l.uid, nom: l.nom, jours: [] }
-        x.jours.push(`S${semaine} ${NOMS_JOURS_VS[i] ?? i + 1}`)
+        x.jours.push(`S${semaine} ${i < 6 ? nomDuJour(i) : i + 1}`)
         m.set(l.uid, x)
       })
     }

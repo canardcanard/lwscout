@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { plie } from '../mobile/briques'
+import { t } from '../i18n'
 import './choixJoueur.css'
 
 export interface Joueur {
@@ -61,14 +62,14 @@ export function ChoixJoueur({
 
   return createPortal(
     <div className="cj" role="presentation">
-      <button type="button" className="cj-fond" aria-label="Fermer" onClick={surFerme} />
+      <button type="button" className="cj-fond" aria-label={t('mobile.fermer')} onClick={surFerme} />
       <div className="cj-panneau" role="dialog" aria-modal="true" aria-label={titre}>
         <div className="cj-tete">
           <div style={{ minWidth: 0 }}>
             <div className="cj-titre">{titre}</div>
             {sous && <div className="cj-sous">{sous}</div>}
           </div>
-          <button type="button" className="cj-x" aria-label="Fermer" onClick={surFerme}>
+          <button type="button" className="cj-x" aria-label={t('mobile.fermer')} onClick={surFerme}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />
             </svg>
@@ -83,19 +84,19 @@ export function ChoixJoueur({
             ref={champ}
             type="search"
             value={q}
-            placeholder="Rechercher un joueur"
-            aria-label="Rechercher un joueur"
+            placeholder={t('choix.rechercher')}
+            aria-label={t('choix.rechercher')}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && vus[0]) choisis(vus[0])
             }}
           />
         </label>
-        <div className="cj-liste" role="listbox" aria-label="Joueurs de l’alliance">
+        <div className="cj-liste" role="listbox" aria-label={t('choix.joueurs-alliance')}>
           {!f && (
             <button type="button" role="option" aria-selected={!choisi} className={`cj-opt cj-jeu${!choisi ? ' on' : ''}`} onClick={() => choisis(null)}>
-              <span className="cj-nom">Désigné dans le jeu</span>
-              <span className="cj-note">aucun joueur choisi ici</span>
+              <span className="cj-nom">{t('choix.designe-jeu')}</span>
+              <span className="cj-note">{t('choix.aucun-choisi')}</span>
             </button>
           )}
           {vus.map((m) => (
@@ -110,9 +111,9 @@ export function ChoixJoueur({
               )}
             </button>
           ))}
-          {vus.length === 0 && <div className="cj-vide">{membres.length === 0 ? 'Aucun joueur connu pour cette alliance.' : `Aucun joueur ne correspond à « ${q} ».`}</div>}
+          {vus.length === 0 && <div className="cj-vide">{membres.length === 0 ? t('choix.aucun-connu') : t('choix.aucun-correspond', { q })}</div>}
         </div>
-        <div className="cj-pied">{membres.length} joueurs de l’alliance</div>
+        <div className="cj-pied">{t('choix.n-joueurs', { n: membres.length })}</div>
       </div>
     </div>,
     document.body,

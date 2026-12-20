@@ -15,6 +15,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { fixeHoraire } from '../reglages/train'
+import { t } from '../i18n'
 
 export function TitreHoraire({
   alliance,
@@ -61,7 +62,7 @@ export function TitreHoraire({
           value={saisie}
           maxLength={20}
           placeholder={defaut}
-          aria-label={`Titre de l’horaire ${horaire + 1}`}
+          aria-label={t('horaire.titre-de', { n: horaire + 1 })}
           onChange={(e) => setSaisie(e.target.value)}
           onBlur={valide}
           onKeyDown={(e) => {
@@ -82,8 +83,8 @@ export function TitreHoraire({
         <button
           type="button"
           className="th-crayon"
-          aria-label={`Renommer « ${libelle || defaut} »`}
-          title="Renommer — vaut pour toute l’alliance, toutes ligues confondues"
+          aria-label={t('horaire.renommer', { nom: libelle || defaut })}
+          title={t('horaire.renommer-titre')}
           onClick={() => setEdition(true)}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

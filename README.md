@@ -35,9 +35,10 @@ dictionnaire par langue, et `t('cle', { var })`.
 `vs`, `dons` et `puissance` ne portent pas le pays. Pour les autres, c'est le navigateur qui
 décide. Suite possible : faire publier le drapeau par l'APK (`get.new.user.info` le porte).
 
-**Ce qui reste en français** : les écrans réservés à l'administration (Réglages complets,
-détail des bots, Paramétrage et Membres du Train, import T1) et le texte du planning copié
-pour le chat du jeu.
+**Toutes les pages sont traduites** (Bots, Réglages, Train, Puissance, Événements, accueil,
+messages d'erreur) : leurs textes vivent dans `src/i18n/dictionnaires/pages/`.
+**Ce qui reste en français** : les outils super-utilisateur hérités (lanceur de tâches,
+file, journal) et le texte du planning copié pour le chat du jeu.
 
 **Ajouter une clé** : l'écrire dans `fr.ts` ; TypeScript refuse alors de compiler tant que
 les onze autres dictionnaires ne l'ont pas, et `i18n.test.ts` vérifie que les variables

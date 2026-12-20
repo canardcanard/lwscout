@@ -7,6 +7,7 @@
 
 import { useMemo } from 'react'
 import { casesVsSansPersonne, type Classements, type ParametrageTrains } from '../data/flotte'
+import { t } from '../i18n'
 import './choixJoueur.css'
 
 export interface AlerteVs {
@@ -21,7 +22,7 @@ export function useAlerteVs(p: ParametrageTrains, classements: Classements): Ale
     const k = casesVsSansPersonne(p, classements)
     if (k.length === 0) return { cles: new Set(), message: null }
     // Message court (demande d'Anthony du 2026-12-20) : le détail se lit sur les contours.
-    const message = 'Le classement Vs de la ligue ne permet pas d’attribuer le train sur la totalité de la prochaine ligue.'
+    const message = t('alerte-vs.message')
     return { cles: new Set(k), message }
   }, [p, classements])
 }
@@ -33,8 +34,8 @@ export function PastilleAlerte({ ouvert, surBascule }: { ouvert: boolean; surBas
         type="button"
         className="pa-btn"
         aria-expanded={ouvert}
-        aria-label="Des cases Vs n’attribuent personne : voir l’alerte"
-        title="Des cases Vs n’attribuent personne"
+        aria-label={t('alerte-vs.label')}
+        title={t('alerte-vs.titre')}
         onClick={surBascule}
       >
         <span className="pa-point" />

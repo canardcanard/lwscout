@@ -38,8 +38,8 @@ const TITRES: Record<PageBureau, () => [string, string]> = {
   dons: () => [t('page.dons'), t('bureau.dons-sous')],
   puissance: () => [t('page.puissance'), t('bureau.puissance-sous')],
   train: () => [t('page.train'), t('bureau.train-sous')],
-  bot: () => ['État des bots', 'Qui bat, depuis quand, avec quel tunnel et quelle version d’APK. Un silence se dit « vu il y a X mn », jamais « hors ligne ».'],
-  reglages: () => [t('page.reglages'), 'Ton UID, la langue du site et ton accès.'],
+  bot: () => [t('annexe.bots-titre'), t('annexe.bots-sous')],
+  reglages: () => [t('page.reglages'), t('annexe.reglages-sous')],
 }
 
 export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) {

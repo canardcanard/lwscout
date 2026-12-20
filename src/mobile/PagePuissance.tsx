@@ -49,20 +49,20 @@ export function PagePuissance() {
     const r = lisImportT1(await f.text(), membres)
     const n = Object.keys(r.valeurs).length
     if (n === 0) {
-      toast('Aucune valeur T1 reconnue dans ce fichier.', 'erreur')
+      toast(t('t1.aucune-valeur'), 'erreur')
       return
     }
     const noms = Object.fromEntries(membres.filter((m) => m.uid in r.valeurs).map((m) => [m.uid, m.nom]))
     const ok = await t1.importe(r.valeurs, noms)
     toast(
-      ok ? `T1 enregistré pour ${n} joueur(s) sur la ligue S${ctx.ligue}.` : 'Import non enregistré.',
+      ok ? t('t1.enregistre-pour', { n, ligue: ctx.ligue }) : t('t1.non-enregistre'),
       ok ? 'ok' : 'erreur',
     )
   }
   const bouton = admin ? (
     <>
       <button type="button" className="btn-tete" onClick={() => fichier.current?.click()} disabled={!t1.lu || occupe}>
-        {t1.statut.etat === 'ecriture' ? 'Enregistrement…' : 'Importer T1'}
+        {t1.statut.etat === 'ecriture' ? t('train.enregistrement') : t('t1.importer')}
       </button>
       <input
         ref={fichier}

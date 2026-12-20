@@ -39,7 +39,7 @@ export function PageReglages() {
           <CarteSourceR />
         </SuperSeulement>
         <SuperSeulement>
-          <Carte large titre="Identification sur la carte" sous="Super-utilisateur · outil hérité, le scan est coupé côté APK" icone={<IconeCible />}>
+          <Carte large titre={t('reglages.identification')} sous={t('reglages.identification-sous')} icone={<IconeCible />}>
             <div className="rf-herite">
               <CarteIdentification />
             </div>
@@ -94,11 +94,11 @@ function CarteUidR() {
         texte: `${c.nomJoueur ? c.nomJoueur + ' · ' : ''}${c.alliance || c.tag || c.cle} · ${libelleRang(c.rang)}`,
       }
     if (acces.etat === 'chargement') return { ton: '', texte: t('acces.recherche') }
-    return { ton: 'ambre', texte: 'Absent des relevés publiés : aucune alliance ouverte.' }
+    return { ton: 'ambre', texte: t('reglages.uid-absent') }
   }
 
   return (
-    <Carte titre={t('acces.ton-uid-court')} sous="Tes UID de joueur : chacun ouvre son alliance sur le site." icone={<IconeId />}>
+    <Carte titre={t('acces.ton-uid-court')} sous={t('reglages.uid-sous')} icone={<IconeId />}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -110,14 +110,14 @@ function CarteUidR() {
             className="rf-champ"
             inputMode="numeric"
             autoComplete="off"
-            aria-label="Ajouter un UID"
+            aria-label={t('reglages.ajouter-uid')}
             maxLength={UID_LONGUEUR}
             placeholder={t('acces.n-chiffres', { n: UID_LONGUEUR })}
             value={saisie}
             onChange={(e) => setSaisie(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))}
           />
           <button type="submit" className="savebtn" disabled={!valide || deja || plein}>
-            Ajouter
+            {t('reglages.ajouter')}
           </button>
         </div>
         <div className="rf-jauge" aria-hidden="true">
@@ -126,9 +126,9 @@ function CarteUidR() {
         <div className="rf-compte">
           <span className={valide && !deja ? 'rf-ok' : undefined}>
             {deja && saisie
-              ? 'Cet UID est déjà dans la liste.'
+              ? t('reglages.uid-deja')
               : plein
-                ? `${UIDS_SUP_MAX + 1} UID au plus.`
+                ? t('reglages.uid-max', { n: UIDS_SUP_MAX + 1 })
                 : t('acces.compte-chiffres', { n: saisie.length, max: UID_LONGUEUR })}
           </span>
         </div>
@@ -147,7 +147,7 @@ function CarteUidR() {
                     {e.texte}
                   </span>
                 </span>
-                <button type="button" className="rf-retire" aria-label={`Retirer l’UID ${u}`} title="Retirer" onClick={() => retireUid(u)}>
+                <button type="button" className="rf-retire" aria-label={t('reglages.retirer-uid', { uid: u })} title={t('reglages.retirer')} onClick={() => retireUid(u)}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
                     <path d="M6 6l12 12M18 6L6 18" />
                   </svg>
@@ -164,8 +164,7 @@ function CarteUidR() {
       )}
 
       <p className="rf-aide">
-        Plusieurs UID donnent une vue combinée : chacun ouvre son alliance, avec ses droits
-        (administration s’il y est R4/R5 ou en dérogation).
+        {t('reglages.plusieurs-uid')}
       </p>
       <p className="rf-aide">{t('acces.ou-lire-uid')}</p>
     </Carte>
@@ -194,7 +193,7 @@ function CarteAccesR() {
       : t('acces.badge-lecture')
 
   return (
-    <Carte titre="Accès" sous="Ce que le site te laisse faire" icone={<IconeCadenas />}>
+    <Carte titre={t('reglages.acces')} sous={t('reglages.acces-sous')} icone={<IconeCadenas />}>
       <div className="rf-etat">
         <span className={`rf-pastille ${admin ? 'vert' : ''}`} />
         <div style={{ minWidth: 0 }}>
@@ -204,7 +203,7 @@ function CarteAccesR() {
           <span style={{ fontSize: 13, color: 'var(--mu)' }}>{role}</span>
           {invitees.length > 0 && (
             <span style={{ display: 'block', fontSize: 13, color: 'var(--mu)' }}>
-              Dérogation sur {invitees.map((i) => i.libelle).join(', ')}
+              {t('reglages.derogation-sur', { liste: invitees.map((i) => i.libelle).join(', ') })}
             </span>
           )}
         </div>
@@ -301,29 +300,28 @@ function CarteSourceR() {
   const auth = useAuth()
 
   return (
-    <Carte titre="Source de données" sous="Super-utilisateur" icone={<IconeBase />}>
+    <Carte titre={t('reglages.source')} sous={t('reglages.super')} icone={<IconeBase />}>
       <div className="rf-etat">
         <span className={`rf-pastille ${configure ? 'vert' : ''}`} />
         <div style={{ minWidth: 0 }}>
           <strong style={{ display: 'block', fontSize: 15 }}>
-            {configure ? `Firestore · ${projet}` : 'Aucune configuration Firebase'}
+            {configure ? `Firestore · ${projet}` : t('reglages.sans-firebase')}
           </strong>
           <span style={{ fontSize: 13, color: 'var(--mu)' }}>
-            source : <span className="mono">{source.nom}</span> · lecture en direct
+            {t('reglages.source-court')} <span className="mono">{source.nom}</span> · {t('reglages.lecture-directe')}
           </span>
         </div>
       </div>
       {!configure ? (
         <div style={{ marginTop: 12 }}>
           <Alerte ton="ambre">
-            Les variables <code>VITE_FIREBASE_*</code> ne sont pas définies dans ce build : les écrans restent vides et le
-            disent. Copie <code>.env.example</code> en <code>.env.local</code> et relance.
+            {t('reglages.variables', { vars: 'VITE_FIREBASE_*', exemple: '.env.example', local: '.env.local' })}
           </Alerte>
         </div>
       ) : auth.etat === 'echec' ? (
         <div style={{ marginTop: 12, whiteSpace: 'pre-line' }}>
           <Alerte ton="rouge">
-            <strong>Connexion anonyme refusée.</strong>
+            <strong>{t('reglages.anonyme-refusee')}</strong>
             {'\n'}
             {auth.message}
           </Alerte>
@@ -332,10 +330,10 @@ function CarteSourceR() {
         <p className="rf-aide">
           {auth.etat === 'connectee' ? (
             <>
-              Connecté en anonyme — uid Firebase Auth <span className="mono">{auth.uid}</span>. Ce n’est pas ton UID de jeu.
+              {t('reglages.anonyme-uid')} <span className="mono">{auth.uid}</span>. {t('reglages.pas-ton-uid')}
             </>
           ) : (
-            'Connexion anonyme en cours…'
+            t('reglages.anonyme-en-cours')
           )}
         </p>
       )}

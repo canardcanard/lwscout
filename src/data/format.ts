@@ -7,7 +7,18 @@
  */
 
 import type { Bot, Joueur, PhaseTunnel } from './types'
-import { formatNombre, separateurDecimal, t } from '../i18n'
+import { formatNombre, separateurDecimal, t, type Cle } from '../i18n'
+
+/**
+ * Une table de libellés TRADUITS à la lecture : chaque valeur est un accesseur qui appelle
+ * `t()`, donc `LIBELLE_BOT[etat]` suit la langue courante sans changer ses appelants.
+ */
+function traduit<K extends string>(cles: Record<K, Cle>): Record<K, string> {
+  const o = {} as Record<K, string>
+  for (const k of Object.keys(cles) as K[])
+    Object.defineProperty(o, k, { get: () => t(cles[k]), enumerable: true })
+  return o
+}
 
 /**
  * LA PÉRIODE DU BATTEMENT, telle que l'APK l'écrit — 5 minutes (contrat CANA-77/78).
@@ -113,12 +124,12 @@ export function etatBouclier(j: Joueur, maintenant: number): EtatBouclier {
   return reste <= 3_600_000 ? 'imminent' : 'protege'
 }
 
-export const LIBELLE_BOUCLIER: Record<EtatBouclier, string> = {
-  protege: 'Protégé',
-  imminent: 'Tombe bientôt',
-  tombe: 'Tombé',
-  inconnu: 'Heure inconnue',
-}
+export const LIBELLE_BOUCLIER: Record<EtatBouclier, string> = traduit({
+  protege: 'bouclier.protege',
+  imminent: 'bouclier.imminent',
+  tombe: 'bouclier.tombe',
+  inconnu: 'bouclier.inconnu',
+})
 
 /**
  * L'ÂGE DU BATTEMENT, en millisecondes. `null` = aucun battement n'a jamais été écrit.
@@ -176,23 +187,23 @@ export function etatBot(b: Bot, maintenant: number): EtatBot {
   return b.status === 'busy' ? 'actif' : 'disponible'
 }
 
-export const LIBELLE_BOT: Record<EtatBot, string> = {
-  actif: 'En tâche',
-  disponible: 'Disponible',
-  degrade: 'Tunnel à terre',
+export const LIBELLE_BOT: Record<EtatBot, string> = traduit({
+  actif: 'etat-bot.actif',
+  disponible: 'etat-bot.disponible',
+  degrade: 'etat-bot.degrade',
   // « Muet », et PAS « Hors-ligne » : le premier décrit ce qu'on observe, le second
   // conclut à sa place.
-  muet: 'Muet',
-  'jamais-vu': 'Jamais vu',
-  publie: 'Publie le VS',
-}
+  muet: 'etat-bot.muet',
+  'jamais-vu': 'etat-bot.jamais-vu',
+  publie: 'etat-bot.publie',
+})
 
 /** La phase du tunnel, en mots. `null` = le document ne la nomme pas. */
-export const LIBELLE_PHASE_TUNNEL: Record<PhaseTunnel, string> = {
-  ok: 'monté, le trafic passe',
-  creux: 'monté, mais le jeu ne répond plus',
-  absent: 'pas monté',
-}
+export const LIBELLE_PHASE_TUNNEL: Record<PhaseTunnel, string> = traduit({
+  ok: 'tunnel.ok',
+  creux: 'tunnel.creux',
+  absent: 'tunnel.absent',
+})
 
 /**
  * CE QUE LE SITE SAIT DU TUNNEL D'UN BOT, en une phrase — y compris quand il ne sait rien.
@@ -202,10 +213,10 @@ export const LIBELLE_PHASE_TUNNEL: Record<PhaseTunnel, string> = {
  * d'APK qui ne le publie pas encore. Le dire évite d'aller chercher une panne.
  */
 export function ditTunnel(b: Bot): string {
-  if (!b.tunnel) return 'non publié par cette version d’APK'
+  if (!b.tunnel) return t('tunnel.non-publie')
   const phase = b.tunnel.phase ? LIBELLE_PHASE_TUNNEL[b.tunnel.phase] : null
   if (phase) return phase
-  return b.tunnel.ok ? 'monté, le trafic passe' : 'ne passe pas (phase non précisée)'
+  return b.tunnel.ok ? t('tunnel.ok') : t('tunnel.ne-passe-pas')
 }
 
 /**
@@ -216,12 +227,12 @@ export function ditTunnel(b: Bot): string {
  * champ absent reste une absence — pas un tunnel à terre.
  */
 export function tunnelCourt(b: Bot): string {
-  if (!b.tunnel) return 'Tunnel non publié'
-  return b.tunnel.ok ? 'Tunnel ok' : 'Tunnel à terre'
+  if (!b.tunnel) return t('tunnel.court-non-publie')
+  return b.tunnel.ok ? t('tunnel.court-ok') : t('tunnel.court-terre')
 }
 
 /** Le daemon PC en deux mots. Arrêté n'est pas cassé : c'est un état, pas un verdict. */
-export const daemonCourt = (b: Bot): string => (b.daemonOk ? 'Daemon vivant' : 'Daemon à l’arrêt')
+export const daemonCourt = (b: Bot): string => (b.daemonOk ? t('daemon.vivant') : t('daemon.arret'))
 
 /**
  * LES DEUX FAITS DE L'APPAREIL, CÔTE À CÔTE ET SÉPARÉS — « Tunnel ok · Daemon à l'arrêt ».
