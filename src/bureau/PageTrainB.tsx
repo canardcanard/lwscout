@@ -52,7 +52,11 @@ export function PageTrainB() {
   const ligueR = ctx.ligue - 1
   const semaineF = ctx.semaine
   const semainesVs = useMemo(() => vsFlux.donnees.filter((s) => cleAlliance(s) === ctx.cle), [vsFlux.donnees, ctx.cle])
-  const [sous, setSous] = useState<Sous>('attribution')
+  const [choix, setSous] = useState<Sous>('attribution')
+  // Un membre sans droit d'administrer n'a que l'Attribution (demande d'Anthony du
+  // 2026-12-20) : les autres onglets n'existent pas pour lui, et sans autre choix, pas de
+  // sélecteur d'onglets du tout.
+  const sous: Sous = admin ? choix : 'attribution'
   const [epLocal, setEpLocal] = useState(0)
   const ep = ctx.ep + epLocal
   const pret = Boolean(ctx.alliance) && ctx.ligue > 1
@@ -61,6 +65,7 @@ export function PageTrainB() {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {admin && (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', ...apparait(0) }}>
         <SegB<Sous>
           label={t('page.train')}
@@ -78,8 +83,9 @@ export function PageTrainB() {
             setEpLocal((e) => e + 1)
           }}
         />
-        {admin && <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} />}
+        <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} />
       </div>
+      )}
       {sous === 'attribution' ? (
         <Attribution alliance={ctx.cle} ligue={ligueR} semaine={semaineF} semainesVs={semainesVs} ep={ep} />
       ) : sous === 'vs' ? (
@@ -174,7 +180,7 @@ function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: s
         <div className="disp" style={{ fontSize: 20, fontWeight: 600 }}>
           {t('flotte.aucune-case')}
         </div>
-        <div style={{ marginTop: 8, color: 'var(--mu)', fontSize: 15 }}>{t('flotte.aucune-case-quoi', { ligue })}</div>
+        <div style={{ marginTop: 8, color: 'var(--mu)', fontSize: 15 }}>{admin ? t('flotte.aucune-case-quoi', { ligue }) : 'Les R4/R5 n’ont pas encore préparé les trains de cette ligue.'}</div>
       </div>
     )
 

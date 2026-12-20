@@ -105,7 +105,9 @@ export function PageTrain() {
     <div className="pgi" ref={racine} style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
       <div className="train-haut">
         <Tete titre={t('page.train')} sous={t('mobile.train-sous')} />
-        {pret && (
+        {/* Un membre sans droit d'administrer n'a que l'Attribution : pas d'onglets (2026-12-20). */}
+        {pret && !admin && <div style={{ height: 10 }} />}
+        {pret && admin && (
           <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
             <Seg<Sous>
               label={t('page.train')}
@@ -121,7 +123,7 @@ export function PageTrain() {
               valeur={sous}
               surChoix={va}
             />
-            {admin ? <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} /> : <div style={{ height: 10 }} />}
+            <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} />
           </div>
         )}
       </div>
@@ -131,7 +133,7 @@ export function PageTrain() {
           <VideSemaine chargement={vsFlux.statut === 'chargement'} />
         </div>
       ) : (
-        <Corps alliance={ctx.cle} ligue={ligueR} semaine={semaineF} semainesVs={semainesVs} tp={tp} surDefile={surDefile} sous={sous} />
+        <Corps alliance={ctx.cle} ligue={ligueR} semaine={semaineF} semainesVs={semainesVs} tp={tp} surDefile={surDefile} sous={admin ? sous : 'attribution'} />
       )}
     </div>
   )
@@ -188,7 +190,7 @@ function Corps({
           {Object.keys(p.cases).length === 0 ? (
             <div className="card m-vide" style={{ padding: '40px 20px' }}>
               <div className="m-vide-titre">{t('flotte.aucune-case')}</div>
-              <div className="m-vide-texte">{t('flotte.aucune-case-quoi', { ligue })}</div>
+              <div className="m-vide-texte">{admin ? t('flotte.aucune-case-quoi', { ligue }) : 'Les R4/R5 n’ont pas encore préparé les trains de cette ligue.'}</div>
             </div>
           ) : (
             <>
@@ -267,6 +269,8 @@ function Corps({
         </div>
       </div>
 
+      {admin && (
+        <>
       {/* Membres */}
       <div className="tps">
         <div className="train-page">
@@ -291,6 +295,8 @@ function Corps({
           <TrainVs alliance={alliance} ligue={ligue} iso={isoDeLigue(ligue, s)} semainesVs={semainesVs} actif={actifTrain && sous === 'vs'} />
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }
