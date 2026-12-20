@@ -65,7 +65,7 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
 
   const f = plie(q.trim())
   const filtres = f ? toutes.filter((l) => plie(l.nom).includes(f)) : toutes
-  const valeur = (l: LigneLigueCompte) => (typeof tri === 'number' ? (l.comptes[tri] ?? -1) : tri === 'total' ? l.compte : 0)
+  const valeur = (l: LigneLigueCompte) => (typeof tri === 'number' ? (l.semaines[tri] ?? -1) : tri === 'total' ? l.total : 0)
   const lignes = [...filtres].sort((a, b) =>
     tri === 'nom' ? sens * a.nom.localeCompare(b.nom) : tri === 'rang' ? sens * (a.rang - b.rang) : sens * (valeur(a) - valeur(b)),
   )

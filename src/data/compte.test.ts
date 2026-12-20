@@ -47,11 +47,11 @@ describe('les points comptés', () => {
   it("plafonne ensuite à l'économie de la semaine", () => {
     expect(compteSemaine(10_000_000, s, 'barista', eco([0], 8_000_000))).toBe(8_000_000)
   })
-  it('classe sur les points comptés : deroza passe devant barista', () => {
+  it('classe sur les points RÉELS, les points comptés ne servent qu’à l’affichage', () => {
     const c = classementCompte(s.jours.total, 'A', 'A', 'total', s, eco([0]))
-    expect(c.map((x) => [x.uid, x.compte, x.rang])).toEqual([
-      ['deroza', 9_200_000, 2],
-      ['barista', 8_200_000, 3],
+    expect(c.map((x) => [x.uid, x.score, x.compte, x.rang])).toEqual([
+      ['barista', 10_000_000, 8_200_000, 1],
+      ['deroza', 9_200_000, 9_200_000, 2],
     ])
   })
   it("ne touche pas l'adversaire, et bloque le jour Éco lui-même", () => {

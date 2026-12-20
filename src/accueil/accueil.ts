@@ -337,9 +337,9 @@ export interface TopSemaine {
 }
 
 /**
- * Les `n` premiers de NOTRE alliance sur la semaine, classés sur les points COMPTÉS (blocage
- * Éco des jours, économie de la semaine), le réel départageant — même classement que la
- * page VS (`data/compte.ts`).
+ * Les `n` premiers de NOTRE alliance sur la semaine, classés sur les points RÉELS, avec
+ * leurs points comptés (blocage Éco des jours, économie de la semaine) à côté — même
+ * classement que la page VS (`data/compte.ts`).
  */
 export function topSemaine(semaine: SemaineVs | undefined, reglage: ReglageSemaine, n = 5): TopSemaine | null {
   if (!semaine) return null

@@ -1,7 +1,7 @@
 /**
  * LES POINTS COMPTÉS du Duel Vs : ceux que retient la page Train, et non ceux du jeu
- * (demande d'Anthony du 2026-12-20). Ils servent à l'affichage ET au classement : un joueur
- * qui a dépassé le blocage Éco d'un jour ne passe plus devant celui qui l'a respecté.
+ * (demande d'Anthony du 2026-12-20). Ils servent à l'AFFICHAGE ; le classement, lui, se fait
+ * sur les points réels (même jour).
  *
  *   • **Un jour en mode Éco** compte au plus 7,2 M (`PLAFOND_ECO_JOUR`, règle 1 de Train).
  *   • **La semaine** compte son cumul MOINS l'excédent des jours Éco, puis au plus
@@ -14,7 +14,7 @@
 
 import { PLAFOND_ECO_JOUR, type ReglageSemaine } from './train'
 import type { JoueurVs, ReleveVs, SemaineVs } from './types'
-import { CLES_JOURS, releveVide, VS_JOURS, VS_TOTAL, type CleJour } from './vs'
+import { classement, CLES_JOURS, releveVide, VS_JOURS, VS_TOTAL, type CleJour } from './vs'
 
 /** Ce qu'un jour compte : bloqué à 7,2 M quand ce jour est en mode Éco. */
 export function compteJour(score: number, i: number, reglage: ReglageSemaine): number {
@@ -44,9 +44,10 @@ export function compteSemaine(cumul: number, semaine: SemaineVs, uid: string, re
 export type JoueurCompte = JoueurVs & { compte: number }
 
 /**
- * LE CLASSEMENT D'UN RELEVÉ SUR LES POINTS COMPTÉS. Le rang est recalculé sur tout le relevé
- * (les deux alliances), puis la liste est filtrée sur `aid` comme `classement()`. À points
- * comptés égaux (deux joueurs au plafond de la semaine), le score réel départage.
+ * LE CLASSEMENT D'UN RELEVÉ, AVEC SES POINTS COMPTÉS. L'ordre et le rang restent ceux des
+ * points RÉELS (demande d'Anthony du 2026-12-20, qui remplace le tri sur les points
+ * comptés) : `compte` ne sert qu'à l'affichage. La liste est filtrée sur `aid` comme
+ * `classement()`.
  */
 export function classementCompte(
   releve: ReleveVs | undefined,
@@ -63,10 +64,5 @@ export function classementCompte(
     if (cle === VS_TOTAL) return compteSemaine(score, semaine, j.uid, reglage)
     return i >= 0 && i < VS_JOURS ? compteJour(score, i, reglage) : score
   }
-  const tous = (releve?.joueurs ?? [])
-    .map((j) => ({ ...j, compte: compte(j) }))
-    .sort((a, b) => b.compte - a.compte || b.score - a.score || a.rang - b.rang)
-  const touche = tous.some((j) => j.compte !== (j.score || 0))
-  const ranges = touche ? tous.map((j, k) => ({ ...j, rang: k + 1 })) : tous
-  return aid ? ranges.filter((j) => j.alliance_id === aid) : ranges
+  return classement(releve, aid).map((j) => ({ ...j, compte: compte(j) }))
 }
