@@ -48,6 +48,10 @@ export const ko: Record<Cle, string> = {
   'accueil.ev-tempete': "사막 폭풍",
   'accueil.ev-zombie': "좀비 침공",
   'accueil.ev-bientot': "미리보기: 연맹 이벤트는 곧 추가될 페이지에서 R4/R5가 입력합니다.",
+  'accueil.duel-jours': "일별 결투",
+  'accueil.top-jour': "오늘의 톱 5",
+  'accueil.top-de': "톱 5 — {jour}",
+  'accueil.a-venir': "예정",
 
   'app.reglages-titre': '설정 — 데이터 소스, UID, 식별.',
   'app.live-titre': 'Firestore에서 실시간으로 읽은 실제 데이터.',
