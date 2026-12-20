@@ -5,9 +5,11 @@
  *
  *   1. **Le choix manuel** (menu de langue de l'en-tête), s'il y en a un. Il gagne toujours :
  *      un Français qui joue sous drapeau belge doit pouvoir garder son français.
- *   2. **Le drapeau du joueur** lié à l'UID mémorisé (`country`, code ISO à deux lettres
- *      tel que le jeu l'envoie : « FR », « US », « TW »…), traduit par `PAYS_LANGUE`.
- *   3. **La langue du navigateur** (`navigator.languages`), si elle est l'une des douze.
+ *   2. **La langue du navigateur** (`navigator.languages`), si elle est l'une des douze.
+ *      C'est ce que veut dire « Auto » depuis le 2026-12-20.
+ *   3. **Le drapeau du joueur** lié à l'UID mémorisé (`country`, code ISO à deux lettres
+ *      tel que le jeu l'envoie : « FR », « US », « TW »…), traduit par `PAYS_LANGUE` —
+ *      seulement si le navigateur ne parle aucune des douze langues.
  *   4. **L'anglais**, la langue commune des joueurs.
  *
  * Un drapeau sans langue évidente (« EU », un pays absent de la table) ne décide rien :
@@ -89,10 +91,12 @@ export function choisisLangue(entrees: {
   navigateur: readonly string[] | null
 }): { langue: Langue; origine: OrigineLangue } {
   if (entrees.manuel) return { langue: entrees.manuel, origine: 'manuel' }
-  const parPays = langueDuPays(entrees.pays)
-  if (parPays) return { langue: parPays, origine: 'drapeau' }
+  // « Auto » = la langue du navigateur (demande d'Anthony, 2026-12-20). Le drapeau du joueur
+  // ne sert plus que de repli, quand le navigateur ne donne aucune langue proposée.
   const parNav = langueDuNavigateur(entrees.navigateur)
   if (parNav) return { langue: parNav, origine: 'navigateur' }
+  const parPays = langueDuPays(entrees.pays)
+  if (parPays) return { langue: parPays, origine: 'drapeau' }
   return { langue: LANGUE_REPLI, origine: 'defaut' }
 }
 

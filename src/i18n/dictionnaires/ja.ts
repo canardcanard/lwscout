@@ -64,12 +64,11 @@ export const ja: Record<Cle, string> = {
   'bot.certains': 'ボットの状態 — {n} 台中 {v} 台のみ稼働中。',
 
   'langue.titre': '言語',
-  'langue.auto': '自動（プレイヤーの国旗）',
+  'langue.auto': '自動（ブラウザの言語）',
   'langue.auto-court': '自動',
   'langue.origine-drapeau': 'プレイヤーの国旗（{drapeau}）から言語を選びました。',
-  'langue.origine-navigateur':
-    'ブラウザの言語です。プレイヤーの国旗が不明か、その言語に対応していません。',
-  'langue.origine-manuel': '手動で選んだ言語です。「自動」でプレイヤーの国旗に戻ります。',
+  'langue.origine-navigateur': 'ブラウザの言語です。',
+  'langue.origine-manuel': '手動で選んだ言語です。「自動」でブラウザの言語に戻ります。',
   'langue.origine-defaut': '既定は英語です。国旗からもブラウザからも対応言語が見つかりません。',
 
   'acces.titre': '同盟へのアクセス',

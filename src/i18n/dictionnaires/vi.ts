@@ -64,12 +64,11 @@ export const vi: Record<Cle, string> = {
   'bot.certains': 'Trạng thái bot — chỉ {v}/{n} bot đang hoạt động.',
 
   'langue.titre': 'Ngôn ngữ',
-  'langue.auto': 'Tự động (cờ của người chơi)',
+  'langue.auto': 'Tự động (ngôn ngữ trình duyệt)',
   'langue.auto-court': 'Tự động',
   'langue.origine-drapeau': 'Ngôn ngữ được chọn theo cờ của người chơi ({drapeau}).',
-  'langue.origine-navigateur':
-    'Ngôn ngữ của trình duyệt: không rõ cờ của người chơi, hoặc ngôn ngữ đó chưa được hỗ trợ.',
-  'langue.origine-manuel': 'Ngôn ngữ được chọn thủ công. “Tự động” sẽ quay lại theo cờ của người chơi.',
+  'langue.origine-navigateur': 'Ngôn ngữ của trình duyệt.',
+  'langue.origine-manuel': 'Ngôn ngữ được chọn thủ công. “Tự động” sẽ quay lại ngôn ngữ của trình duyệt.',
   'langue.origine-defaut': 'Mặc định tiếng Anh: cả cờ lẫn trình duyệt đều không cho ngôn ngữ khả dụng.',
 
   'acces.titre': 'Truy cập liên minh của bạn',

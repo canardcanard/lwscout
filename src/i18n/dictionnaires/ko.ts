@@ -64,11 +64,11 @@ export const ko: Record<Cle, string> = {
   'bot.certains': '봇 상태 — {n}개 중 {v}개 봇만 활동 중입니다.',
 
   'langue.titre': '언어',
-  'langue.auto': '자동 (플레이어 국기)',
+  'langue.auto': '자동 (브라우저 언어)',
   'langue.auto-court': '자동',
   'langue.origine-drapeau': '플레이어 국기({drapeau})에 따라 선택된 언어입니다.',
-  'langue.origine-navigateur': '브라우저 언어: 플레이어 국기를 알 수 없거나 해당 언어가 지원되지 않습니다.',
-  'langue.origine-manuel': '직접 선택한 언어입니다. “자동”을 고르면 플레이어 국기로 돌아갑니다.',
+  'langue.origine-navigateur': '브라우저 언어입니다.',
+  'langue.origine-manuel': '직접 선택한 언어입니다. “자동”을 고르면 브라우저 언어로 돌아갑니다.',
   'langue.origine-defaut': '기본값 영어: 국기와 브라우저 모두 지원되는 언어를 알려주지 않습니다.',
 
   'acces.titre': '내 연맹 접근',

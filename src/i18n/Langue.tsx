@@ -9,7 +9,7 @@
  * de carte a vu. On le lit UNE fois par UID — une lecture de document, aucun abonnement —
  * et on le garde dans ce navigateur : le prochain chargement n'attend pas Firestore.
  *
- * Pas de drapeau connu → la langue du navigateur → l'anglais (`langues.ts`).
+ * Automatique = la langue du navigateur ; à défaut le drapeau ; à défaut l'anglais (`langues.ts`).
  *
  * ── LE CHOIX MANUEL GAGNE TOUJOURS ──────────────────────────────────────────────────
  *

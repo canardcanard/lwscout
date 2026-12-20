@@ -64,12 +64,11 @@ export const tr: Record<Cle, string> = {
   'bot.certains': 'Bot durumu — {n} bottan yalnızca {v} tanesi aktif.',
 
   'langue.titre': 'Dil',
-  'langue.auto': 'Otomatik (oyuncu bayrağı)',
+  'langue.auto': 'Otomatik (tarayıcı dili)',
   'langue.auto-court': 'Oto',
   'langue.origine-drapeau': 'Dil, oyuncunun bayrağına göre seçildi ({drapeau}).',
-  'langue.origine-navigateur':
-    'Tarayıcının dili: oyuncunun bayrağı bilinmiyor ya da dili listede yok.',
-  'langue.origine-manuel': 'Dil elle seçildi. “Otomatik” oyuncunun bayrağına geri döner.',
+  'langue.origine-navigateur': 'Tarayıcının dili.',
+  'langue.origine-manuel': 'Dil elle seçildi. “Otomatik” tarayıcı diline geri döner.',
   'langue.origine-defaut': 'Varsayılan İngilizce: ne bayrak ne de tarayıcı mevcut bir dil veriyor.',
 
   'acces.titre': 'İttifakına erişim',
