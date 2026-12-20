@@ -144,3 +144,8 @@
 .lwd .pj span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lwd .pj:hover{border-color:color-mix(in srgb,var(--tx) 30%,transparent);background:rgba(0,0,0,.4)}
 .lwd .pj.on{border-style:solid;color:var(--tx)}
+/* 2026-12-20 (suite) : crayon vert de la dérogation ; rang et joueur de même largeur, joueur centré */
+.lwd .sc-crayon{color:var(--ac);flex:none}
+.lwd .cell .rk,.lwd .cell .pj{flex:1 1 0;min-width:0;max-width:none;width:0}
+.lwd .pj.on{text-align:center}
+.lwd .cell .lblb{flex:none;width:50px;text-align:left}

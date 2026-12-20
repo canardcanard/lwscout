@@ -378,7 +378,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
     const dehors = new Set(dossier.ineligibles ?? [])
     return membres.filter((m) => !dehors.has(m.uid))
   }, [membres, dossier.ineligibles])
-  const alerte = useAlerteVs(p, classements, semaine, ligue)
+  const alerte = useAlerteVs(p, classements)
   const [voirAlerte, setVoirAlerte] = useState(false)
   const [choix, setChoix] = useState<{ cle: string; quoi: string } | null>(null)
   const fermeChoix = useCallback(() => setChoix(null), [])

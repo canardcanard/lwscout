@@ -487,7 +487,7 @@ function Perso({
   const horaires = p.horaires
   const [pinceau, setPinceau] = useState<TypeClassement>('vs')
   const [menu, setMenu] = useState(false)
-  const alerte = useAlerteVs(p, classements, semaine, ligue)
+  const alerte = useAlerteVs(p, classements)
   const [voirAlerte, setVoirAlerte] = useState(false)
   const [choix, setChoix] = useState<{ cle: string; quoi: string } | null>(null)
   const fermeChoix = useCallback(() => setChoix(null), [])
@@ -602,7 +602,7 @@ function Perso({
                         </button>
                         {c.type === 'jeu' ? (
                           <button type="button" className={`pj${c.uid ? ' on' : ''}`} aria-label={`Choisir le joueur, ${quoi}`} onClick={() => setChoix({ cle, quoi })}>
-                            <span dir="auto">{c.nom ?? (c.rang !== null ? `#${c.rang}` : 'Choisir')}</span>
+                            <span dir="auto">{c.nom ?? (c.rang !== null ? `#${c.rang}` : '＋')}</span>
                           </button>
                         ) : (
                           <input

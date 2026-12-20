@@ -291,7 +291,7 @@ function Semaine({ alliance, ligue, semaine, ep }: { alliance: string; ligue: nu
 /**
  * LE SCORE D'UN JOUR, qui se touche pour valider l'objectif (demande d'Anthony du
  * 2026-12-20 : « retire les cases à cocher, un clic suffit sur le score »). Le score affiché
- * reste le sien ; une dérogation le marque d'une coche et le passe en « atteint ».
+ * reste le sien ; une dérogation le marque d'un crayon vert et le passe en « atteint ».
  */
 function ScoreJour({
   c,
@@ -310,8 +310,8 @@ function ScoreJour({
   const contenu = (
     <>
       {c.derogation && (
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 12l5 5L20 7" />
+        <svg className="sc-crayon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
         </svg>
       )}
       {c.retenu === null ? '—' : nombre(c.retenu)}

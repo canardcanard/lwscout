@@ -286,3 +286,11 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .pj span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lw .pj.on{border-style:solid;color:var(--tx)}
 .lw .pj:active{background:rgba(0,0,0,.4)}
+/* 2026-12-20 (suite) : crayon vert de la dérogation ; rang et joueur de même largeur, joueur centré */
+.lw .sc-crayon{color:var(--ac);flex:none}
+.lw .cellule-saisie .rk,.lw .cellule-saisie .pj{flex:1 1 0;min-width:0;width:0}
+.lw .pj.on{text-align:center}
+.lw .cellule-saisie .lblb{flex:none;width:46px;text-align:left}
+.lw .cellule-saisie .lblb{width:38px}
+.lw .cellule-saisie .pj{text-align:center}
+.lw .cellule-saisie .xb{width:36px}
