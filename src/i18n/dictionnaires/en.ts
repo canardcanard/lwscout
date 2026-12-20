@@ -100,6 +100,15 @@ export const en: Record<Cle, string> = {
   'contexte.termine': "Done",
 
   'vs.part-alliance': "Share of alliance",
+  'semaine.type-normale': 'Normal week',
+  'semaine.type-eco': 'Economy week',
+  'semaine.type-push': 'Push week',
+  'semaine.conseil-normale': 'You can send normally.',
+  'semaine.conseil-eco': 'The score is capped at {n}.',
+  'semaine.conseil-push': 'Now is the time to send!',
+  'semaine.plafonne': 'capped',
+  'semaine.plafonne-titre': 'Capped at {n} — exact score: {exact}',
+  'semaine.points': 'Points',
 
   'vs.ecart-premier': "Gap to #1",
 

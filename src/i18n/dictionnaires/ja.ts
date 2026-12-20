@@ -99,6 +99,15 @@ export const ja: Record<Cle, string> = {
   'contexte.termine': "完了",
 
   'vs.part-alliance': "同盟内シェア",
+  'semaine.type-normale': '通常週',
+  'semaine.type-eco': '節約週',
+  'semaine.type-push': 'プッシュ週',
+  'semaine.conseil-normale': '通常どおり送れます。',
+  'semaine.conseil-eco': 'スコアは{n}が上限です。',
+  'semaine.conseil-push': '今が送り時です！',
+  'semaine.plafonne': '上限',
+  'semaine.plafonne-titre': '上限{n} — 正確なスコア：{exact}',
+  'semaine.points': 'ポイント',
 
   'vs.ecart-premier': "1位との差",
 

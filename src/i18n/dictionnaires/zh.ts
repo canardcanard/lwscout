@@ -94,6 +94,15 @@ export const zh: Record<Cle, string> = {
   'contexte.termine': "完成",
 
   'vs.part-alliance': "聯盟佔比",
+  'semaine.type-normale': '普通周',
+  'semaine.type-eco': '节约周',
+  'semaine.type-push': '冲刺周',
+  'semaine.conseil-normale': '可以正常发送。',
+  'semaine.conseil-eco': '分数上限为 {n}。',
+  'semaine.conseil-push': '现在是发送的时候！',
+  'semaine.plafonne': '已封顶',
+  'semaine.plafonne-titre': '上限 {n} — 精确分数：{exact}',
+  'semaine.points': '点数',
 
   'vs.ecart-premier': "與第1名差距",
 

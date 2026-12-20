@@ -1,0 +1,7 @@
+/* La carte jaune de la semaine et la valeur plafonnée (`AlerteSemaine.tsx`), pour les deux consoles. */
+.alerte-semaine{display:flex;align-items:flex-start;gap:12px;padding:14px 16px;border-radius:18px;border:1px solid rgba(255,200,87,.38);background:linear-gradient(135deg,rgba(255,200,87,.16),rgba(255,200,87,.07));color:var(--am,#ffc857);font-size:14px;line-height:1.45}
+.alerte-semaine svg{flex:none;margin-top:1px}
+.alerte-semaine p{margin:0;color:var(--tx,#eef2f7)}
+.alerte-semaine strong{display:block;color:var(--am,#ffc857);font-weight:700}
+.valeur-plafonnee{display:inline-flex;flex-direction:column;line-height:1.15}
+.valeur-plafonnee .valeur-exacte{margin-top:2px;font-family:'LW Inter',Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;font-size:.8em;font-weight:400;letter-spacing:0;color:var(--am,#ffc857);white-space:nowrap}

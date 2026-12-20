@@ -15,7 +15,8 @@ import type { LigneLigueVs } from '../data/vs'
 import { t } from '../i18n'
 import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
-import { useTotalLigue } from '../mobile/totalLigue'
+import { totalPlafonne, useTotalLigue } from '../mobile/totalLigue'
+import { ValeurPlafonnee } from '../ui/AlerteSemaine'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB, VideB } from './briques'
 
 type Tri = 'rang' | 'nom' | number | 'total'
@@ -28,10 +29,11 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
   const [epLocal, setEpLocal] = useState(0)
   const ep = ctx.ep + epLocal
 
-  const { lignes: toutes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
+  const { lignes: toutes, releves, source, plafonds } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
 
   const somme = toutes.reduce((s, l) => s + l.total, 0)
-  const n = useCompte(somme, true, `${ctx.ligue}|${ep}`)
+  const sommeAffichee = toutes.reduce((s, l) => s + totalPlafonne(l, plafonds).affiche, 0)
+  const n = useCompte(sommeAffichee, true, `${ctx.ligue}|${ep}`)
 
   if (source === 'rien')
     return chargement ? (
@@ -64,6 +66,13 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
           <div className="mono" style={{ marginTop: 6, fontSize: 44, fontWeight: 600, color: 'var(--ac)', letterSpacing: '-.03em', lineHeight: 1.1 }}>
             {nombre(Math.round(n))}
           </div>
+          {sommeAffichee < somme && (
+            <div className="valeur-plafonnee" style={{ fontSize: 15 }}>
+              <span className="valeur-exacte">
+                {t('semaine.plafonne')} ({nombre(somme)})
+              </span>
+            </div>
+          )}
         </div>
         <span
           className="chip"
@@ -128,7 +137,7 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                     </td>
                     {l.semaines.map((v, s) => (
                       <td key={s} className="mono" style={{ textAlign: 'right', fontSize: 14, color: v === null ? 'var(--mu)' : 'var(--tx)' }}>
-                        {v === null ? '—' : nombre(v)}
+                        {v === null ? '—' : <ValeurPlafonnee exact={v} plafond={plafonds[s]} />}
                       </td>
                     ))}
                     <td>
@@ -136,9 +145,12 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                         <div className="c-bar" style={{ flex: 1, height: 6, borderRadius: 99, background: 'rgba(255,255,255,.06)', overflow: 'hidden' }}>
                           <div className="bar" style={{ height: '100%', width: `${Math.min(100, (l.total / max) * 100)}%`, background: 'var(--ac)' }} />
                         </div>
-                        <span className="mono" style={{ minWidth: 120, textAlign: 'right', fontSize: 15, fontWeight: 600 }}>
-                          {nombre(l.total)}
-                        </span>
+                        <ValeurPlafonnee
+                          className="mono"
+                          exact={l.total}
+                          affiche={totalPlafonne(l, plafonds).affiche}
+                          style={{ minWidth: 120, textAlign: 'right', fontSize: 15, fontWeight: 600 }}
+                        />
                       </div>
                     </td>
                   </tr>
