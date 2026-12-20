@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import { expliqueErreur } from '../data/sourceFirestore'
 import { redeclare } from '../data/declaration'
 import { projetFirebase } from '../data/firebase'
+import { t } from '../i18n'
 import { parametrageVide, type CaseTrain } from '../data/flotte'
 import { OBJECTIFS_DEFAUT, reglageVide, type ModeJour, type ReglageSemaine } from '../data/train'
 import {
@@ -311,14 +312,9 @@ export type EtatSauvegarde =
 function erreurEcriture(err: unknown): string {
   const code = (err as { code?: string } | null)?.code ?? ''
   if (code.endsWith('permission-denied')) {
-    return (
-      `Enregistrement refusé par les règles Firestore (${code}) sur ` +
-      `${projetFirebase() ?? '(projet inconnu)'} : soit ton accès n’est pas reconnu ` +
-      '(UID non déclaré, ou ni R4/R5 ni dérogation dans cette alliance), soit les règles ' +
-      'déployées sont anciennes. Le brouillon est gardé dans ce navigateur, rien n’est perdu.'
-    )
+    return t('erreur.train-refus', { code, projet: projetFirebase() ?? t('erreur.projet-inconnu') })
   }
-  return `Enregistrement impossible — ${expliqueErreur(err)}\nLe brouillon est gardé dans ce navigateur.`
+  return t('erreur.train-impossible', { erreur: expliqueErreur(err) })
 }
 
 // Les dossiers déjà lus pendant cette visite : un aller-retour par ligue, pas par rendu.
@@ -370,9 +366,8 @@ function useLectureDossier(alliance: string, ligue: number): [EtatSauvegarde, (e
         setStatut({
           etat: 'erreur',
           message: code.endsWith('permission-denied')
-            ? 'Lecture de `train` refusée par les règles Firestore : la collection n’est pas ' +
-              'encore déployée. Le brouillon de ce navigateur est affiché.'
-            : 'La ligue est inexistante en base, aucune attribution possible.',
+            ? t('erreur.train-lecture-refus')
+            : t('erreur.ligue-inexistante'),
         })
       })
     return () => {

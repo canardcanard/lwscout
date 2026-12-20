@@ -26,6 +26,7 @@ import { duree } from '../data/format'
 import { useHorloge } from '../data/hooks'
 import { enregistreDerogations, useAcces, useDerogations } from './Acces'
 import { Carte, IconeEquipe } from '../refonte/briques'
+import { t } from '../i18n'
 
 export function CarteDerogations() {
   const { acces, comptes, tout, motDePasse } = useAcces()
@@ -113,7 +114,7 @@ export function CarteDerogations() {
     setOccupe(true)
     const err = await enregistreDerogations(allianceId, coches)
     setOccupe(false)
-    setDit(err ? { ok: false, texte: err } : { ok: true, texte: 'Dérogations enregistrées.' })
+    setDit(err ? { ok: false, texte: err } : { ok: true, texte: t('derog.enregistrees') })
     if (!err) setBrouillon(null)
   }
 
@@ -126,8 +127,8 @@ export function CarteDerogations() {
   // Ce qu'on dit d'un UID qui n'est pas (ou plus) dans le relevé de l'alliance.
   const sousExterne = (u: string): string => {
     const a = annuaire.get(u)
-    if (a && a.allianceId !== allianceId) return `${a.alliance || 'autre alliance'} · ${libelleRang(a.rang)}`
-    return multi ? 'UID ajouté à la main' : 'absent du dernier relevé'
+    if (a && a.allianceId !== allianceId) return `${a.alliance || t('derog.autre-alliance')} · ${libelleRang(a.rang)}`
+    return multi ? t('derog.uid-main') : t('derog.absent-releve')
   }
   // Un uid en dérogation qui n'est plus dans le relevé (parti de l'alliance) reste visible,
   // pour pouvoir le retirer.
@@ -136,19 +137,17 @@ export function CarteDerogations() {
   return (
     <Carte
       large
-      titre="Dérogations"
-      sous="L’administration ouverte à des R3 de l’alliance"
+      titre={t('derog.titre')}
+      sous={t('derog.sous')}
       icone={<IconeEquipe />}
     >
       <p className="rf-aide" style={{ marginTop: 0 }}>
-        Les R4 et R5 administrent d’office. Coche les membres à qui tu ouvres aussi la
-        personnalisation VS, le train, l’import T1 et les Réglages, puis enregistre. Décocher
-        puis enregistrer <strong>révoque</strong>.
+        {t('derog.aide')} <strong>{t('derog.aide-revoque')}</strong>
       </p>
 
       {(multi || gerables.length > 1) && alliances.length > 0 && (
         <div className="rf-rangee" style={{ marginTop: 14 }}>
-          <select className="rf-select" aria-label="Alliance" value={allianceId} onChange={(e) => setChoisie(e.target.value)}>
+          <select className="rf-select" aria-label={t('commun.alliance')} value={allianceId} onChange={(e) => setChoisie(e.target.value)}>
             {alliances.map((a) => (
               <option key={a.allianceId} value={a.allianceId}>
                 {libelleAllianceSuivie(a)}
@@ -159,21 +158,20 @@ export function CarteDerogations() {
       )}
 
       {!allianceId ? (
-        <p className="rf-aide">Aucune alliance n’a encore publié de dons : rien à proposer.</p>
+        <p className="rf-aide">{t('derog.aucune-alliance')}</p>
       ) : derog.statut === 'chargement' || dons.statut === 'chargement' ? (
-        <p className="rf-aide">Chargement…</p>
+        <p className="rf-aide">{t('derog.chargement')}</p>
       ) : (
         <>
           {derog.statut === 'erreur' && (
             <p className="rf-aide rf-ko">
-              Lecture de la liste refusée : les règles Firestore ne sont peut-être pas encore
-              déployées.
+              {t('derog.lecture-refusee')}
             </p>
           )}
           {d_office.length > 0 && (
             <>
               <p className="rf-label" style={{ marginTop: 16, marginBottom: 0 }}>
-                R4 et R5 · administrent d’office
+                {t('derog.d-office')}
               </p>
               <div className="rf-membres rf-membres-court">
                 {d_office.map((m) => (
@@ -181,7 +179,7 @@ export function CarteDerogations() {
                 ))}
               </div>
               <p className="rf-label" style={{ marginTop: 16, marginBottom: 0 }}>
-                R1 à R3 · dérogation possible
+                {t('derog.possible')}
               </p>
             </>
           )}
@@ -199,7 +197,7 @@ export function CarteDerogations() {
             {partis.map(([u, nom]) => (
               <Membre
                 key={u}
-                nom={nom || annuaire.get(u)?.nom || '(sans nom)'}
+                nom={nom || annuaire.get(u)?.nom || t('derog.sans-nom')}
                 sous={sousExterne(u)}
                 uid={multi ? u : undefined}
                 on
@@ -208,7 +206,7 @@ export function CarteDerogations() {
             ))}
           </div>
           {candidats.length + partis.length === 0 && (
-            <p className="rf-aide">Aucun membre R1–R3 dans le dernier relevé de dons.</p>
+            <p className="rf-aide">{t('derog.aucun-membre')}</p>
           )}
 
           {multi && (
@@ -220,7 +218,7 @@ export function CarteDerogations() {
               }}
             >
               <label className="rf-label" htmlFor="derog-perso">
-                Ajouter un UID personnalisé
+                {t('derog.ajouter-perso')}
               </label>
               <div className="rf-rangee">
                 <input
@@ -229,38 +227,38 @@ export function CarteDerogations() {
                   inputMode="numeric"
                   autoComplete="off"
                   maxLength={UID_LONGUEUR}
-                  placeholder={`${UID_LONGUEUR} chiffres`}
+                  placeholder={t('acces.n-chiffres', { n: UID_LONGUEUR })}
                   value={perso}
                   onChange={(e) => setPerso(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))}
                 />
                 <button type="submit" className="rf-bouton" disabled={!uidValide(perso)}>
-                  Ajouter
+                  {t('reglages.ajouter')}
                 </button>
               </div>
               <p className="rf-aide" style={{ marginTop: 8 }}>
                 {!uidValide(perso)
-                  ? 'Un joueur d’une autre alliance : son UID lui ouvre aussi celle-ci, en lecture et en administration, une fois la liste enregistrée.'
+                  ? t('derog.perso-aide')
                   : coches[perso] !== undefined
-                    ? 'Cet UID est déjà dans la liste.'
+                    ? t('reglages.uid-deja')
                     : persoConnu
-                      ? `${persoConnu.nom} · ${persoConnu.alliance || 'alliance inconnue'} · ${libelleRang(persoConnu.rang)}`
-                      : 'UID absent des relevés de dons : il sera ajouté sans pseudo.'}
+                      ? `${persoConnu.nom} · ${persoConnu.alliance || t('derog.alliance-inconnue')} · ${libelleRang(persoConnu.rang)}`
+                      : t('derog.perso-inconnu')}
               </p>
             </form>
           )}
           <div className="rf-rangee" style={{ marginTop: 16 }}>
             <button type="button" className="savebtn" disabled={!sale || occupe} onClick={() => void enregistre()}>
               {occupe && <span className="spin" />}
-              {occupe ? 'Enregistrement' : 'Enregistrer la liste'}
+              {occupe ? t('train.enregistrement') : t('derog.enregistrer')}
             </button>
             {sale && (
               <button type="button" className="rf-bouton" onClick={() => setBrouillon(null)}>
-                Annuler
+                {t('derog.annuler')}
               </button>
             )}
             <span style={{ fontSize: 13, color: 'var(--mu)' }}>
-              {Object.keys(coches).length} en dérogation
-              {derog.majAt && !sale ? ` · enregistré il y a ${duree(maintenant - derog.majAt)}` : ''}
+              {t('derog.n-en-derogation', { n: Object.keys(coches).length })}
+              {derog.majAt && !sale ? ` · ${t('derog.enregistre-il-y-a', { duree: duree(maintenant - derog.majAt) })}` : ''}
             </span>
           </div>
           {dit && <p className={`rf-aide ${dit.ok ? 'rf-ok' : 'rf-ko'}`}>{dit.texte}</p>}
@@ -301,7 +299,7 @@ function Membre({
           type="button"
           className={`rf-membre${on ? ' on' : ''}${uid ? ' avec-uid' : ''}`}
           aria-pressed={!!on}
-          aria-label={`Dérogation pour ${nom}`}
+          aria-label={t('derog.pour', { nom })}
           onClick={surClic}
         >
           <span className="rf-coche">
@@ -347,8 +345,8 @@ function BoutonCopie({ texte, nom }: { texte: string; nom: string }) {
     <button
       type="button"
       className={`rf-copie${copie ? ' ok' : ''}`}
-      title={copie ? 'UID copié' : 'Copier l’UID'}
-      aria-label={`Copier l’UID de ${nom}`}
+      title={copie ? t('derog.uid-copie') : t('derog.copier-uid')}
+      aria-label={t('derog.copier-uid-de', { nom })}
       onClick={() => void copier()}
     >
       {copie ? (

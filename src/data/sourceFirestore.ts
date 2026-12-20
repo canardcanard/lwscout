@@ -56,6 +56,7 @@ import {
 } from 'firebase/firestore'
 import { assureConnexion } from './auth'
 import { firestore, projetFirebase } from './firebase'
+import { t } from '../i18n'
 import { ETIQUETTE_LIVE, journalise } from '../moteur/journal'
 import type { Desabonnement, Ecoute, Etat, SourceDonnees } from './source'
 import type {
@@ -478,35 +479,14 @@ export function enPuissance(id: string, d: DocumentData): PuissanceAlliance {
 export function expliqueErreur(e: unknown): string {
   const code = estObjet(e) && typeof e.code === 'string' ? e.code : ''
   const message = estObjet(e) && typeof e.message === 'string' ? e.message : String(e)
-  const projet = projetFirebase() ?? '(projet inconnu)'
+  const projet = projetFirebase() ?? t('erreur.projet-inconnu')
 
-  if (code === 'permission-denied' || code === 'firestore/permission-denied') {
-    return (
-      `Lecture refusée par les règles de sécurité Firestore (${code}).\n` +
-      `Le projet ${projet} répond, mais il n'autorise pas cette lecture : c'est le cas ` +
-      `attendu tant que les règles du contrat ne sont pas déployées côté lwscout-api.\n` +
-      `Rien n'est cassé côté site — repasse en Démo pour continuer à travailler.`
-    )
-  }
-  if (code === 'unavailable' || code === 'firestore/unavailable') {
-    return (
-      `Firestore est injoignable (${code}) — le SDK est hors-ligne.\n` +
-      `Il réessaiera seul et l'écran se remplira dès que la connexion revient. ` +
-      `Ce qui est affiché date d'avant la coupure.`
-    )
-  }
-  if (code === 'failed-precondition' || code === 'firestore/failed-precondition') {
-    return (
-      `Index Firestore manquant pour cette requête (${code}).\n` +
-      `Le message du SDK porte le lien de création :\n${message}`
-    )
-  }
-  if (code === 'unauthenticated' || code === 'firestore/unauthenticated') {
-    return (
-      `Firestore exige une authentification (${code}), et la console n'en a pas encore : ` +
-      `l'authentification côté client arrive avec les règles de sécurité.`
-    )
-  }
+  if (code === 'permission-denied' || code === 'firestore/permission-denied')
+    return t('erreur.fs-refus', { code, projet })
+  if (code === 'unavailable' || code === 'firestore/unavailable') return t('erreur.fs-injoignable', { code })
+  if (code === 'failed-precondition' || code === 'firestore/failed-precondition')
+    return t('erreur.fs-index', { code, message })
+  if (code === 'unauthenticated' || code === 'firestore/unauthenticated') return t('erreur.fs-auth', { code })
   return code ? `${code} — ${message}` : message
 }
 

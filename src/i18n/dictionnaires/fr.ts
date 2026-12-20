@@ -5,10 +5,14 @@
  * une clé ajoutée ici et oubliée ailleurs casse la compilation. Les variables s'écrivent
  * `{nom}` et se passent à `t()`.
  *
- * Les blocs réservés à l'administration (paramétrage de la flotte, import T1, Réglages
- * complets, état des bots) restent en français pour l'instant : seuls les R4/R5 y vont.
+ * Les textes des pages (Bots, Réglages, Train, Puissance, messages d'erreur) vivent dans
+ * `pages/fr.ts`. Restent en français : les outils super-utilisateur hérités (lanceur de
+ * tâches, file, journal) et le texte du planning copié pour le chat du jeu.
  */
+import { pages_fr } from './pages/fr'
+
 export const fr = {
+  ...pages_fr,
   // ── pages
   'page.bot': 'État du bot',
   'page.joueurs': 'Joueurs',

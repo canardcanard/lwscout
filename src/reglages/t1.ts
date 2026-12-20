@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
 import { redeclare } from '../data/declaration'
 import { projetFirebase } from '../data/firebase'
+import { t } from '../i18n'
 import { expliqueErreur } from '../data/sourceFirestore'
 import { dossierT1Vide, enregistreT1, fusionneT1, lisT1, type DossierT1 } from '../data/t1Firestore'
 
@@ -57,14 +58,14 @@ const abonne = (f: () => void) => {
 function refus(err: unknown, geste: 'lecture' | 'ecriture'): string {
   const code = (err as { code?: string } | null)?.code ?? ''
   if (code.endsWith('permission-denied')) {
-    return (
-      `${geste === 'lecture' ? 'Lecture' : 'Enregistrement'} du T1 refusé par les règles ` +
-      `Firestore (${code}) sur ${projetFirebase() ?? '(projet inconnu)'} : soit ton accès ` +
-      'n’est pas reconnu (UID non déclaré, ou ni R4/R5 ni dérogation dans cette alliance), ' +
-      'soit les règles déployées sont anciennes.'
-    )
+    return t(geste === 'lecture' ? 'erreur.t1-lecture-refus' : 'erreur.t1-ecriture-refus', {
+      code,
+      projet: projetFirebase() ?? t('erreur.projet-inconnu'),
+    })
   }
-  return `${geste === 'lecture' ? 'Lecture' : 'Enregistrement'} du T1 impossible — ${expliqueErreur(err)}`
+  return t(geste === 'lecture' ? 'erreur.t1-lecture-impossible' : 'erreur.t1-ecriture-impossible', {
+    erreur: expliqueErreur(err),
+  })
 }
 
 function charge(alliance: string, ligue: number) {

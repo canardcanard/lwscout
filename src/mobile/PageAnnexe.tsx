@@ -29,11 +29,11 @@ export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
     corps.current?.scrollTo({ top: 0 })
   }, [page])
 
-  const titre = page === 'bot' ? 'État des bots' : t('page.reglages')
+  const titre = page === 'bot' ? t('annexe.bots-titre') : t('page.reglages')
   const sous =
     page === 'bot'
-      ? 'Qui bat, depuis quand, avec quel tunnel. Un silence se dit « vu il y a X mn », jamais « hors ligne ».'
-      : 'Ton UID, la langue du site et ton accès.'
+      ? t('annexe.bots-sous-court')
+      : t('annexe.reglages-sous')
 
   const retour = () => {
     if (window.history.length > 1) window.history.back()
@@ -50,7 +50,7 @@ export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
 
       <header className="tete">
         <div className="m-marque">
-          <button type="button" className="annexe-retour" onClick={retour} aria-label="Retour">
+          <button type="button" className="annexe-retour" onClick={retour} aria-label={t('annexe.retour')}>
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="m15 18-6-6 6-6" />
             </svg>

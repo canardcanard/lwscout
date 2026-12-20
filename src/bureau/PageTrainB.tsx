@@ -123,7 +123,7 @@ export function Sauvegarde({ alliance, ligue, semaines }: { alliance: string; li
       </span>
       <button type="button" className="savebtn" disabled={!sale || occupe} onClick={() => void valide()}>
         {enCours && <span className="spin" />}
-        {enCours ? 'Enregistrement' : 'Enregistrer'}
+        {enCours ? t('train.enregistrement') : t('train.enregistrer')}
       </button>
     </div>
   )
@@ -181,7 +181,7 @@ function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: s
         <div className="disp" style={{ fontSize: 20, fontWeight: 600 }}>
           {t('flotte.aucune-case')}
         </div>
-        <div style={{ marginTop: 8, color: 'var(--mu)', fontSize: 15 }}>{admin ? t('flotte.aucune-case-quoi', { ligue }) : 'Les R4/R5 n’ont pas encore préparé les trains de cette ligue.'}</div>
+        <div style={{ marginTop: 8, color: 'var(--mu)', fontSize: 15 }}>{admin ? t('flotte.aucune-case-quoi', { ligue }) : t('trainadm.pas-prepare')}</div>
       </div>
     )
 
@@ -284,25 +284,25 @@ function Membres({ alliance, ligue, semainesVs, ep }: { alliance: string; ligue:
     return (
       <Carte>
         <div className="disp" style={{ fontSize: 20, fontWeight: 600 }}>
-          Aucun membre
+          {t('trainadm.aucun-membre')}
         </div>
-        <div style={{ marginTop: 8, color: 'var(--mu)', fontSize: 15 }}>Aucun classement de la ligue S{ligue} ne connaît encore de joueur pour cette alliance.</div>
+        <div style={{ marginTop: 8, color: 'var(--mu)', fontSize: 15 }}>{t('trainadm.aucun-membre-quoi', { ligue })}</div>
       </Carte>
     )
 
   return (
     <Carte>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center', justifyContent: 'space-between' }}>
-        <RechercheB valeur={q} surSaisie={setQ} libelle="Rechercher un membre" max={360} />
+        <RechercheB valeur={q} surSaisie={setQ} libelle={t('trainadm.rechercher-membre')} max={360} />
         <div style={{ fontSize: 14, color: 'var(--mu)' }}>
           <b className="mono" style={{ color: 'var(--ac)', fontSize: 18 }}>
             {nombre(eligibles)}
           </b>{' '}
-          éligibles sur {nombre(membres.length)}
+          {t('trainadm.eligibles-sur', { n: nombre(membres.length) })}
         </div>
       </div>
       <p style={{ margin: '14px 0 0', fontSize: 14, color: 'var(--mu)', lineHeight: 1.5 }}>
-        Touchez un membre pour le décocher : il sort de tous les classements de la flotte.
+        {t('trainadm.touchez-membre')}
       </p>
       <div style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(min(240px,100%),1fr))', gap: 10 }}>
         {visibles.map((m, k) => {
@@ -328,7 +328,7 @@ function Membres({ alliance, ligue, semainesVs, ep }: { alliance: string; ligue:
                 </span>
                 {on && o && (
                   <span style={{ display: 'block', fontSize: 12, color: 'var(--am)', fontWeight: 500 }}>
-                    Hors du classement VS (objectif : {o.jours.join(', ')})
+                    {t('trainadm.hors-vs', { jours: o.jours.join(', ') })}
                   </span>
                 )}
               </span>
@@ -337,10 +337,10 @@ function Membres({ alliance, ligue, semainesVs, ep }: { alliance: string; ligue:
         })}
       </div>
       {visibles.length === 0 && (
-        <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 15 }}>Aucun membre ne correspond à « {q} ».</div>
+        <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 15 }}>{t('trainadm.aucun-correspond', { q })}</div>
       )}
       <div style={{ marginTop: 16, fontSize: 13, color: 'var(--mu)' }}>
-        {nombre(membres.length)} membres, par ordre alphabétique
+        {t('trainadm.membres-alpha', { n: nombre(membres.length) })}
       </div>
     </Carte>
   )
@@ -376,7 +376,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
     const m = MODELES_FLOTTE.find((x) => x.cle === cle)
     setMenu(false)
     if (!m) return
-    if (posees === 0 || window.confirm(`Appliquer « ${m.libelle} » remplace les ${posees} case(s) déjà posée(s). Continuer ?`))
+    if (posees === 0 || window.confirm(t('trainadm.confirme-modele', { modele: m.libelle, n: posees })))
       fixeCases(alliance, ligue, m.cases())
   }
 
@@ -384,7 +384,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...apparait(0) }}>
       <div className={`card${menu ? ' menu-ouvert' : ''}`} style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'center' }}>
         <SegB<TypeClassement>
-          label="Classement à poser"
+          label={t('trainadm.classement-a-poser')}
           largeur="min(100%,380px)"
           couleur={info(pinceau).couleur}
           options={TYPES.map((x): [TypeClassement, string] => [x.cle, x.lib])}
@@ -393,7 +393,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
         />
         <div style={{ position: 'relative' }}>
           <button type="button" className="al-btn" style={{ padding: '0 14px' }} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>
-            Appliquer un modèle
+            {t('trainadm.appliquer-modele')}
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--mu)' }}>
               <path d="m6 9 6 6 6-6" />
             </svg>
@@ -412,10 +412,10 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
           )}
         </div>
         <span style={{ flex: 1, minWidth: 240, fontSize: 13, color: 'var(--mu)', lineHeight: 1.5 }}>
-          Touchez le type d’une case (« Vs # », « Dons # »…) pour lui donner le classement « {info(pinceau).lib} », puis saisissez le rang.
+          {t('trainadm.aide-pinceau', { type: info(pinceau).lib })}
         </span>
         <span className="chip mono" style={{ background: 'rgba(255,255,255,.08)', height: 30 }}>
-          {nombre(posees)} cases posées sur {CASES_MAX}
+          {t('trainadm.cases-posees', { n: nombre(posees), max: CASES_MAX })}
         </span>
       </div>
       <div className="card trc" style={{ padding: '12px 20px 20px' }}>
@@ -465,7 +465,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
                       key={cle}
                       className="slot cell"
                       style={{ background: `color-mix(in srgb,${x.couleur} 11%,transparent)`, boxShadow: `inset 3px 0 0 ${x.couleur}`, ...(alerte.cles.has(cle) ? CONTOUR_ALERTE : {}) }}
-                      title={alerte.cles.has(cle) ? `Vs #${c.rang} : personne à ce rang` : undefined}
+                      title={alerte.cles.has(cle) ? t('trainadm.personne-rang', { rang: c.rang ?? '' }) : undefined}
                     >
                       <span className="role" style={{ fontSize: 11, color: 'var(--mu)', fontWeight: 600 }}>
                         {role}
@@ -473,15 +473,15 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
                       <button
                         type="button"
                         className="lblb"
-                        title="Poser le classement choisi"
+                        title={t('trainadm.poser')}
                         style={{ color: x.couleur }}
                         onClick={() => c.type !== pinceau && fixeCase(alliance, ligue, cle, pinceau === 'jeu' ? caseJeu(null) : { type: pinceau, rang: c.rang })}
                       >
                         {c.type === 'jeu' ? x.lib : `${x.lib} #`}
                       </button>
                       {c.type === 'jeu' ? (
-                        <button type="button" className={`pj${c.uid ? ' on' : ''}`} aria-label={`Choisir le joueur, ${quoi}`} title={c.nom ?? 'Choisir un joueur'} onClick={() => setChoix({ cle, quoi })}>
-                          <span dir="auto">{c.nom ?? (c.rang !== null ? `#${c.rang}` : 'Choisir')}</span>
+                        <button type="button" className={`pj${c.uid ? ' on' : ''}`} aria-label={t('trainadm.choisir-joueur-de', { quoi })} title={c.nom ?? t('trainadm.choisir-joueur')} onClick={() => setChoix({ cle, quoi })}>
+                          <span dir="auto">{c.nom ?? (c.rang !== null ? `#${c.rang}` : t('trainadm.choisir'))}</span>
                         </button>
                       ) : (
                         <input
@@ -489,7 +489,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
                           type="text"
                           inputMode="numeric"
                           value={c.rang ?? ''}
-                          aria-label={`Rang ${x.lib}, ${nomDuJour(j)}, ${role}`}
+                          aria-label={t('trainadm.rang-de', { type: x.lib, jour: nomDuJour(j), role })}
                           onChange={(e) => {
                             const v = e.target.value.replace(/\D/g, '').slice(0, 3)
                             const n = Number(v)
@@ -497,7 +497,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
                           }}
                         />
                       )}
-                      <button type="button" className="xb" aria-label="Effacer la case" title="Effacer la case" onClick={() => fixeCase(alliance, ligue, cle, null)}>
+                      <button type="button" className="xb" aria-label={t('trainadm.effacer-case')} title={t('trainadm.effacer-case')} onClick={() => fixeCase(alliance, ligue, cle, null)}>
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
                           <path d="M6 6l12 12M18 6 6 18" />
                         </svg>
@@ -512,7 +512,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
       </div>
       {choix && (
         <ChoixJoueur
-          titre="Choisir un joueur"
+          titre={t('trainadm.choisir-joueur')}
           sous={choix.quoi}
           membres={joueurs}
           choisi={cases[choix.cle]?.uid}

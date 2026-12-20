@@ -283,7 +283,7 @@ export function libelleAlliancePubliante(a: AlliancePubliante): string {
   if (a.nom && a.tag) return `${a.nom} [${a.tag}]`
   if (a.nom) return a.nom
   if (a.tag) return `[${a.tag}]`
-  return a.allianceId ? `alliance ${a.allianceId.slice(0, 8)}…` : '(alliance non nommée)'
+  return a.allianceId ? t('alliance.id-court', { id: a.allianceId.slice(0, 8) }) : t('alliance.non-nommee')
 }
 
 /**
