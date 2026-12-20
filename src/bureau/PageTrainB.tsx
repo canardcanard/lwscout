@@ -38,6 +38,7 @@ import { TrainVsB } from './TrainVsB'
 import { TitreHoraire } from '../ui/TitreHoraire'
 import { ChoixJoueur } from '../ui/ChoixJoueur'
 import { CONTOUR_ALERTE, PastilleAlerte, useAlerteVs } from '../ui/PastilleAlerte'
+import { horaireLocal } from '../data/evenements'
 
 type Sous = 'attribution' | 'membres' | 'perso' | 'vs'
 type Semaines = ReturnType<typeof useSemainesVs>['donnees']
@@ -139,7 +140,7 @@ function TeteGrille({ horaires, puce }: { horaires: string[]; puce?: boolean }) 
     <div className="trg trh" style={{ alignItems: 'end', padding: '10px 0 8px' }}>
       <span />
       {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => {
-        const nom = horaires[h] || t('bureau.horaire', { n: h + 1 })
+        const nom = horaireLocal(horaires[h] ?? '') || t('bureau.horaire', { n: h + 1 })
         return (
           <span key={h} style={{ gridColumn: 'span 2', textAlign: 'center', ...(puce ? {} : { fontFamily: "'LW Grotesk'", fontWeight: 600, fontSize: 15 }) }}>
             {puce ? (
@@ -193,7 +194,7 @@ function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: s
     .filter((x) => x.jours.length > 0)
     .sort((a, b) => b.jours.length - a.jours.length)
 
-  const nomHoraire = (h: number) => p.horaires[h] || t('bureau.horaire', { n: h + 1 })
+  const nomHoraire = (h: number) => horaireLocal(p.horaires[h] ?? '') || t('bureau.horaire', { n: h + 1 })
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...apparait(0) }}>
@@ -445,7 +446,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
                 ROLES.map((r) => {
                   const cle = cleCase(semaine, j, h, r.cle)
                   const c = cases[cle]
-                  const role = `${p.horaires[h] || t('bureau.horaire', { n: h + 1 })} · ${r.libelle}`
+                  const role = `${horaireLocal(p.horaires[h] ?? '') || t('bureau.horaire', { n: h + 1 })} · ${r.libelle}`
                   if (!c)
                     return (
                       <div key={cle} className="slot cell" style={{ background: 'rgba(255,255,255,.04)' }}>

@@ -17,14 +17,14 @@ import { useAcces } from '../acces/Acces'
 import {
   avecEvenement,
   basculeAnnulation,
-  dateServeurDe,
+  dateLocale,
   erreurEvenement,
   estRecurrent,
   EVENEMENTS_MAX,
   evenementVide,
   heureLocale,
+  heureValide,
   icsOccurrence,
-  instantServeur,
   memeHeureQueServeur,
   minuitLocalDe,
   NOM_MAX,
@@ -33,8 +33,11 @@ import {
   sansEvenement,
   semaineAgenda,
   TYPES_EVENEMENT,
+  versLocale,
+  versServeur,
   type Evenement,
   type Occurrence,
+  type SaisieLocale,
   type TypeEvenement,
 } from '../data/evenements'
 import { enregistreAgenda, useAgenda } from '../data/evenementsFirestore'
@@ -328,12 +331,19 @@ function Formulaire({
   surEnregistre: (liste: Evenement[]) => Promise<string | null>
 }) {
   const [ev, setEv] = useState<Evenement>(ouverture.ev)
+  // L'heure, les jours et la date se saisissent à l'heure de l'APPAREIL ; la base garde
+  // l'heure serveur (demande d'Anthony du 2026-12-20).
+  const [saisie, setSaisie] = useState<SaisieLocale>(() => versLocale(ouverture.ev, maintenant))
   const [unique, setUnique] = useState(Boolean(ouverture.ev.date))
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
   const [confirme, setConfirme] = useState(false)
   const maj = (p: Partial<Evenement>) => {
     setEv((e) => ({ ...e, ...p }))
+    setErreur('')
+  }
+  const majSaisie = (p: Partial<SaisieLocale>) => {
+    setSaisie((x) => ({ ...x, ...p }))
     setErreur('')
   }
 
@@ -343,16 +353,12 @@ function Formulaire({
     return () => document.removeEventListener('keydown', k)
   }, [surFerme])
 
-  const final: Evenement = unique
-    ? { ...ev, jours: [], date: ev.date || dateServeurDe(maintenant) }
-    : { ...ev, date: '' }
+  const dateSaisie = saisie.date || dateLocale(maintenant)
+  const serveur = versServeur(unique ? { ...saisie, jours: [], date: dateSaisie } : { ...saisie, date: '' }, maintenant)
+  const final: Evenement = { ...ev, ...serveur }
 
-  // L'aperçu « soit 21:00 chez toi » : sur le jour visé, ou aujourd'hui.
-  const apercu = (() => {
-    if (!/^\d{2}:\d{2}$/.test(final.heure)) return ''
-    const jour = final.date || dateServeurDe(maintenant)
-    return heureLocale(instantServeur(jour, final.heure))
-  })()
+  // L'aperçu « soit 19:00 serveur », sauf pour un joueur déjà à l'heure du serveur.
+  const apercu = heureValide(final.heure) && !memeHeureQueServeur(maintenant) ? final.heure : ''
 
   const envoie = async (nouvelle: Evenement[]) => {
     setEnvoi(true)
@@ -406,10 +412,10 @@ function Formulaire({
           </label>
 
           <label>
-            <span className="rf-label">{t('evenements.heure-serveur')}</span>
+            <span className="rf-label">{t('heure.locale')}</span>
             <div className="rf-rangee">
-              <input type="time" className="rf-champ ev-heure-champ" value={ev.heure} onChange={(e) => maj({ heure: e.target.value })} step={300} />
-              {apercu && <span className="ev-apercu">{t('evenements.chez-toi', { heure: apercu })}</span>}
+              <input type="time" className="rf-champ ev-heure-champ" value={saisie.heure} onChange={(e) => majSaisie({ heure: e.target.value })} step={300} />
+              {apercu && <span className="ev-apercu">{t('heure.soit-serveur', { heure: apercu })}</span>}
             </div>
           </label>
 
@@ -428,21 +434,21 @@ function Formulaire({
           {unique ? (
             <label>
               <span className="rf-label">{t('evenements.date')}</span>
-              <input type="date" className="rf-champ ev-date-champ" value={final.date} onChange={(e) => maj({ date: e.target.value })} />
+              <input type="date" className="rf-champ ev-date-champ" value={dateSaisie} onChange={(e) => majSaisie({ date: e.target.value })} />
             </label>
           ) : (
             <div>
               <span className="rf-label">{t('evenements.jours')}</span>
               <div className="ev-jours">
                 {Array.from({ length: 7 }, (_, i) => {
-                  const on = ev.jours.includes(i)
+                  const on = saisie.jours.includes(i)
                   return (
                     <button
                       key={i}
                       type="button"
                       className={`ev-jour-puce${on ? ' on' : ''}`}
                       aria-pressed={on}
-                      onClick={() => maj({ jours: on ? ev.jours.filter((x) => x !== i) : [...ev.jours, i].sort() })}
+                      onClick={() => majSaisie({ jours: on ? saisie.jours.filter((x) => x !== i) : [...saisie.jours, i].sort() })}
                     >
                       {nomDuJour(i, 'court')}
                     </button>

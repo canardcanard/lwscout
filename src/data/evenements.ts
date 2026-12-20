@@ -146,6 +146,95 @@ export function dateLocale(ms: number): string {
 /** Vrai si l'heure locale du lecteur est l'heure serveur (un joueur à UTC−2). */
 export const memeHeureQueServeur = (ms: number): boolean => new Date(ms).getTimezoneOffset() === 120
 
+/**
+ * Un horaire de train : « HH:MM » est une heure SERVEUR (saisie comme un événement),
+ * affichée à l'heure de l'appareil ; tout autre libellé (« Matin », ancien « 21h ») passe
+ * tel quel.
+ */
+export function horaireLocal(libelle: string, maintenant: number = Date.now()): string {
+  return heureValide(libelle) ? heureLocale(instantServeur(dateServeurDe(maintenant), libelle)) : libelle
+}
+
+// ──────────────────────────────────────────────────────────────── la saisie locale
+
+/**
+ * Ce que l'officier tape : l'heure, les jours ou la date de SON appareil. La base, elle,
+ * garde l'heure serveur ; la conversion se fait à l'enregistrement et à l'ouverture.
+ */
+export interface SaisieLocale {
+  heure: string
+  /** Jours LOCAUX, 0 = lundi. */
+  jours: number[]
+  /** Date LOCALE « AAAA-MM-JJ », `''` pour un récurrent. */
+  date: string
+}
+
+/** L'heure serveur « HH:MM » d'un instant. */
+export function heureServeurDe(ms: number): string {
+  const d = new Date(ms - DECALAGE_SERVEUR_MS)
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
+}
+
+/** Minuit local du lundi de la semaine locale qui contient `ms`. */
+function lundiLocalDe(ms: number): Date {
+  const d = new Date(ms)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7))
+}
+
+/**
+ * Heure, jours, date du joueur → heure, jours, date du serveur. Un récurrent se convertit
+ * sur la semaine en cours : un 01:00 du mardi à Paris devient un 23:00 du lundi serveur.
+ * Une heure illisible passe telle quelle (la validation la refusera).
+ */
+export function versServeur(s: SaisieLocale, maintenant: number): Pick<Evenement, 'heure' | 'jours' | 'date'> {
+  if (!heureValide(s.heure)) return { heure: s.heure, jours: [...s.jours], date: s.date }
+  const [h, mi] = s.heure.split(':').map(Number)
+  if (s.date) {
+    if (!dateValide(s.date)) return { heure: s.heure, jours: [], date: s.date }
+    const [a, m, j] = s.date.split('-').map(Number)
+    const ms = new Date(a, m - 1, j, h, mi).getTime()
+    return { heure: heureServeurDe(ms), jours: [], date: dateServeurDe(ms) }
+  }
+  const lundi = lundiLocalDe(maintenant)
+  let heure = s.heure
+  const jours = new Set<number>()
+  for (const jour of s.jours) {
+    const ms = new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + jour, h, mi).getTime()
+    if (jours.size === 0) heure = heureServeurDe(ms)
+    jours.add(jourDeLaDate(dateServeurDe(ms)))
+  }
+  if (jours.size === 0) heure = heureServeurDe(new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate(), h, mi).getTime())
+  return { heure, jours: [...jours].sort(), date: '' }
+}
+
+/** L'inverse : ce qu'un événement enregistré donne à l'heure de l'appareil. */
+export function versLocale(e: Pick<Evenement, 'heure' | 'jours' | 'date'>, maintenant: number): SaisieLocale {
+  if (!heureValide(e.heure)) return { heure: e.heure, jours: [...e.jours], date: e.date }
+  if (e.date) {
+    if (!dateValide(e.date)) return { heure: e.heure, jours: [], date: e.date }
+    const ms = instantServeur(e.date, e.heure)
+    return { heure: heureLocale(ms), jours: [], date: dateLocale(ms) }
+  }
+  const auj = dateServeurDe(maintenant)
+  const lundiServeur = dateSuivante(auj, -jourDeLaDate(auj))
+  let heure = heureLocale(instantServeur(lundiServeur, e.heure))
+  const jours = new Set<number>()
+  e.jours.forEach((jour, i) => {
+    const ms = instantServeur(dateSuivante(lundiServeur, jour), e.heure)
+    if (i === 0) heure = heureLocale(ms)
+    jours.add((new Date(ms).getDay() + 6) % 7)
+  })
+  return { heure, jours: [...jours].sort(), date: '' }
+}
+
+/** L'inverse d'`horaireLocal` : une heure de l'appareil « HH:MM » → l'heure serveur. */
+export function horaireServeur(local: string, maintenant: number = Date.now()): string {
+  if (!heureValide(local)) return ''
+  const [h, mi] = local.split(':').map(Number)
+  const d = new Date(maintenant)
+  return heureServeurDe(new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, mi).getTime())
+}
+
 // ──────────────────────────────────────────────────────────────── les occurrences
 
 export interface Occurrence {

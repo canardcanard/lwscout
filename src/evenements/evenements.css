@@ -67,10 +67,21 @@
 .ev-voile .ev-puce,.ev-voile .ev-jour-puce{height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,255,255,.045);color:var(--mu);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
 .ev-voile .ev-puce.on,.ev-voile .ev-jour-puce.on{background:color-mix(in srgb,var(--ac) 16%,transparent);border-color:color-mix(in srgb,var(--ac) 55%,transparent);color:var(--tx)}
 .ev-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-.ev-voile .ev-jour-puce{padding:0;min-width:0;text-align:center}
+.ev-voile .ev-jour-puce{display:flex;align-items:center;justify-content:center;padding:0 2px;min-width:0;text-align:center;font-size:13px;white-space:nowrap;overflow:hidden}
 .ev-secondaires{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px;border-top:1px solid var(--ln)}
 .ev-voile .ev-supprimer{color:#ff9b9b}
 .ev-voile .ev-supprimer.confirme{background:rgba(255,107,107,.16);border-color:rgba(255,107,107,.5);color:#ffc4c4}
+
+/* Ordinateur et tablette : toutes les cartes à la même hauteur. L'en-tête du jour reste
+   en place, seule la liste défile (demande d'Anthony du 2026-12-20). */
+@media (min-width:761px){
+  .ev .ev-semaine{align-items:stretch}
+  .ev .ev-jour{height:320px;min-height:0;overflow:hidden}
+  .ev .ev-jour-tete{flex:none}
+  .ev .ev-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  .ev .ev-liste::-webkit-scrollbar{width:6px}
+  .ev .ev-liste::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
+}
 
 @media (max-width:760px){
   .ev .ev-semaine{grid-template-columns:1fr;gap:12px}

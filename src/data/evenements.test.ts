@@ -11,6 +11,8 @@ import {
   normalise,
   occurrences,
   semaineAgenda,
+  versLocale,
+  versServeur,
   type Evenement,
 } from './evenements'
 import { lundiDe } from './ligue'
@@ -112,5 +114,37 @@ describe('les modifications', () => {
     expect(l[0].annules).toEqual(['2026-12-22'])
     l = basculeAnnulation(l, 'a1', '2026-12-22', maintenant)
     expect(l[0].annules).toEqual([])
+  })
+})
+
+describe('saisie à l’heure de l’appareil', () => {
+  // Lundi 21 décembre 2026, 12:00 à Paris (UTC+1).
+  const midi = Date.parse('2026-12-21T11:00:00Z')
+
+  it('convertit une heure locale en heure serveur (Paris 21:00 → 18:00 serveur)', () => {
+    expect(versServeur({ heure: '21:00', jours: [0, 3], date: '' }, midi)).toEqual({ heure: '18:00', jours: [0, 3], date: '' })
+  })
+
+  it('décale les jours qui passent minuit (mardi 01:00 Paris → lundi 22:00 serveur)', () => {
+    expect(versServeur({ heure: '01:00', jours: [1, 6], date: '' }, midi)).toEqual({ heure: '22:00', jours: [0, 5], date: '' })
+  })
+
+  it('convertit une date ponctuelle', () => {
+    expect(versServeur({ heure: '02:30', jours: [], date: '2026-12-27' }, midi)).toEqual({ heure: '23:30', jours: [], date: '2026-12-26' })
+  })
+
+  it('revient à l’identique dans l’autre sens', () => {
+    for (const s of [
+      { heure: '21:00', jours: [0, 3], date: '' },
+      { heure: '01:00', jours: [1, 6], date: '' },
+      { heure: '00:15', jours: [0], date: '' },
+      { heure: '02:30', jours: [], date: '2026-12-27' },
+    ]) {
+      expect(versLocale(versServeur(s, midi), midi)).toEqual(s)
+    }
+  })
+
+  it('laisse passer une heure illisible, pour que la validation la refuse', () => {
+    expect(versServeur({ heure: '', jours: [2], date: '' }, midi)).toEqual({ heure: '', jours: [2], date: '' })
   })
 })
