@@ -32,6 +32,7 @@ export const ko: Record<Cle, string> = {
   'accueil.train-pas-planifie': "이 리그에는 아직 예정된 기차가 없습니다.",
   'accueil.train-prochain': "다음 기차: {quand}",
   'accueil.date-heure': "{date} {heure}",
+  'accueil.date-horaire': "{date} {n}번째 시간",
   'accueil.train-deja': "이번 리그의 기차는 이미 탔습니다.",
   'accueil.train-aucun': "이번 리그에는 기차가 없습니다.",
   'accueil.trains-du-jour': "오늘의 기차",

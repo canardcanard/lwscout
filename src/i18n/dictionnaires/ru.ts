@@ -32,6 +32,7 @@ export const ru: Record<Cle, string> = {
   'accueil.train-pas-planifie': "Для этой лиги поезда ещё не запланированы.",
   'accueil.train-prochain': "Твой следующий поезд: {quand}",
   'accueil.date-heure': "{date} в {heure}",
+  'accueil.date-horaire': "{date}, слот {n}",
   'accueil.train-deja': "У тебя уже был поезд в этой лиге.",
   'accueil.train-aucun': "У тебя нет поезда в этой лиге.",
   'accueil.trains-du-jour': "Поезда сегодня",

@@ -32,6 +32,7 @@ export const tr: Record<Cle, string> = {
   'accueil.train-pas-planifie': "Bu lig için henüz tren planlanmadı.",
   'accueil.train-prochain': "Sonraki trenin: {quand}",
   'accueil.date-heure': "{date} {heure}",
+  'accueil.date-horaire': "{date}, {n}. saat",
   'accueil.train-deja': "Bu ligde trenini zaten aldın.",
   'accueil.train-aucun': "Bu ligde trenin yok.",
   'accueil.trains-du-jour': "Bugünün trenleri",

@@ -32,6 +32,7 @@ export const ja: Record<Cle, string> = {
   'accueil.train-pas-planifie': "このリーグの列車はまだ予定されていません。",
   'accueil.train-prochain': "次の列車：{quand}",
   'accueil.date-heure': "{date} {heure}",
+  'accueil.date-horaire': "{date}・{n}便",
   'accueil.train-deja': "このリーグの列車はもう終わりました。",
   'accueil.train-aucun': "このリーグに列車はありません。",
   'accueil.trains-du-jour': "今日の列車",

@@ -46,7 +46,7 @@
 .acc-barre span{ display: block; height: 100%; background: var(--ac); border-radius: 99px; transition: width .6s ease; }
 
 .acc-moi{ display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); }
-.acc-points{ display: inline-flex; flex-direction: column; margin-top: 2px; font-size: 20px; font-weight: 600; }
+.acc-points{ margin-top: 2px; font-size: 20px; font-weight: 600; }
 .acc-sur{ font-size: 14px; color: var(--mu); font-weight: 500; }
 .acc-objectif{ font-size: 14px; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.04); color: var(--mu); }
 .acc-objectif.ok{ color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, transparent); }
@@ -71,8 +71,9 @@
 
 /* Événements */
 .acc-chantier{ background: color-mix(in srgb, var(--jaune) 16%, transparent); color: var(--jaune); }
-.acc-evs{ display: flex; flex-wrap: wrap; gap: 10px; opacity: .75; }
-.acc-ev{ flex: 1 1 120px; min-width: 0; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--ln); background: rgba(255,255,255,.035); }
+.acc-evs{ display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px; opacity: .8; scrollbar-width: none; }
+.acc-evs::-webkit-scrollbar{ display: none; }
+.acc-ev{ flex: 0 0 auto; min-width: 124px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--ln); background: rgba(255,255,255,.035); }
 .acc-ev-heure{ font-size: 16px; font-weight: 700; }
 .acc-ev-nom{ margin-top: 4px; font-size: 14px; color: var(--mu); }
 

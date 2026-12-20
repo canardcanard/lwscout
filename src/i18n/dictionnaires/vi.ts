@@ -32,6 +32,7 @@ export const vi: Record<Cle, string> = {
   'accueil.train-pas-planifie': "Chưa có tàu nào được lên lịch cho mùa giải này.",
   'accueil.train-prochain': "Chuyến tàu tiếp theo của bạn: {quand}",
   'accueil.date-heure': "{date} lúc {heure}",
+  'accueil.date-horaire': "{date}, khung giờ {n}",
   'accueil.train-deja': "Bạn đã có chuyến tàu của mùa giải này.",
   'accueil.train-aucun': "Bạn không có tàu trong mùa giải này.",
   'accueil.trains-du-jour': "Tàu hôm nay",

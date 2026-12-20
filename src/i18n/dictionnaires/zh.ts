@@ -32,6 +32,7 @@ export const zh: Record<Cle, string> = {
   'accueil.train-pas-planifie': "本聯賽尚未安排火車。",
   'accueil.train-prochain': "你的下一班火車：{quand}",
   'accueil.date-heure': "{date} {heure}",
+  'accueil.date-horaire': "{date}，第 {n} 班",
   'accueil.train-deja': "本聯賽你已經搭過火車了。",
   'accueil.train-aucun': "本聯賽你沒有火車。",
   'accueil.trains-du-jour': "今日火車",

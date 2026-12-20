@@ -32,6 +32,7 @@ export const en: Record<Cle, string> = {
   'accueil.train-pas-planifie': "No train is scheduled for this league yet.",
   'accueil.train-prochain': "Your next train is on {quand}",
   'accueil.date-heure': "{date} at {heure}",
+  'accueil.date-horaire': "{date}, slot {n}",
   'accueil.train-deja': "You’ve already had your train this league.",
   'accueil.train-aucun': "You have no train this league.",
   'accueil.trains-du-jour': "Today’s trains",

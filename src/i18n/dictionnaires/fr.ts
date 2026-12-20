@@ -41,6 +41,7 @@ export const fr = {
   'accueil.train-pas-planifie': "Aucun train n’est encore programmé pour cette ligue.",
   'accueil.train-prochain': "Ton prochain train sera le {quand}",
   'accueil.date-heure': "{date} à {heure}",
+  'accueil.date-horaire': "{date}, horaire {n}",
   'accueil.train-deja': "Tu as déjà eu ton train cette ligue.",
   'accueil.train-aucun': "Tu n’as pas de train cette ligue.",
   'accueil.trains-du-jour': "Trains du jour",

@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PorteAlliance } from '../acces/Acces'
+import { PageAccueil } from '../accueil/PageAccueil'
 import { t } from '../i18n'
 import { reduit } from './briques'
 import { NavHaut } from './NavHaut'
@@ -46,7 +47,9 @@ export function AppMobile() {
   const [page, setPage] = useState<PageMobile>(pageDuHash)
   const [totalLigue, setTotalLigue] = useState(false)
   // L'accueil (`#accueil`) se pose PAR-DESSUS les pages : elles gardent leur position.
-  const [surAccueil, setSurAccueil] = useState(() => hashCourant() === 'accueil')
+  // Une adresse vide ou inconnue est réécrite en `#accueil` par `App.tsx` SANS `hashchange` :
+  // au premier rendu, tout ce qui n'est pas une des quatre pages vaut donc l'accueil.
+  const [surAccueil, setSurAccueil] = useState(() => !(PAGES_MOBILE as readonly string[]).includes(hashCourant()))
   const [ep, setEp] = useState(0)
   const racine = useRef<HTMLDivElement>(null)
   const pager = useRef<HTMLDivElement>(null)
@@ -215,7 +218,7 @@ export function AppMobile() {
 
         {surAccueil && (
           <div className="accueil-couche scr">
-            {null /* ACCUEIL : rendre <PageAccueil /> ici (fil « page d'accueil ») */}
+            <PageAccueil />
           </div>
         )}
 

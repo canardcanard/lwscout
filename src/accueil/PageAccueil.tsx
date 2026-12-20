@@ -299,7 +299,7 @@ function CarteTrain({
         ) : prochain.etat === 'prochain' ? (
           <>
             <p className="acc-phrase">
-              {t('accueil.train-prochain', { quand: quand(prochain.creneau) })}
+              {t('accueil.train-prochain', { quand: quand(prochain.creneau) })}{' '}
               <span className="acc-role">{t(`role.${prochain.creneau.role}` as Cle)}</span>
             </p>
             <Rappel creneau={prochain.creneau} maintenant={maintenant} />
@@ -343,10 +343,10 @@ function CarteTrain({
 /** « lun. 21 décembre à 12:00 » */
 function quand(c: CreneauTrain): string {
   const date = formatDate(c.debut, { weekday: 'short', day: 'numeric', month: 'long' })
-  const heure = c.heureConnue
-    ? formatDate(c.debut, { hour: '2-digit', minute: '2-digit' })
-    : c.libelle || '—'
-  return t('accueil.date-heure', { date, heure })
+  if (c.heureConnue)
+    return t('accueil.date-heure', { date, heure: formatDate(c.debut, { hour: '2-digit', minute: '2-digit' }) })
+  // Horaire sans heure lisible : son libellé s'il en a un, sinon son numéro.
+  return c.libelle ? t('accueil.date-heure', { date, heure: c.libelle }) : t('accueil.date-horaire', { date, n: c.horaire + 1 })
 }
 
 function nomPoste(a: Attribution | null, c: CaseTrain | null): string {
