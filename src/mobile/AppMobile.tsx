@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { PorteAlliance } from '../acces/Acces'
 import { PageAccueil } from '../accueil/PageAccueil'
+import { useGlisserVertical } from '../accueil/geste'
 import { t } from '../i18n'
 import { reduit } from './briques'
 import { NavHaut } from './NavHaut'
@@ -157,6 +158,16 @@ export function AppMobile() {
     if (hashCourant() !== 'accueil') window.location.hash = 'accueil'
     setSurAccueil(true)
   }
+
+  // Tout en haut d'une page de détail, glisser vers le bas ramène à l'accueil (accueil/geste.ts).
+  useGlisserVertical(
+    () => pager.current,
+    ouvert,
+    'bas',
+    versAccueil,
+    () => (pager.current?.children[index.current]?.firstElementChild as HTMLElement | null) ?? null,
+    () => !surAccueilRef.current,
+  )
 
   const ctx: Contexte = {
     alliance,
