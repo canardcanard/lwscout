@@ -200,6 +200,8 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .sel:disabled{opacity:.55}
 .lw .ok{color:var(--ac)}.lw .ko{color:#ff7a7a}
 .lw .derog{flex:none;width:22px;height:22px;accent-color:var(--ac)}.lw .derog:disabled{opacity:.4}
+.lw .annexe-retour{ display: grid; place-items: center; width: 40px; height: 40px; margin-left: -8px; border-radius: 12px; color: var(--tx); }
+.lw .annexe-retour:active{ background: rgba(255,255,255,.1); }
 
 /* ── la barre du haut : marque · champ semaine · drapeau · réglages (2026-12-20) ── */
 .lw .champ-semaine{ position: relative; flex: 1; min-width: 0; height: 42px; display: flex; align-items: center; justify-content: center; padding: 0 18px 0 10px; border-radius: 14px; border: 1px solid var(--ln); background: rgba(255,255,255,.06); font-size: 13.5px; font-weight: 600; transition: background .2s, border-color .2s; }
@@ -253,5 +255,3 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .roue-note{ font-size: 11px; font-weight: 600; color: var(--dim); white-space: nowrap; }
 .lw .roue-libelle{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lw .roue-langue{ display: inline-flex; align-items: center; gap: 12px; }
-.lw .annexe-retour{ display: grid; place-items: center; width: 40px; height: 40px; margin-left: -8px; border-radius: 12px; color: var(--tx); }
-.lw .annexe-retour:active{ background: rgba(255,255,255,.1); }
