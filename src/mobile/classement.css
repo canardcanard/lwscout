@@ -8,7 +8,7 @@
 .lw .cl-carte{flex:none;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.045);overflow:hidden;transition:border-color .25s}
 .lw .cl-carte.nous{background:color-mix(in srgb,var(--ac) 7%,rgba(255,255,255,.04))}
 .lw .cl-carte.ouvert{border-color:color-mix(in srgb,var(--ac) 70%,transparent)}
-.lw .cl-ligne,.lw .cl-entete{display:grid;grid-template-columns:28px minmax(0,1fr) auto 50px minmax(78px,auto);align-items:center;gap:8px;width:100%;padding:8px 12px}
+.lw .cl-ligne,.lw .cl-entete{display:grid;grid-template-columns:28px 48px minmax(0,1fr) 58px minmax(78px,auto);align-items:center;gap:8px;width:100%;padding:8px 12px}
 .lw .cl-dons .cl-ligne,.lw .cl-dons.cl-entete{grid-template-columns:28px minmax(0,1fr) 50px minmax(78px,auto)}
 .lw .cl-ligne{min-height:48px;font-size:14px}
 .lw button.cl-ligne:active{background:rgba(255,255,255,.04)}
@@ -17,8 +17,10 @@
 .lw .cl-rang{display:grid;place-items:center;font-family:'LW Mono',ui-monospace,monospace;font-size:13px;color:var(--mu)}
 .lw .cl-rang .medal{width:26px;height:26px;font-size:12px}
 .lw .cl-nom{min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lw .cl-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:99px;font-size:11px;font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lw .cl-part{font-size:12.5px;color:var(--mu)}
+.lw .cl-tag{display:block;width:48px;height:20px;line-height:20px;padding:0 4px;border-radius:99px;text-align:center;font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw .cl-part{font-size:12.5px;color:var(--mu);padding-right:10px}
+.lw .cl-entete-joueur{grid-column:2 / span 2}
+.lw .cl-entete>span:nth-last-child(2){padding-right:10px}
 .lw .cl-pts{font-size:14.5px;font-weight:600;white-space:nowrap}
 .lw .cl-detail{display:flex;flex-direction:column;gap:4px;padding:0 10px 10px}
 .lw .cl-jour{display:grid;grid-template-columns:minmax(0,1fr) 50px minmax(78px,auto);gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px}
@@ -32,3 +34,6 @@
 .lw .cl-outils .recherche input{height:50px;padding-left:40px;font-size:15px;text-overflow:ellipsis}
 .lw .cl-outils .recherche svg{left:14px;top:16px}
 .lw .cl-jour>span:first-child::first-letter{text-transform:uppercase}
+.lw .m-legende{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--mu)}
+.lw .m-legende>span{display:flex;align-items:center;gap:6px;min-width:0}
+.lw .m-legende>span>span{flex:none;width:9px;height:9px;border-radius:3px}

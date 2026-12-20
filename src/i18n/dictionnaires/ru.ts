@@ -169,7 +169,7 @@ export const ru: Record<Cle, string> = {
 
   'vs.total-du-jour': "Итог дня",
 
-  'vs.pouls': "Пульс недели",
+  'vs.pouls': "Обзор недели",
 
   'vs.rechercher': "Найти игрока",
 

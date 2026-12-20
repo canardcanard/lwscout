@@ -181,7 +181,6 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const cleCompte = `${jour}|${ep}`
   const n1 = useCompte(ici.a?.total ?? 0, actif, cleCompte)
   const n2 = useCompte(ici.b?.total ?? 0, actif, cleCompte)
-  const n3 = useCompte(ici.releve?.somme ?? 0, actif, cleCompte)
 
   const maxJour = Math.max(
     1,
@@ -238,16 +237,14 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
           const pA = ((j.a?.total ?? 0) / tot) * 100
           const pB = ((j.b?.total ?? 0) / tot) * 100
           const anim = vivant ? pousse(true, ep, 0) : 'none'
-          const avance = (j.a?.total ?? 0) - (j.b?.total ?? 0)
-          const meneur = avance >= 0 ? j.a : j.b
           return (
             <div className="ds" key={j.cle}>
-              <div className="card" style={{ padding: 20 }}>
-                <div style={{ fontSize: 13, color: 'var(--mu)' }}>
+              <div className="card" style={{ padding: '14px 18px 16px' }}>
+                <div style={{ fontSize: 12.5, color: 'var(--mu)' }}>
                   {j.vide ? t('mobile.pas-encore') : quandDit(j.releve, j.origine, j.cle, ctx.maintenant)}
                 </div>
                 {!j.vide ? (
-                  <div style={{ marginTop: 16, display: 'flex', flexDirection: 'column', gap: 18 }}>
+                  <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 14 }}>
                     {[
                       { c: j.a, n: vivant ? n1 : j.a?.total ?? 0, p: pA, couleur: 'var(--ac)', delai: '0s' },
                       { c: j.b, n: vivant ? n2 : j.b?.total ?? 0, p: pB, couleur: 'var(--rv)', delai: '1.2s' },
@@ -258,44 +255,25 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                             <span className="pastille-camp" style={{ background: x.couleur }} />
                             {nomCamp(x.c)}
                           </span>
-                          <span className="mono" style={{ color: 'var(--mu)', fontSize: 14 }}>
+                          <span className="mono" style={{ fontSize: 22, fontWeight: 600, color: x.couleur, letterSpacing: '-.03em', whiteSpace: 'nowrap' }}>
+                            {nombre(Math.round(x.n))}
+                          </span>
+                        </div>
+                        <div style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <div className="m-duel-jauge" style={{ flex: 1, marginTop: 0, height: 10 }}>
+                            <div className="bar gx" style={{ width: `${x.p}%`, background: x.couleur, animation: anim }}>
+                              <span className="reflet" aria-hidden="true" style={{ animationDelay: x.delai, opacity: n ? 0.8 : 1 }} />
+                            </div>
+                          </div>
+                          <span className="mono" style={{ flex: 'none', minWidth: 52, textAlign: 'right', color: 'var(--mu)', fontSize: 13 }}>
                             {pct(x.p / 100)}
                           </span>
                         </div>
-                        <div className="mono" style={{ marginTop: 6, fontSize: 30, fontWeight: 600, color: x.couleur, letterSpacing: '-.03em' }}>
-                          {nombre(Math.round(x.n))}
-                        </div>
-                        <div className="m-duel-jauge">
-                          <div className="bar gx" style={{ width: `${x.p}%`, background: x.couleur, animation: anim }}>
-                            <span className="reflet" aria-hidden="true" style={{ animationDelay: x.delai, opacity: n ? 0.8 : 1 }} />
-                          </div>
-                        </div>
                       </div>
                     ))}
-                    <div className="duel-pied">
-                      <span
-                        className="chip avance"
-                        style={{
-                          background: `color-mix(in srgb,${avance >= 0 ? 'var(--ac)' : 'var(--rv)'} 16%,transparent)`,
-                          color: avance >= 0 ? 'var(--ac)' : 'var(--rv)',
-                        }}
-                      >
-                        {t('vs.avance-de', { nom: nomCamp(meneur) })}&nbsp;:{' '}
-                        <span className="mono" style={{ whiteSpace: 'nowrap', marginLeft: 4 }}>
-                          +{nombre(Math.abs(avance))}
-                        </span>
-                      </span>
-                      <span style={{ fontSize: 14, color: 'var(--mu)' }}>
-                        {t('vs.total-du-jour')}{' '}
-                        <b className="mono" style={{ color: 'var(--tx)', fontWeight: 600 }}>
-                          {nombre(Math.round(vivant ? n3 : j.releve?.somme ?? 0))}
-                        </b>{' '}
-                        · {t('vs.n-joueurs', { n: nombre(j.releve?.joueurs.length ?? 0) })}
-                      </span>
-                    </div>
                   </div>
                 ) : (
-                  <div style={{ padding: '36px 0 24px', textAlign: 'center', color: 'var(--mu)', fontSize: 15, lineHeight: 1.5 }}>
+                  <div style={{ padding: '28px 0 16px', textAlign: 'center', color: 'var(--mu)', fontSize: 15, lineHeight: 1.5 }}>
                     {t('mobile.jour-pas-enregistre')}
                     <br />
                     {t('mobile.scores-arrivent')}
@@ -335,6 +313,16 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
             )
           })}
         </div>
+        <div className="m-legende">
+          <span>
+            <span style={{ background: 'var(--ac)' }} />
+            {nomCamp(ici.a)}
+          </span>
+          <span>
+            <span style={{ background: 'var(--rv)' }} />
+            {nomCamp(ici.b)}
+          </span>
+        </div>
       </div>
 
       <div className="cl-section" ref={section}>
@@ -359,8 +347,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
         </div>
         <div className="cl-entete" aria-hidden="true">
           <span>#</span>
-          <span>{t('col.joueur')}</span>
-          <span>{t('commun.alliance')}</span>
+          <span className="cl-entete-joueur">{t('col.joueur')}</span>
           <span>%</span>
           <span>{t('semaine.points')}</span>
         </div>
@@ -374,11 +361,11 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
             const cellules = (
               <>
                 <span className="cl-rang">{medaille ? <span className={`medal m${j.rang}`}>{j.rang}</span> : j.rang}</span>
-                <span className="cl-nom" dir="auto">
-                  {j.nom}
-                </span>
                 <span className="cl-tag" style={{ background: `color-mix(in srgb,${couleur} 16%,transparent)`, color: couleur }}>
                   {j.tag || '—'}
+                </span>
+                <span className="cl-nom" dir="auto">
+                  {j.nom}
                 </span>
                 <span className="cl-part mono">{pct(j.score / totalDe(j.alliance_id))}</span>
                 <ValeurPlafonnee className="cl-pts mono" exact={j.score} plafond={nous ? plafond : null} mention={false} />

@@ -105,7 +105,6 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const cleCompte = `${jour}|${ep}`
   const n1 = useCompte(ici.a?.total ?? 0, true, cleCompte)
   const n2 = useCompte(ici.b?.total ?? 0, true, cleCompte)
-  const n3 = useCompte(ici.releve?.somme ?? 0, true, cleCompte)
   const maxJour = Math.max(1, ...jours.slice(0, VS_JOURS).map((j) => Math.max(j.a?.total ?? 0, j.b?.total ?? 0)))
 
   const choisis = (k: number) => {
@@ -150,14 +149,12 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const tot = ici.releve?.somme || 1
   const pA = ((ici.a?.total ?? 0) / tot) * 100
   const pB = ((ici.b?.total ?? 0) / tot) * 100
-  const avance = (ici.a?.total ?? 0) - (ici.b?.total ?? 0)
-  const meneur = avance >= 0 ? ici.a : ici.b
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       <AlerteSemaine reglage={reglage} style={apparait(0)} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(560px,100%),1fr))', gap: 24 }}>
-        <div className="card hero" onMouseMove={lueur} style={{ padding: '24px 28px 28px', ...apparait(0.05) }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(420px,100%),1fr))', gap: 24 }}>
+        <div className="card hero" onMouseMove={lueur} style={{ padding: '24px 28px', display: 'flex', flexDirection: 'column', ...apparait(0.05) }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
             <SegB<number>
               label={t('vs.jour-du-duel')}
@@ -197,32 +194,13 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                   <div style={{ marginTop: 4, fontSize: 14, color: 'var(--mu)' }}>{t('bureau.du-score-total', { p: pct(pB / 100) })}</div>
                 </div>
               </div>
-              <div role="img" aria-label={`${nomCamp(ici.a)} ${pct(pA / 100)}, ${nomCamp(ici.b)} ${pct(pB / 100)}`} style={{ marginTop: 24, display: 'flex', gap: 6, height: 18 }}>
+              <div role="img" aria-label={`${nomCamp(ici.a)} ${pct(pA / 100)}, ${nomCamp(ici.b)} ${pct(pB / 100)}`} style={{ marginTop: 'auto', paddingTop: 24, display: 'flex', gap: 6, height: 42 }}>
                 <div className="bar" style={{ position: 'relative', overflow: 'hidden', width: `${pA}%`, background: 'var(--ac)' }}>
                   <span className="reflet" aria-hidden="true" />
                 </div>
                 <div className="bar" style={{ position: 'relative', overflow: 'hidden', width: `${pB}%`, background: 'var(--rv)' }}>
                   <span className="reflet" aria-hidden="true" style={{ animationDelay: '1.2s', opacity: 0.8 }} />
                 </div>
-              </div>
-              <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-                <span
-                  className="chip"
-                  style={{
-                    background: `color-mix(in srgb,${avance >= 0 ? 'var(--ac)' : 'var(--rv)'} 16%,transparent)`,
-                    color: avance >= 0 ? 'var(--ac)' : 'var(--rv)',
-                    height: 28,
-                  }}
-                >
-                  {t('vs.avance-de', { nom: nomCamp(meneur) })}&nbsp;: +{nombre(Math.abs(avance))}
-                </span>
-                <span style={{ fontSize: 14, color: 'var(--mu)' }}>
-                  {t('vs.total-du-jour')}{' '}
-                  <b className="mono" style={{ color: 'var(--tx)', fontWeight: 600 }}>
-                    {nombre(Math.round(n3))}
-                  </b>{' '}
-                  · {t('vs.n-joueurs', { n: nombre(ici.releve?.joueurs.length ?? 0) })}
-                </span>
               </div>
             </>
           ) : (
@@ -246,7 +224,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                 onClick={() => choisis(k)}
                 aria-label={`${libelleJour(j.cle)} : ${j.vide ? t('mobile.non-enregistre') : `${nomCamp(j.a)} ${nombre(j.a?.total ?? 0)}, ${nomCamp(j.b)} ${nombre(j.b?.total ?? 0)}`}`}
               >
-                <span style={{ height: 200, display: 'flex', alignItems: 'flex-end', gap: 4 }}>
+                <span style={{ height: 120, display: 'flex', alignItems: 'flex-end', gap: 4 }}>
                   {[
                     [j.a?.total ?? 0, 'var(--ac)'],
                     [j.b?.total ?? 0, 'var(--rv)'],
@@ -254,7 +232,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                     <span
                       key={n}
                       className="vb"
-                      style={{ height: j.vide ? 4 : Math.round(((v as number) / maxJour) * 200), background: c as string, opacity: j.vide ? 0.25 : 1, animationDelay: `${k * 70}ms` }}
+                      style={{ height: j.vide ? 4 : Math.round(((v as number) / maxJour) * 120), background: c as string, opacity: j.vide ? 0.25 : 1, animationDelay: `${k * 70}ms` }}
                     />
                   ))}
                 </span>
@@ -345,27 +323,13 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                       <span
-                        aria-hidden="true"
-                        style={{
-                          flex: 'none',
-                          display: 'grid',
-                          placeItems: 'center',
-                          width: 34,
-                          height: 34,
-                          borderRadius: '50%',
-                          fontWeight: 700,
-                          fontSize: 14,
-                          background: `color-mix(in srgb,${couleur} ${nous ? 20 : 22}%,transparent)`,
-                          color: couleur,
-                        }}
+                        className="chip"
+                        style={{ flex: 'none', justifyContent: 'center', width: 64, height: 24, padding: '0 6px', fontSize: 11, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', background: `color-mix(in srgb,${couleur} ${nous ? 16 : 18}%,transparent)`, color: couleur }}
                       >
-                        {(Array.from(j.nom)[0] ?? '?').toUpperCase()}
+                        {j.tag || '—'}
                       </span>
                       <span dir="auto" style={{ fontWeight: 600, fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {j.nom}
-                      </span>
-                      <span className="chip" style={{ flex: 'none', height: 22, fontSize: 11, background: `color-mix(in srgb,${couleur} ${nous ? 16 : 18}%,transparent)`, color: couleur }}>
-                        {j.tag || '—'}
                       </span>
                     </div>
                   </td>
