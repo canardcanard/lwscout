@@ -30,31 +30,32 @@
 import { useState } from 'react'
 import { duree, nombre, position } from '../data/format'
 import { useBots, useHorloge, useJoueurs } from '../data/hooks'
-import { useModeSource, useSourceActive } from '../data'
-import { useAuth } from '../data/auth'
-import { firebaseConfigure, projetFirebase } from '../data/firebase'
+import { useModeSource } from '../data'
 import { useBilanLot, useResultatJoueurs } from '../moteur/file'
 import { journalise } from '../moteur/journal'
 import { coutLisible, estRefus, requeteIdentification, ROYAUME_DEFAUT } from '../moteur/requetes'
-import { indicateurAlliance, royaumeDOrigine, UID_LONGUEUR, uidValide, useUid } from '../reglages/uid'
-import { EnteteVue, Pilule, Vide } from '../ui/Briques'
+import { indicateurAlliance, royaumeDOrigine, useUid } from '../reglages/uid'
+import { Pilule, Vide } from '../ui/Briques'
 import { LanceurTache } from '../ui/LanceurTache'
 import { EchecDeLot, SuiviFile } from '../ui/SuiviFile'
-import { CarteDerogations } from '../acces/CarteDerogations'
-import { SuperSeulement } from '../acces/Acces'
 
 /** Le nom de cette vue, tel que le journal et le suivi de file la nomment. */
 const VUE = 'Réglages'
 
-export function VueReglages() {
+export { PageReglages as VueReglages } from '../refonte/PageReglages'
+
+/**
+ * L'IDENTIFICATION SUR LA CARTE — réservée au super-utilisateur, gardée telle quelle depuis
+ * la refonte des Réglages (2026-12-20) : elle lance une tâche `search`, donc un scan, et
+ * le scan est coupé côté APK (CANA-88). Elle reste pour mémoire, dans son habit d'origine.
+ */
+export function CarteIdentification() {
   const mode = useModeSource()
   const maintenant = useHorloge(5000)
   const joueurs = useJoueurs()
   const bots = useBots()
-  const { uid, memorise, efface } = useUid()
+  const { uid } = useUid()
 
-  const [saisie, setSaisie] = useState(uid)
-  const [dit, setDit] = useState<{ ton: 'ambre' | 'rouge' | 'vert'; texte: string } | null>(null)
   /** Le royaume tapé à la main. Vide = on retombe sur le candidat déduit de l'UID. */
   const [royaumeSaisi, setRoyaumeSaisi] = useState('')
   /** L'empreinte du scan simulé : `uid@royaume`. Différente de l'actuelle = plus d'indicateur. */
@@ -62,48 +63,14 @@ export function VueReglages() {
 
   const live = mode === 'firestore'
   const origine = royaumeDOrigine(uid)
-
-  /*
-    LE ROYAUME À SCANNER SE TAPE, IL NE SE CHOISIT PLUS DANS UNE LISTE (CANA-67).
-
-    La liste déroulante ne proposait que les royaumes DÉJÀ vus dans `players`, plus deux
-    candidats déduits. C'est le serpent qui se mord la queue : le premier scan d'un royaume
-    inconnu — exactement celui qu'on veut lancer en Live sur une base vide — n'était pas
-    proposable. Un champ simple n'a pas ce défaut, et il n'en a pas d'autre : le royaume
-    d'origine de l'UID reste le défaut pré-rempli, et le pied du champ le rappelle.
-  */
   const royaume = Number(royaumeSaisi) || origine || ROYAUME_DEFAUT
 
-  // En Live, l'identification lit le RÉSULTAT du scan qu'on vient de lancer — pas l'état
-  // courant de `players`, qui peut dater d'un autre relevé ou d'un autre bot.
   const { lot, joueurs: resultatScan } = useResultatJoueurs(VUE)
   const bilan = useBilanLot(VUE)
   const releve = resultatScan ?? joueurs.donnees
 
   const empreinte = `${uid}@${royaume}`
   const indicateur = indicateurAlliance(uid, royaume, releve, bots.donnees, maintenant)
-
-  const enregistre = () => {
-    const forge = requeteIdentification(saisie, royaume)
-    if (estRefus(forge)) {
-      // UN UID INVALIDE N'ATTEINT JAMAIS LE MOTEUR — et le refus se journalise, parce que
-      // savoir qu'un envoi a été tenté et refusé vaut mieux que de ne rien trouver.
-      journalise({
-        vue: 'Réglages',
-        geste: `enregistrement UID « ${saisie || '∅'} »`,
-        refus: true,
-        notes: [forge.refus],
-      })
-      setDit({
-        ton: 'rouge',
-        texte: `${UID_LONGUEUR} chiffres exactement sont attendus — « ${saisie || '(vide)'} » en compte ${saisie.length}. Rien n’a été mémorisé.`,
-      })
-      return
-    }
-    memorise(saisie)
-    setScanne(null)
-    setDit({ ton: 'vert', texte: 'UID mémorisé dans ce navigateur. Lance le scan pour lire ton alliance.' })
-  }
 
   const lanceScan = () => {
     const forge = requeteIdentification(uid, royaume)
@@ -118,309 +85,95 @@ export function VueReglages() {
     setScanne(empreinte)
   }
 
-  /*
-    L'INDICATEUR TIENT À UNE MESURE, ET PAS À UNE SAISIE — la règle de CANA-57 ne change
-    pas, c'est sa SOURCE qui change avec le mode.
-
-    En Démo, la mesure est le scan simulé : on mémorise l'empreinte `uid@royaume` et tout
-    changement la périme. En Live, la mesure est le RÉSULTAT RÉEL d'une tâche `search`, et
-    elle ne vaut que pour le royaume qu'elle a effectivement scanné — un résultat du 1509
-    ne dit rien de l'alliance d'un compte sur le 1524.
-  */
   const royaumeScanne = lot?.taches[0]?.demande.params.server
   const scanAJour = live ? resultatScan !== null && royaumeScanne === royaume : scanne === empreinte
 
   return (
-    <>
-      <EnteteVue
-        titre="Réglages"
-        quoi="Ton UID de jeu : il sert à te retrouver sur la carte (donc à lire ton alliance) et à recevoir un partage en privé. Il ne signe rien — l’expéditeur d’un message reste le compte du bot."
-      />
-
-      <CarteDerogations />
-
-      <div className="grille-reglages">
-        <SuperSeulement>
-          <CarteSource />
-        </SuperSeulement>
-
-        <section className="carte">
-          <h2 className="carte-titre">UID — l’identité et la cible</h2>
-
-          <div className="champ" style={{ maxWidth: 260 }}>
-            <label htmlFor="r-uid">Ton UID de jeu</label>
-            <input
-              id="r-uid"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={UID_LONGUEUR}
-              className="saisie-uid"
-              value={saisie}
-              onChange={(e) => {
-                // CLAVIER GUIDÉ : seuls les chiffres entrent, et jamais plus de 16. Laisser
-                // taper n'importe quoi pour le refuser ensuite, c'est faire perdre la saisie.
-                setSaisie(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))
-                setDit(null)
-              }}
-              placeholder={`${UID_LONGUEUR} chiffres`}
-              aria-describedby="r-uid-aide"
-            />
-          </div>
-          <p className="aide" id="r-uid-aide">
-            <span className={uidValide(saisie) ? 'ok' : saisie ? 'ko' : undefined}>
-              {saisie.length}/{UID_LONGUEUR} chiffres
-            </span>
-            {' · '}
-            Les 4 derniers chiffres sont le <strong>royaume d’origine</strong> du compte ; il
-            peut différer de celui où tu joues. Ce n’est ni un refus ni un avertissement.
-          </p>
-
-          <div className="rangee">
-            <button
-              type="button"
-              className="bouton primaire"
-              disabled={saisie === uid && uidValide(saisie)}
-              onClick={enregistre}
-            >
-              Enregistrer
-            </button>
-            {uid && (
-              <button
-                type="button"
-                className="bouton"
-                onClick={() => {
-                  efface()
-                  setSaisie('')
-                  setScanne(null)
-                  setDit({ ton: 'ambre', texte: 'UID effacé. Plus rien n’est mémorisé dans ce navigateur.' })
-                }}
-              >
-                Effacer
-              </button>
-            )}
-            {uid && (
-              <span className="tertiaire">
-                mémorisé : <span className="num" style={{ fontSize: 12 }}>{uid}</span>
-              </span>
-            )}
-          </div>
-
-          {dit && (
-            <div
-              className={`avertissement ${dit.ton === 'vert' ? 'ambre' : dit.ton}`}
-              style={dit.ton === 'vert' ? { color: 'var(--acc)', borderColor: 'rgba(61,220,132,.3)', background: 'rgba(61,220,132,.07)' } : undefined}
-            >
-              {dit.texte}
-            </div>
-          )}
-
-          <p className="aide">
-            Mémorisé dans ce navigateur (`localStorage`), pas dans Firestore. La connexion
-            Live est <strong>anonyme</strong> : son uid change à chaque session et ne porte
-            aucun profil — il n’y a donc nulle part où rattacher durablement ce réglage. Un
-            réglage qui suit le navigateur reste honnête tant que rien ne suit l’utilisateur.
-          </p>
-
-        </section>
-
-        <SuperSeulement>
-        <section className="carte">
-          <h2 className="carte-titre">Identification sur la carte</h2>
-
-          {!uid ? (
-            <Vide
-              titre="Aucun UID mémorisé"
-              quoi={
-                'Sans UID, le bot n’a rien à chercher sur la carte, et l’alliance ne se devine pas.\n' +
-                'Enregistre-le à gauche : rien ne part du site pour autant.'
-              }
-            />
-          ) : (
-            <>
-              <div className="champ" style={{ maxWidth: 240 }}>
-                <label htmlFor="r-roy">Royaume à scanner</label>
-                <input
-                  id="r-roy"
-                  className="num"
-                  inputMode="numeric"
-                  style={{ minWidth: 0 }}
-                  value={royaumeSaisi}
-                  placeholder={String(origine ?? ROYAUME_DEFAUT)}
-                  onChange={(e) => {
-                    setRoyaumeSaisi(e.target.value.replace(/D/g, ''))
-                    setScanne(null)
-                  }}
-                />
-                <span className="champ-aide">
-                  {royaumeSaisi === ''
-                    ? origine
-                      ? `vide = ${origine}, le royaume d’origine de ton UID`
-                      : `vide = ${ROYAUME_DEFAUT}, le royaume par défaut du daemon`
-                    : royaume === origine
-                      ? `${royaume} — royaume d’origine de ton UID`
-                      : `le scan portera sur le royaume ${royaume}`}
-                </span>
-              </div>
-
-              <div className="rangee">
-                {live ? (
-                  // AUCUN ENDPOINT NE CHERCHE PAR UID : la tâche est un RECENSEMENT du
-                  // royaume (`search server=N`), et l'uid est rapproché à l'écran sur les
-                  // lignes rendues. C'est plus cher qu'un filtre serveur, et c'est écrit
-                  // dans le récapitulatif plutôt que maquillé.
-                  <LanceurTache
-                    vue={VUE}
-                    verbe="search"
-                    forge={requeteIdentification(uid, royaume)}
-                    libelle="Lancer le scan"
-                  />
-                ) : (
-                  <button type="button" className="bouton primaire" onClick={lanceScan}>
-                    Lancer le scan (simulation)
-                  </button>
-                )}
-                {scanAJour && !live && (
-                  <span className="pilule ambre sans-point">simulation</span>
-                )}
-              </div>
-
-              <SuiviFile vue={VUE} sinon="le relevé courant" />
-
-              {bilan?.rienScanne ? (
-                // « PAS ENCORE TOURNÉ » ET « A RATÉ » NE SONT PAS LA MÊME CHOSE (CANA-71) :
-                // le premier appelle un clic, le second appelle une correction.
-                <EchecDeLot bilan={bilan} quoi="Le scan d’identification" sinon="le relevé courant" />
-              ) : !scanAJour ? (
-                <p className="aide">
-                  Aucun indicateur tant que le scan n’a pas tourné. Il tient à une mesure, pas
-                  à une saisie — et changer d’UID ou de royaume le remet à zéro.
-                  {live && royaumeScanne !== undefined && royaumeScanne !== royaume && (
-                    <>
-                      {' '}
-                      Le dernier scan portait sur le royaume{' '}
-                      <strong>{String(royaumeScanne)}</strong>, pas sur {royaume}.
-                    </>
-                  )}
-                </p>
-              ) : (
-                <IndicateurAlliance indicateur={indicateur} />
-              )}
-            </>
-          )}
-        </section>
-        </SuperSeulement>
-      </div>
-    </>
-  )
-}
-
-/**
- * LE SÉLECTEUR DE SOURCE — le réglage le plus lourd de conséquences de l'écran.
- *
- * ── POURQUOI IL EST EN PREMIER, ET POURQUOI IL DIT AUTANT ───────────────────────────
- *
- * Tous les chiffres des six autres écrans en dépendent. Un sélecteur discret en bas de
- * page laisserait quelqu'un lire une liste de boucliers de démonstration en croyant
- * préparer une attaque — c'est précisément la panne que le bandeau de provenance existe
- * pour empêcher, et un interrupteur mérite le même soin que le bandeau qu'il commande.
- *
- * ── CE QUE LE MODE LIVE NE PROMET PAS ───────────────────────────────────────────────
- *
- * Il promet une lecture directe, pas des données. Tant que le worker bot n'a pas écrit, la
- * base est vide et les écrans sont blancs — expliqués, mais blancs. Et tant que les règles
- * de sécurité ne sont pas déployées, la lecture peut être refusée : l'écran l'écrit alors
- * mot pour mot, avec le code d'erreur. Les deux cas sont annoncés ICI, avant la bascule.
- */
-function CarteSource() {
-  const source = useSourceActive()
-  const configure = firebaseConfigure()
-  const projet = projetFirebase()
-
-  return (
     <section className="carte">
-      <h2 className="carte-titre">Source de données</h2>
+      <h2 className="carte-titre">Identification sur la carte</h2>
 
-      <div className="rangee">
-        <Pilule ton={configure ? 'vert' : 'gris'}>LIVE</Pilule>
-        <span className="tertiaire">
-          source : <span className="num" style={{ fontSize: 12 }}>{source.nom}</span> · lecture seule
-        </span>
-      </div>
-
-      <p className="aide">{source.provenance}</p>
-
-      {!configure ? (
-        /*
-          UNE CONFIGURATION ABSENTE SE DIT, elle ne se devine pas par un bouton qui ne
-          réagit pas. Les valeurs ne sont pas dans le dépôt — consigne du projet : aucune
-          clé Firebase ni identifiant de projet réel n'est commité.
-        */
-        <div className="avertissement ambre">
-          <strong>Ce build n’a pas de configuration Firebase.</strong> Les variables{' '}
-          <code>VITE_FIREBASE_*</code> ne sont pas définies, donc le mode Live est
-          indisponible ici. Copie <code>.env.example</code> en <code>.env.local</code>,
-          renseigne les six valeurs du projet, et relance — rien de tout cela n’est versionné.
-        </div>
+      {!uid ? (
+        <Vide
+          titre="Aucun UID mémorisé"
+          quoi={
+            'Sans UID, le bot n’a rien à chercher sur la carte, et l’alliance ne se devine pas.\n' +
+            'Enregistre-le à gauche : rien ne part du site pour autant.'
+          }
+        />
       ) : (
         <>
-          <EtatConnexionAnonyme />
-          <div className="avertissement ambre">
-            Lecture en direct du projet <code>{projet}</code>, et{' '}
-            <strong>écriture de tâches de lecture</strong> dans la file&nbsp;: les boutons
-            « Lancer » créent de vrais documents dans <code>tasks</code>, qu’un bot exécute
-            sur le terrain. <code>effect: "read"</code>, <code>sendIntent: false</code> —{' '}
-            <strong>aucun message n’est posté dans le chat du jeu</strong>, et le partage
-            d’une dorée reste une simulation. La base peut rester <strong>vide</strong> tant
-            qu’aucune tâche n’a abouti&nbsp;: ce n’est pas une panne, l’écran le dit.
+          <div className="champ" style={{ maxWidth: 240 }}>
+            <label htmlFor="r-roy">Royaume à scanner</label>
+            <input
+              id="r-roy"
+              className="num"
+              inputMode="numeric"
+              style={{ minWidth: 0 }}
+              value={royaumeSaisi}
+              placeholder={String(origine ?? ROYAUME_DEFAUT)}
+              onChange={(e) => {
+                setRoyaumeSaisi(e.target.value.replace(/D/g, ''))
+                setScanne(null)
+              }}
+            />
+            <span className="champ-aide">
+              {royaumeSaisi === ''
+                ? origine
+                  ? `vide = ${origine}, le royaume d’origine de ton UID`
+                  : `vide = ${ROYAUME_DEFAUT}, le royaume par défaut du daemon`
+                : royaume === origine
+                  ? `${royaume} — royaume d’origine de ton UID`
+                  : `le scan portera sur le royaume ${royaume}`}
+            </span>
           </div>
+
+          <div className="rangee">
+            {live ? (
+              // AUCUN ENDPOINT NE CHERCHE PAR UID : la tâche est un RECENSEMENT du
+              // royaume (`search server=N`), et l'uid est rapproché à l'écran sur les
+              // lignes rendues. C'est plus cher qu'un filtre serveur, et c'est écrit
+              // dans le récapitulatif plutôt que maquillé.
+              <LanceurTache
+                vue={VUE}
+                verbe="search"
+                forge={requeteIdentification(uid, royaume)}
+                libelle="Lancer le scan"
+              />
+            ) : (
+              <button type="button" className="bouton primaire" onClick={lanceScan}>
+                Lancer le scan (simulation)
+              </button>
+            )}
+            {scanAJour && !live && (
+              <span className="pilule ambre sans-point">simulation</span>
+            )}
+          </div>
+
+          <SuiviFile vue={VUE} sinon="le relevé courant" />
+
+          {bilan?.rienScanne ? (
+            // « PAS ENCORE TOURNÉ » ET « A RATÉ » NE SONT PAS LA MÊME CHOSE (CANA-71) :
+            // le premier appelle un clic, le second appelle une correction.
+            <EchecDeLot bilan={bilan} quoi="Le scan d’identification" sinon="le relevé courant" />
+          ) : !scanAJour ? (
+            <p className="aide">
+              Aucun indicateur tant que le scan n’a pas tourné. Il tient à une mesure, pas
+              à une saisie — et changer d’UID ou de royaume le remet à zéro.
+              {live && royaumeScanne !== undefined && royaumeScanne !== royaume && (
+                <>
+                  {' '}
+                  Le dernier scan portait sur le royaume{' '}
+                  <strong>{String(royaumeScanne)}</strong>, pas sur {royaume}.
+                </>
+              )}
+            </p>
+          ) : (
+            <IndicateurAlliance indicateur={indicateur} />
+          )}
         </>
       )}
-
-      <p className="aide">
-        Le mode démo a été retiré : le site lit toujours Firestore. Sans configuration
-        Firebase, les écrans restent vides et le disent, plutôt que d’afficher des chiffres
-        inventés.
-      </p>
-
-      <Pilule ton="gris">tâches `read` seulement — aucun message ne part dans le jeu</Pilule>
     </section>
   )
-}
-
-/**
- * L'ÉTAT DE LA CONNEXION ANONYME — le premier écran où le chercher.
- *
- * Sans jeton, les règles refusent TOUT, lectures comprises : cinq écrans blancs et un
- * `permission-denied` qu'on irait chercher du côté des règles. Le cas qu'on rencontrera
- * vraiment, c'est le fournisseur « Anonyme » pas encore activé dans la console — son
- * message porte le geste exact, et il s'affiche ici, pas dans une console de navigateur.
- */
-function EtatConnexionAnonyme() {
-  const auth = useAuth()
-
-  if (auth.etat === 'echec') {
-    return (
-      <div className="avertissement rouge" style={{ whiteSpace: 'pre-line' }}>
-        <strong>Connexion anonyme refusée.</strong>
-        {'\n'}
-        {auth.message}
-      </div>
-    )
-  }
-  if (auth.etat === 'connectee') {
-    return (
-      <p className="aide">
-        Connecté en anonyme — uid Firebase Auth{' '}
-        <span className="num" style={{ fontSize: 11 }}>
-          {auth.uid}
-        </span>
-        . C’est lui qui signera <code>createdBy</code> sur les tâches créées depuis cette
-        session. Ce n’est <strong>pas</strong> ton UID de jeu, et les deux ne se confondent
-        jamais.
-      </p>
-    )
-  }
-  return <p className="aide">Connexion anonyme en cours…</p>
 }
 
 function IndicateurAlliance({

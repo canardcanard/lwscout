@@ -34,6 +34,7 @@ import { useClassements } from '../vues/OngletFlotte'
 import { apparait, entreeB, RechercheB, SegB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
 import { TrainVsB } from './TrainVsB'
+import { TitreHoraire } from '../ui/TitreHoraire'
 
 type Sous = 'attribution' | 'membres' | 'perso' | 'vs'
 type Semaines = ReturnType<typeof useSemainesVs>['donnees']
@@ -144,8 +145,15 @@ function TeteGrille({ horaires, puce }: { horaires: string[]; puce?: boolean }) 
   )
 }
 
+/**
+ * L'ATTRIBUTION — UNE CARTE PAR JOUR (demande d'Anthony, 2026-12-20 : « sépare mieux les jours
+ * et les horaires »). Au-dessus des cartes, les deux titres d'horaire, renommables au crayon
+ * (ils appartiennent à l'alliance, pas à la ligue) ; dans chaque carte, les deux horaires
+ * sont deux blocs nettement écartés, séparés d'un filet.
+ */
 function Attribution({ alliance, ligue, semainesVs, ep }: { alliance: string; ligue: number; semainesVs: Semaines; ep: number }) {
   const ctx = useCtx()
+  const { admin } = useAcces()
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
   const { classements } = useClassements(alliance, ligue, semainesVs)
@@ -172,6 +180,8 @@ function Attribution({ alliance, ligue, semainesVs, ep }: { alliance: string; li
     .filter((x) => x.jours.length > 0)
     .sort((a, b) => b.jours.length - a.jours.length)
 
+  const nomHoraire = (h: number) => p.horaires[h] || t('bureau.horaire', { n: h + 1 })
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...apparait(0) }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -183,38 +193,48 @@ function Attribution({ alliance, ligue, semainesVs, ep }: { alliance: string; li
         ))}
         <span style={{ fontSize: 13, color: 'var(--mu)' }}>{t('bureau.flotte-de', { l: ligue + 1, r: ligue })}</span>
       </div>
-      <div className="card trc" style={{ padding: '12px 20px 20px' }}>
-        <TeteGrille horaires={p.horaires} />
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {JOURS_FLOTTE.map((_, j) => {
-            const auj = iso === aujourdhui.semaineIso && String(j + 1) === aujourdhui.jour
-            return (
-              <div
-                key={`${j}|${ep}`}
-                className="trg"
-                style={{
-                  padding: 6,
-                  margin: '0 -6px',
-                  borderRadius: 16,
-                  background: auj ? 'color-mix(in srgb,var(--ac) 8%,transparent)' : 'transparent',
-                  outline: auj ? '1px solid color-mix(in srgb,var(--ac) 45%,transparent)' : 'none',
-                  ...entreeB(ep, j * 55),
-                }}
-              >
-                <div className="dl" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingLeft: 8 }}>
-                  <span className="disp" style={{ fontWeight: 600, fontSize: 16 }}>
-                    {majuscule(nomDuJour(j))}
-                  </span>
-                  <span style={{ fontSize: 12, color: auj ? 'var(--ac)' : 'var(--mu)' }}>{auj ? t('mobile.aujourdhui') : dateDuJour(iso, j)}</span>
-                </div>
-                {Array.from({ length: HORAIRES_FLOTTE }, (_, h) =>
-                  ROLES.map((r) => {
+      <div className="jrs">
+        <div className="jrh">
+          <span className="jrh-vide" />
+          {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => (
+            <div key={h} className="hg hg-tete">
+              <TitreHoraire
+                className="hg-titre disp"
+                alliance={alliance}
+                ligue={ligue}
+                horaire={h}
+                libelle={p.horaires[h] ?? ''}
+                defaut={t('bureau.horaire', { n: h + 1 })}
+                modifiable={admin}
+              />
+              {ROLES.map((r) => (
+                <span key={r.cle} className="hg-role">
+                  {t(`role.${r.cle}` as Cle)}
+                </span>
+              ))}
+            </div>
+          ))}
+        </div>
+        {JOURS_FLOTTE.map((_, j) => {
+          const auj = iso === aujourdhui.semaineIso && String(j + 1) === aujourdhui.jour
+          return (
+            <div key={`${j}|${ep}`} className={`card jr${auj ? ' auj' : ''}`} style={entreeB(ep, j * 55)}>
+              <div className="jr-jour">
+                <span className="disp" style={{ fontWeight: 600, fontSize: 17 }}>
+                  {majuscule(nomDuJour(j))}
+                </span>
+                <span style={{ fontSize: 12, color: auj ? 'var(--ac)' : 'var(--mu)' }}>{auj ? t('mobile.aujourdhui') : dateDuJour(iso, j)}</span>
+              </div>
+              {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => (
+                <div key={h} className="hg">
+                  <span className="hg-titre-court">{nomHoraire(h)}</span>
+                  {ROLES.map((r) => {
                     const c = p.cases[cleCase(s, j, h, r.cle)]
                     const a = c ? attribue(c, classements) : null
                     return (
-                      <div key={`${h}${r.cle}`} className="slot" style={{ background: c ? fond(c.type) : 'rgba(255,255,255,.04)' }}>
+                      <div key={r.cle} className="slot" style={{ background: c ? fond(c.type) : 'rgba(255,255,255,.04)' }}>
                         <span className="role" style={{ fontSize: 11, color: 'var(--mu)', fontWeight: 600, letterSpacing: '.04em' }}>
-                          {p.horaires[h] || t('bureau.horaire', { n: h + 1 })} · {t(`role.${r.cle}` as Cle)}
+                          {t(`role.${r.cle}` as Cle)}
                         </span>
                         <span className="mono" style={{ fontSize: 11, fontWeight: 600, color: c ? info(c.type).couleur : 'var(--mu)', letterSpacing: '.04em' }}>
                           {c ? `${libType(c.type).toUpperCase()}${c.rang !== null ? ` #${c.rang}` : ''}` : '—'}
@@ -224,12 +244,12 @@ function Attribution({ alliance, ligue, semainesVs, ep }: { alliance: string; li
                         </span>
                       </div>
                     )
-                  }),
-                )}
-              </div>
-            )
-          })}
-        </div>
+                  })}
+                </div>
+              ))}
+            </div>
+          )
+        })}
       </div>
     </div>
   )
