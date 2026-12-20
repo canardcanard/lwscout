@@ -48,6 +48,10 @@ export const vi: Record<Cle, string> = {
   'accueil.ev-tempete': "Bão sa mạc",
   'accueil.ev-zombie': "Xâm lược zombie",
   'accueil.ev-bientot': "Xem trước: các sự kiện liên minh sẽ được R4/R5 nhập ở một trang sắp tới.",
+  'accueil.duel-jours': "Đấu theo từng ngày",
+  'accueil.top-jour': "Top 5 hôm nay",
+  'accueil.top-de': "Top 5 — {jour}",
+  'accueil.a-venir': "sắp tới",
 
   'app.reglages-titre': 'Cài đặt — nguồn dữ liệu, UID, nhận diện.',
   'app.live-titre': 'Dữ liệu thật, đọc trực tiếp từ Firestore.',

@@ -9,7 +9,9 @@ import {
   icsDuTrain,
   lienReveilAndroid,
   prochainTrain,
+  duelParJour,
   resumeVs,
+  topDuJour,
   trainsDuJour,
 } from './accueil'
 
@@ -166,5 +168,27 @@ describe('le VS en une carte', () => {
 
   it('sans semaine publiée, rien', () => {
     expect(resumeVs(undefined, 'A', reglageVide(), [], 0).origine).toBe('absent')
+  })
+
+  it('le duel jour par jour : lundi joué, le reste à venir', () => {
+    const d = duelParJour(semaine)
+    expect(d).toHaveLength(6)
+    expect(d[0]).toEqual({ jour: 1, joue: true, nous: 13_000_000, eux: 9_000_000 })
+    expect(d.slice(1).every((x) => !x.joue)).toBe(true)
+  })
+
+  it('le top du jour ne garde que NOTRE alliance, et retombe sur le dernier jour relevé', () => {
+    expect(topDuJour(semaine, 0)).toEqual({
+      jour: 1,
+      aujourdhui: true,
+      joueurs: [
+        { uid: 'A', nom: 'A', score: 8_000_000 },
+        { uid: 'B', nom: 'B', score: 5_000_000 },
+      ],
+    })
+    // Le dimanche (6) comme le mardi (1) sans relevé : on montre lundi.
+    expect(topDuJour(semaine, 6)?.jour).toBe(1)
+    expect(topDuJour(semaine, 6)?.aujourdhui).toBe(false)
+    expect(topDuJour(undefined, 0)).toBeNull()
   })
 })

@@ -115,3 +115,39 @@
 .acc-arrivee{ animation: acc-arrivee .38s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes acc-arrivee{ from{ opacity: 0; transform: translateY(56px); } }
 @media (prefers-reduced-motion: reduce){ .acc.acc-sort, .lw .accueil-couche.acc-sort, .acc-arrivee{ animation: none; } }
+
+/* ── La rangée « Semaine en cours » (ordinateur et tablette) ── */
+.lw .acc-semaine{ display: none; }
+@media (min-width: 760px){
+  /* Deux colonnes : les Événements prennent toute la largeur, puis les deux cartes côte à côte. */
+  .acc-grille > .acc-carte-evs{ grid-column: 1 / -1; }
+  .acc-grille > :last-child{ grid-column: auto; }
+}
+@media (min-width: 1180px){
+  .acc-grille > .acc-carte-evs{ grid-column: auto; }
+  .acc-grille > .acc-carte-jours{ grid-column: span 2; }
+}
+.acc-jours{ display: flex; flex-direction: column; gap: 6px; }
+.acc-jour{ display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(90px, 1.4fr) minmax(0, 1fr); align-items: center; gap: 12px; padding: 7px 10px; border-radius: 12px; font-size: 14px; }
+.acc-jour.auj{ background: rgba(255,255,255,.05); }
+.acc-jour-nom{ font-weight: 600; color: var(--mu); }
+.acc-jour.auj .acc-jour-nom{ color: var(--tx); }
+.acc-jour-score{ white-space: nowrap; opacity: .75; }
+.acc-jour-score.nous{ text-align: right; color: var(--ac); }
+.acc-jour-score.eux{ color: var(--rv, #a98bff); }
+.acc-jour-score.gagne{ opacity: 1; font-weight: 700; }
+.acc-jour-barre{ display: flex; justify-content: center; gap: 2px; height: 8px; }
+.acc-jour-barre span{ display: block; height: 100%; border-radius: 99px; }
+.acc-jour-barre .nous{ background: var(--ac); }
+.acc-jour-barre .eux{ background: color-mix(in srgb, var(--rv, #a98bff) 70%, transparent); }
+.acc-jour-avenir{ grid-column: 2 / -1; text-align: center; color: var(--mu); font-size: 13px; opacity: .7; }
+.acc-jour.vide .acc-jour-nom{ opacity: .6; }
+
+.acc-top{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.acc-top li{ display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 12px; font-size: 14px; }
+.acc-top li:first-child{ background: color-mix(in srgb, var(--ac) 9%, transparent); }
+.acc-top li.moi{ outline: 1px solid color-mix(in srgb, var(--ac) 45%, transparent); }
+.acc-top-rang{ color: var(--mu); font-weight: 700; }
+.acc-top-nom{ font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acc-top li.moi .acc-top-nom{ color: var(--ac); }
+.acc-top-score{ white-space: nowrap; }

@@ -23,7 +23,8 @@ import { useSemainesVs } from '../data/hooks'
 import { libelleLigue, ligueDe } from '../data/ligue'
 import { jourDeJeu } from '../data/membres'
 import { reglageVide, type ReglageSemaine } from '../data/train'
-import { cleAlliance } from '../data/vs'
+import type { SemaineVs } from '../data/types'
+import { cleAlliance, nomJour, libelleJour } from '../data/vs'
 import { formatDate, majuscule, t, type Cle } from '../i18n'
 import { useCtx } from '../mobile/selection'
 import { useDossierLu, useHorairesAlliance } from '../reglages/train'
@@ -32,6 +33,8 @@ import { useUid } from '../reglages/uid'
 import { useClassements } from '../vues/OngletFlotte'
 import {
   creneauxDuJoueur,
+  duelParJour,
+  topDuJour,
   icsDuTrain,
   lienReveilAndroid,
   prochainTrain,
@@ -134,6 +137,12 @@ function Accueil() {
           maintenant={ctx.maintenant}
         />
         <CarteEvenements />
+        {semaine && (
+          <>
+            <CarteDuelJours semaine={semaine} jour={jour} />
+            <CarteTop semaine={semaine} jour={jour} uid={uid} />
+          </>
+        )}
       </div>
 
       <a className="acc-details" href="#vs" aria-label={t('accueil.voir-details')}>
@@ -487,6 +496,87 @@ function Rappel({ creneau, maintenant }: { creneau: CreneauTrain; maintenant: nu
       </div>
       {note && <span className="acc-note">{note}</span>}
     </div>
+  )
+}
+
+// ──────────────────────────────────────────────────────────────── la semaine en cours
+
+/**
+ * LA RANGÉE « SEMAINE EN COURS » (choix d'Anthony du 2026-12-20, pour remplir l'accueil
+ * sur ordinateur) : le duel jour par jour et le top 5 de l'alliance du jour. Les deux
+ * mènent à la page VS. Masquée sur téléphone, où l'accueil est déjà long.
+ */
+function CarteDuelJours({ semaine, jour }: { semaine: SemaineVs; jour: number }) {
+  const jours = duelParJour(semaine)
+  const max = Math.max(1, ...jours.map((d) => d.nous + d.eux))
+  return (
+    <Carte
+      classe="acc-semaine acc-carte-jours"
+      vers="vs"
+      titre={t('accueil.duel-jours')}
+      icone={<Svg d="M4 20V10M10 20V4M16 20v-8M22 20H2" />}
+      pied={
+        <a className="acc-lien acc-lien-fleche" href="#vs">
+          {t('accueil.details')} <span aria-hidden="true">→</span>
+        </a>
+      }
+    >
+      <div className="acc-jours">
+        {jours.map((d) => {
+          const total = d.nous + d.eux
+          return (
+            <div key={d.jour} className={`acc-jour${d.jour - 1 === jour ? ' auj' : ''}${d.joue ? '' : ' vide'}`}>
+              <span className="acc-jour-nom">{libelleJour(String(d.jour))}</span>
+              {d.joue ? (
+                <>
+                  <span className={`mono acc-jour-score nous${d.nous >= d.eux ? ' gagne' : ''}`}>{nombre(d.nous)}</span>
+                  <span className="acc-jour-barre" aria-hidden="true">
+                    <span className="nous" style={{ width: `${(d.nous / max) * 100}%` }} />
+                    <span className="eux" style={{ width: `${(d.eux / max) * 100}%` }} />
+                  </span>
+                  <span className={`mono acc-jour-score eux${d.eux > d.nous ? ' gagne' : ''}`}>{nombre(d.eux)}</span>
+                </>
+              ) : (
+                <span className="acc-jour-avenir">{total === 0 ? t('accueil.a-venir') : ''}</span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </Carte>
+  )
+}
+
+function CarteTop({ semaine, jour, uid }: { semaine: SemaineVs; jour: number; uid: string }) {
+  const top = topDuJour(semaine, jour)
+  return (
+    <Carte
+      classe="acc-semaine"
+      vers="vs"
+      titre={!top || top.aujourdhui ? t('accueil.top-jour') : t('accueil.top-de', { jour: nomJour(String(top.jour)) })}
+      icone={<Svg d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />}
+      pied={
+        <a className="acc-lien acc-lien-fleche" href="#vs">
+          {t('accueil.details')} <span aria-hidden="true">→</span>
+        </a>
+      }
+    >
+      {!top ? (
+        <p className="acc-muet">{t('accueil.vs-pas-publie')}</p>
+      ) : (
+        <ol className="acc-top">
+          {top.joueurs.map((j, k) => (
+            <li key={j.uid} className={j.uid === uid ? 'moi' : ''}>
+              <span className="mono acc-top-rang">{k + 1}</span>
+              <span className="acc-top-nom" dir="auto">
+                {j.nom}
+              </span>
+              <span className="mono acc-top-score">{nombre(j.score)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Carte>
   )
 }
 

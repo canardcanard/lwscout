@@ -48,6 +48,10 @@ export const it: Record<Cle, string> = {
   'accueil.ev-tempete': "Tempesta del deserto",
   'accueil.ev-zombie': "Invasione zombie",
   'accueil.ev-bientot': "Anteprima: gli eventi dell'alleanza saranno inseriti dagli R4/R5 in una prossima pagina.",
+  'accueil.duel-jours': "Duello giorno per giorno",
+  'accueil.top-jour': "Top 5 di oggi",
+  'accueil.top-de': "Top 5 — {jour}",
+  'accueil.a-venir': "in arrivo",
 
   'app.reglages-titre': 'Impostazioni — fonte dei dati, UID, identificazione.',
   'app.live-titre': 'Dati reali, letti in diretta da Firestore.',

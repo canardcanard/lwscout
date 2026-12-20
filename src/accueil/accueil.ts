@@ -297,3 +297,45 @@ export function lienReveilAndroid(c: CreneauTrain, message: string, maintenant: 
     `S.android.intent.extra.alarm.MESSAGE=${encodeURIComponent(message)};end`
   )
 }
+
+// ──────────────────────────────────────────────────────────────── la semaine en cours
+
+export interface DuelDuJour {
+  /** 1 = lundi … 6 = samedi. */
+  jour: number
+  /** `false` : pas de relevé (jour à venir, ou pas encore lu). */
+  joue: boolean
+  nous: number
+  eux: number
+}
+
+/** Le duel jour par jour, lundi → samedi : notre total du jour contre celui de l'adversaire. */
+export function duelParJour(semaine: SemaineVs | undefined): DuelDuJour[] {
+  return Array.from({ length: VS_JOURS }, (_, k) => {
+    const r = semaine?.jours[String(k + 1)]
+    if (!semaine || releveVide(r)) return { jour: k + 1, joue: false, nous: 0, eux: 0 }
+    const { notre, adverse } = deuxCamps(r, semaine.allianceId)
+    return { jour: k + 1, joue: true, nous: notre?.total ?? 0, eux: adverse?.total ?? 0 }
+  })
+}
+
+export interface TopDuJour {
+  /** Le jour montré (1..6) : aujourd'hui, ou le dernier jour relevé (le dimanche, samedi). */
+  jour: number
+  aujourdhui: boolean
+  joueurs: { uid: string; nom: string; score: number }[]
+}
+
+/** Les `n` premiers de NOTRE alliance sur le jour `jour` (0 = lundi … 6 = dimanche). */
+export function topDuJour(semaine: SemaineVs | undefined, jour: number, n = 5): TopDuJour | null {
+  if (!semaine) return null
+  for (let d = Math.min(jour, VS_JOURS - 1); d >= 0; d--) {
+    const r = semaine.jours[String(d + 1)]
+    if (releveVide(r)) continue
+    const joueurs = classement(r, semaine.allianceId)
+      .slice(0, n)
+      .map((j) => ({ uid: j.uid, nom: j.nom, score: j.score }))
+    return { jour: d + 1, aujourdhui: d === jour, joueurs }
+  }
+  return null
+}
