@@ -112,7 +112,7 @@ export function App() {
   // Bot et Réglages gardent la mise en page d'ordinateur, adaptée par la CSS.
   // Sur ordinateur et tablette, la console `bureau/AppBureau.tsx` pour les mêmes quatre pages.
   const telephone = useTelephone()
-  if (cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train')
+  if (cle === 'accueil' || cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train')
     return (
       <FournisseurAcces>
         {telephone ? <AppMobile /> : <AppBureau page={cle} />}

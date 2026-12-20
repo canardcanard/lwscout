@@ -1,0 +1,449 @@
+/**
+ * LA PAGE D'ACCUEIL — la page d'arrivée du site (demande d'Anthony du 2026-12-20).
+ *
+ * Trois cartes, toujours sur la SEMAINE EN COURS (pas sur la semaine choisie dans le
+ * sélecteur : l'accueil répond à « où en est-on aujourd'hui ? ») :
+ *   • **VS** — le type de la semaine, notre total face à l'adversaire, les points du
+ *     joueur (plafonnés s'il le faut) et l'objectif du jour ; « Détails → » ouvre le VS ;
+ *   • **Train** — le prochain train du joueur, un bouton de rappel pour le téléphone, et
+ *     les trains programmés du jour ;
+ *   • **Événements du jour** — en construction : un aperçu, l'administration viendra
+ *     plus tard (R4/R5).
+ *
+ * Montée DANS les deux consoles (téléphone et ordinateur), sous leur `Ctx` : elle partage
+ * l'alliance choisie avec le reste du site. Les calculs sont dans `accueil.ts`.
+ */
+
+import { useMemo, useState, type ReactNode } from 'react'
+import { PorteAlliance, useAcces } from '../acces/Acces'
+import type { Attribution, CaseTrain } from '../data/flotte'
+import { parametrageVide } from '../data/flotte'
+import { nombre } from '../data/format'
+import { useSemainesVs } from '../data/hooks'
+import { libelleLigue, ligueDe } from '../data/ligue'
+import { jourDeJeu } from '../data/membres'
+import { reglageVide, type ReglageSemaine } from '../data/train'
+import { cleAlliance } from '../data/vs'
+import { formatDate, majuscule, t, type Cle } from '../i18n'
+import { useCtx } from '../mobile/selection'
+import { useDossierLu } from '../reglages/train'
+import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
+import { useUid } from '../reglages/uid'
+import { useClassements } from '../vues/OngletFlotte'
+import {
+  creneauxDuJoueur,
+  icsDuTrain,
+  lienReveilAndroid,
+  prochainTrain,
+  resumeVs,
+  trainsDuJour,
+  type CreneauTrain,
+} from './accueil'
+import './accueil.css'
+
+export function PageAccueil() {
+  const { acces, tout } = useAcces()
+  if (!(acces.etat === 'membre' || tout))
+    return (
+      <div className="acc">
+        <PorteAlliance>{null}</PorteAlliance>
+      </div>
+    )
+  return <Accueil />
+}
+
+function Accueil() {
+  const ctx = useCtx()
+  const { uid } = useUid()
+  const flux = useSemainesVs()
+  const courante = ctx.courante
+  const ici = ligueDe(courante) ?? { ligue: 0, semaine: 1 }
+  const jour = Number(jourDeJeu(ctx.maintenant).jour) - 1
+
+  const semainesAlliance = useMemo(
+    () => flux.donnees.filter((s) => cleAlliance(s) === ctx.cle),
+    [flux.donnees, ctx.cle],
+  )
+  const semaine = useMemo(
+    () =>
+      semainesAlliance
+        .filter((s) => s.semaineIso === courante)
+        .sort((a, b) => (b.publieAt ?? 0) - (a.publieAt ?? 0))[0],
+    [semainesAlliance, courante],
+  )
+
+  const dossier = useDossierLu(ctx.cle, ici.ligue)
+  const reglage = dossier.semaines[courante] ?? REGLAGE_VIDE
+  const resume = resumeVs(semaine, uid, reglage, dossier.objectifs, jour)
+
+  return (
+    <div className="acc">
+      <div className="acc-tete">
+        <h1 className="disp acc-titre">{t('accueil.titre')}</h1>
+        <p className="acc-sous">
+          {ctx.alliance ? `${ctx.alliance.tag || ctx.alliance.nom} · ` : ''}
+          {libelleLigue(courante)}
+          {' · '}
+          {majuscule(formatDate(ctx.maintenant, { weekday: 'long', day: 'numeric', month: 'long' }))}
+        </p>
+      </div>
+
+      <div className="acc-grille">
+        <CarteVs
+          reglage={reglage}
+          resume={resume}
+          publiee={Boolean(semaine)}
+          chargement={flux.statut === 'chargement'}
+          uid={uid}
+        />
+        <CarteTrain
+          alliance={ctx.cle}
+          ligue={ici.ligue}
+          semaine={ici.semaine}
+          jour={jour}
+          semainesVs={semainesAlliance}
+          uid={uid}
+          maintenant={ctx.maintenant}
+        />
+        <CarteEvenements />
+      </div>
+
+      <a className="acc-details" href="#vs">
+        <span>{t('accueil.voir-details')}</span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </a>
+    </div>
+  )
+}
+
+const REGLAGE_VIDE = reglageVide()
+
+// ──────────────────────────────────────────────────────────────── les briques
+
+function Carte({
+  titre,
+  icone,
+  coin,
+  pied,
+  children,
+}: {
+  titre: string
+  icone: ReactNode
+  coin?: ReactNode
+  pied?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="card acc-carte" aria-label={titre}>
+      <div className="acc-carte-tete">
+        <span className="acc-carte-icone" aria-hidden="true">
+          {icone}
+        </span>
+        <h2 className="disp">{titre}</h2>
+        {coin && <span className="acc-coin">{coin}</span>}
+      </div>
+      <div className="acc-carte-corps">{children}</div>
+      {pied && <div className="acc-pied">{pied}</div>}
+    </section>
+  )
+}
+
+const Svg = ({ d }: { d: string }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+)
+
+const LienUid = () => (
+  <a className="acc-lien" href="#reglages">
+    {t('accueil.renseigne-uid')}
+  </a>
+)
+
+// ──────────────────────────────────────────────────────────────── VS
+
+function CarteVs({
+  reglage,
+  resume,
+  publiee,
+  chargement,
+  uid,
+}: {
+  reglage: ReglageSemaine
+  resume: ReturnType<typeof resumeVs>
+  publiee: boolean
+  chargement: boolean
+  uid: string
+}) {
+  const { notre, adverse, joueur, objectif } = resume
+  const a = notre?.total ?? 0
+  const b = adverse?.total ?? 0
+  const part = a + b > 0 ? a / (a + b) : 0.5
+  const devant = a >= b
+
+  return (
+    <Carte
+      titre={t('accueil.vs')}
+      icone={<Svg d="M13 2 4 14h7l-1 8 9-12h-7z" />}
+      pied={
+        <a className="acc-lien acc-lien-fleche" href="#vs">
+          {t('accueil.details')} <span aria-hidden="true">→</span>
+        </a>
+      }
+    >
+      <AlerteSemaine reglage={reglage} />
+
+      {!publiee ? (
+        <p className="acc-muet">{chargement ? t('accueil.lecture') : t('accueil.vs-pas-publie')}</p>
+      ) : (
+        <>
+          <div className="acc-duel">
+            <div className="acc-camp-ligne">
+              <span className="acc-camp">{notre?.tag || notre?.nom || t('accueil.nous')}</span>
+              <span className={`mono acc-score${devant ? ' acc-devant' : ''}`}>{nombre(a)}</span>
+            </div>
+            <div className="acc-barre" aria-hidden="true">
+              <span style={{ width: `${Math.round(part * 1000) / 10}%` }} />
+            </div>
+            <div className="acc-camp-ligne">
+              <span className="acc-camp">{adverse?.tag || adverse?.nom || t('accueil.adversaire')}</span>
+              <span className={`mono acc-score${!devant ? ' acc-devant' : ''}`}>{nombre(b)}</span>
+            </div>
+          </div>
+
+          <div className="acc-moi">
+            {!uid ? (
+              <LienUid />
+            ) : joueur ? (
+              <>
+                <div>
+                  <div className="acc-etiquette">{t('accueil.tes-points')}</div>
+                  <ValeurPlafonnee className="mono acc-points" exact={joueur.exact} affiche={joueur.compte} aligne="left" />
+                </div>
+                {joueur.rang > 0 && (
+                  <div style={{ textAlign: 'right' }}>
+                    <div className="acc-etiquette">{t('accueil.ton-rang')}</div>
+                    <div className="mono acc-points">
+                      #{joueur.rang}
+                      <span className="acc-sur"> / {joueur.effectif}</span>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <p className="acc-muet">{t('accueil.pas-dans-classement')}</p>
+            )}
+          </div>
+
+          {uid && objectif && (
+            <div className={`acc-objectif${objectif.atteint ? ' ok' : ''}`}>
+              {objectif.atteint
+                ? t('accueil.objectif-ok', { obj: nombre(objectif.valeur) })
+                : objectif.brut === null
+                  ? t('accueil.objectif-attente', { obj: nombre(objectif.valeur) })
+                  : t('accueil.objectif-reste', { fait: nombre(objectif.brut), obj: nombre(objectif.valeur) })}
+            </div>
+          )}
+        </>
+      )}
+    </Carte>
+  )
+}
+
+// ──────────────────────────────────────────────────────────────── Train
+
+function CarteTrain({
+  alliance,
+  ligue,
+  semaine,
+  jour,
+  semainesVs,
+  uid,
+  maintenant,
+}: {
+  alliance: string
+  ligue: number
+  semaine: number
+  jour: number
+  semainesVs: ReturnType<typeof useSemainesVs>['donnees']
+  uid: string
+  maintenant: number
+}) {
+  // La flotte de la ligue L se paramètre dans le dossier de L − 1 (même règle que la page Train).
+  const precedente = ligue - 1
+  const dossier = useDossierLu(alliance, precedente)
+  const p = dossier.trains ?? parametrageVide()
+  const { classements } = useClassements(alliance, precedente, semainesVs)
+  const creneaux = useMemo(() => creneauxDuJoueur(p, classements, uid, ligue), [p, classements, uid, ligue])
+  const prochain = prochainTrain(creneaux, maintenant)
+  const duJour = trainsDuJour(p, classements, semaine, jour)
+  const vide = Object.keys(p.cases).length === 0
+
+  return (
+    <Carte
+      titre={t('accueil.train')}
+      icone={<Svg d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4" />}
+      pied={
+        <a className="acc-lien acc-lien-fleche" href="#train">
+          {t('accueil.details')} <span aria-hidden="true">→</span>
+        </a>
+      }
+    >
+      <div className="acc-prochain">
+        {!uid ? (
+          <LienUid />
+        ) : vide ? (
+          <p className="acc-muet">{t('accueil.train-pas-planifie')}</p>
+        ) : prochain.etat === 'prochain' ? (
+          <>
+            <p className="acc-phrase">
+              {t('accueil.train-prochain', { quand: quand(prochain.creneau) })}
+              <span className="acc-role">{t(`role.${prochain.creneau.role}` as Cle)}</span>
+            </p>
+            <Rappel creneau={prochain.creneau} maintenant={maintenant} />
+          </>
+        ) : prochain.etat === 'passe' ? (
+          <p className="acc-phrase">{t('accueil.train-deja')}</p>
+        ) : (
+          <p className="acc-muet">{t('accueil.train-aucun')}</p>
+        )}
+      </div>
+
+      <div className="acc-etiquette" style={{ marginTop: 4 }}>
+        {t('accueil.trains-du-jour')}
+      </div>
+      {duJour.length === 0 ? (
+        <p className="acc-muet">{t('accueil.aucun-train-jour')}</p>
+      ) : (
+        <div className="acc-trains">
+          {duJour.map((x) => (
+            <div key={x.horaire} className="acc-train">
+              <div className="mono acc-heure">{x.libelle || `H${x.horaire + 1}`}</div>
+              {x.postes.map((po) => (
+                <div key={po.role} className="acc-poste">
+                  <span className="acc-poste-role">{t(`role.${po.role}` as Cle)}</span>
+                  <span
+                    dir="auto"
+                    className={`acc-poste-nom${po.attribution?.etat === 'joueur' && po.attribution.uid === uid ? ' moi' : ''}`}
+                  >
+                    {nomPoste(po.attribution, po.case)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </Carte>
+  )
+}
+
+/** « lun. 21 décembre à 12:00 » */
+function quand(c: CreneauTrain): string {
+  const date = formatDate(c.debut, { weekday: 'short', day: 'numeric', month: 'long' })
+  const heure = c.heureConnue
+    ? formatDate(c.debut, { hour: '2-digit', minute: '2-digit' })
+    : c.libelle || '—'
+  return t('accueil.date-heure', { date, heure })
+}
+
+function nomPoste(a: Attribution | null, c: CaseTrain | null): string {
+  if (!a || !c) return '—'
+  switch (a.etat) {
+    case 'joueur':
+      return a.nom
+    case 'jeu':
+      return t('flotte.designe-jeu')
+    case 'sans-rang':
+      return t('flotte.rang-a-saisir')
+    case 'hors-classement':
+      return t('flotte.personne', { n: a.taille })
+  }
+}
+
+const estAndroid = () => /android/i.test(navigator.userAgent)
+
+/**
+ * LE RAPPEL « NATIF » : un événement d'agenda (.ics) avec une alerte 10 min avant. Sur
+ * téléphone, il passe par la feuille de partage du système quand elle accepte un fichier
+ * (l'agenda s'y propose) ; sinon le fichier s'ouvre, et iPhone comme Android l'ajoutent à
+ * l'agenda. Sur Android, et pour un train dans les 24 h, un second bouton règle le réveil.
+ */
+function Rappel({ creneau, maintenant }: { creneau: CreneauTrain; maintenant: number }) {
+  const [note, setNote] = useState('')
+  const titre = t('accueil.rappel-titre', { role: t(`role.${creneau.role}` as Cle) })
+  const reveil = estAndroid() ? lienReveilAndroid(creneau, titre, maintenant) : null
+
+  const ajoute = async () => {
+    const ics = icsDuTrain(creneau, titre, 'LWScout', Date.now())
+    const fichier = new File([ics], 'train-lwscout.ics', { type: 'text/calendar' })
+    try {
+      if (navigator.canShare?.({ files: [fichier] })) {
+        await navigator.share({ files: [fichier], title: titre })
+        return
+      }
+    } catch (e) {
+      if ((e as Error)?.name === 'AbortError') return
+    }
+    const url = URL.createObjectURL(fichier)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'train-lwscout.ics'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+    setNote(t('accueil.rappel-telecharge'))
+  }
+
+  return (
+    <div className="acc-rappels">
+      <button type="button" className="acc-bouton" onClick={ajoute}>
+        <Svg d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        {t('accueil.rappel')}
+      </button>
+      {reveil && (
+        <a className="acc-bouton" href={reveil}>
+          <Svg d="M12 13m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M12 9v4l2 2M5 3 2 6M22 6l-3-3" />
+          {t('accueil.reveil')}
+        </a>
+      )}
+      {note && <span className="acc-note">{note}</span>}
+    </div>
+  )
+}
+
+// ──────────────────────────────────────────────────────────────── Événements
+
+/**
+ * EN CONSTRUCTION : aucune donnée réelle encore. L'aperçu montre la forme (une mini-carte
+ * par événement, l'heure en gras, le nom dessous) ; les événements de l'alliance se
+ * saisiront sur une page d'administration réservée aux R4/R5.
+ */
+const APERCU: { heure: string; nom: Cle }[] = [
+  { heure: '12:00', nom: 'accueil.ev-marechal' },
+  { heure: '20:00', nom: 'accueil.ev-tempete' },
+  { heure: '22:00', nom: 'accueil.ev-zombie' },
+]
+
+function CarteEvenements() {
+  return (
+    <Carte
+      titre={t('accueil.evenements')}
+      icone={<Svg d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />}
+      coin={<span className="chip acc-chantier">{t('accueil.en-construction')}</span>}
+    >
+      <div className="acc-evs scr" aria-label={t('accueil.apercu')}>
+        {APERCU.map((e) => (
+          <div key={e.nom} className="acc-ev">
+            <div className="mono acc-ev-heure">{e.heure}</div>
+            <div className="acc-ev-nom">{t(e.nom)}</div>
+          </div>
+        ))}
+      </div>
+      <p className="acc-muet">{t('accueil.ev-bientot')}</p>
+    </Carte>
+  )
+}
