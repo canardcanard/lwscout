@@ -7,7 +7,7 @@
  * et l'écran le dit.
  */
 
-import { useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import type { SemaineVs } from '../data'
 import { nombre } from '../data/format'
 import { SEMAINES_PAR_LIGUE } from '../data/ligue'
@@ -21,12 +21,30 @@ import { apparait, EnteteTri, entreeB, lueur, RechercheB, VideB } from './brique
 
 type Tri = 'rang' | 'nom' | number | 'total'
 
+/** Tablette (et en dessous) : pas de colonnes par semaine, le détail s'ouvre au clic. */
+const REQUETE_COMPACTE = '(max-width: 1279px)'
+
+function useCompacte(): boolean {
+  const [oui, setOui] = useState(() => window.matchMedia?.(REQUETE_COMPACTE).matches ?? false)
+  useEffect(() => {
+    const m = window.matchMedia?.(REQUETE_COMPACTE)
+    if (!m) return
+    const suit = () => setOui(m.matches)
+    suit()
+    m.addEventListener('change', suit)
+    return () => m.removeEventListener('change', suit)
+  }, [])
+  return oui
+}
+
 export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; chargement: boolean }) {
   const ctx = useCtx()
   const [q, setQ] = useState('')
   const [tri, setTri] = useState<Tri>('rang')
   const [sens, setSens] = useState<1 | -1>(1)
   const [epLocal, setEpLocal] = useState(0)
+  const [ouvert, setOuvert] = useState('')
+  const compacte = useCompacte()
   const ep = ctx.ep + epLocal
 
   const { lignes: toutes, releves, source, plafonds } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
@@ -54,7 +72,8 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
     setTri(k)
     setEpLocal((e) => e + 1)
   }
-  const semainesCols = Array.from({ length: SEMAINES_PAR_LIGUE }, (_, k) => k)
+  const semainesCols = compacte ? [] : Array.from({ length: SEMAINES_PAR_LIGUE }, (_, k) => k)
+  const depliable = compacte && source === 'releves'
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -88,8 +107,16 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
 
       <div className="card tbc" style={{ overflow: 'hidden', ...apparait(0.12) }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', padding: '18px 20px', borderBottom: '1px solid var(--ln)' }}>
-          <RechercheB valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
+          <RechercheB
+            valeur={q}
+            surSaisie={(v) => {
+              setQ(v)
+              setOuvert('')
+            }}
+            libelle={t('vs.rechercher')}
+          />
           <div style={{ flex: 1 }} />
+          {depliable && <span style={{ fontSize: 13, color: 'var(--mu)' }}>{t('mobile.touchez-detail')}</span>}
           <span style={{ fontSize: 13, color: 'var(--mu)' }}>{t('vs.n-joueurs', { n: nombre(toutes.length) })}</span>
         </div>
         <div className="defile sxw">
@@ -123,8 +150,25 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
             <tbody>
               {lignes.map((l, k) => {
                 const medaille = l.rang <= 3
+                const est = depliable && ouvert === l.uid
+                const bascule = () => setOuvert(est ? '' : l.uid)
+                const clic = depliable
+                  ? {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-expanded': est,
+                      onClick: bascule,
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          bascule()
+                        }
+                      },
+                    }
+                  : {}
                 return (
-                  <tr key={`${l.uid}|${ep}`} className="tr mine" style={entreeB(ep, Math.min(k, 14) * 38)}>
+                  <Fragment key={`${l.uid}|${ep}`}>
+                  <tr className={`tr mine${depliable ? ' tr-dep' : ''}${est ? ' tr-ouvert' : ''}`} style={entreeB(ep, Math.min(k, 14) * 38)} {...clic}>
                     <td>
                       <span className={medaille ? `medal m${l.rang}` : 'mono'} style={medaille ? undefined : { color: 'var(--mu)', fontSize: 14 }}>
                         {l.rang}
@@ -135,9 +179,9 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                         {l.nom}
                       </span>
                     </td>
-                    {l.semaines.map((v, s) => (
-                      <td key={s} className="mono" style={{ textAlign: 'right', fontSize: 14, color: v === null ? 'var(--mu)' : 'var(--tx)' }}>
-                        {v === null ? '—' : <ValeurPlafonnee exact={v} plafond={plafonds[s]} />}
+                    {semainesCols.map((s) => (
+                      <td key={s} className="mono" style={{ textAlign: 'right', fontSize: 14, color: l.semaines[s] == null ? 'var(--mu)' : 'var(--tx)' }}>
+                        {l.semaines[s] == null ? '—' : <ValeurPlafonnee exact={l.semaines[s]!} plafond={plafonds[s]} />}
                       </td>
                     ))}
                     <td>
@@ -154,6 +198,17 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                       </div>
                     </td>
                   </tr>
+                  {est &&
+                    l.semaines.map((v, s) => (
+                      <tr key={s} className="tr-detail">
+                        <td />
+                        <td style={{ fontSize: 14, color: 'var(--mu)' }}>{t('contexte.sem', { n: s + 1 })}</td>
+                        <td className="mono" style={{ textAlign: 'right', fontSize: 14, color: v === null ? 'var(--mu)' : 'var(--tx)' }}>
+                          {v === null ? '—' : <ValeurPlafonnee exact={v} plafond={plafonds[s]} />}
+                        </td>
+                      </tr>
+                    ))}
+                  </Fragment>
                 )
               })}
             </tbody>
