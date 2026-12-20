@@ -17,7 +17,7 @@ import './maLigne.css'
 
 export const VARIANTES = ['carte', 'bandeau', 'tableau'] as const
 export type VarianteMaLigne = (typeof VARIANTES)[number]
-export const VARIANTE_DEFAUT: VarianteMaLigne = 'carte'
+export const VARIANTE_DEFAUT: VarianteMaLigne = 'tableau'
 
 function variante(): VarianteMaLigne {
   try {
