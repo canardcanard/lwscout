@@ -17,7 +17,7 @@
 @keyframes d2{50%{transform:translate(-140px,160px) scale(.9,1.2)}to{transform:translate(-60px,-60px) scale(1.2,.95)}}
 @keyframes d3{50%{transform:translate(160px,-80px) scale(1.3,.9)}to{transform:translate(220px,-120px) scale(.9,1.15)}}
 @keyframes pageIn{from{opacity:0;transform:translateY(18px) scale(.985);filter:blur(5px)}}
-@keyframes rowIn0{from{opacity:0;transform:translateY(16px) scale(.97)}}@keyframes rowIn1{from{opacity:0;transform:translateY(16px) scale(.97)}}
+@keyframes rowIn0{from{opacity:0}}@keyframes rowIn1{from{opacity:0}}
 @keyframes slideUp{from{transform:translateY(100%)}}@keyframes fade{from{opacity:0}}
 @keyframes growY{from{transform:scaleY(0)}}@keyframes ping{0%{transform:scale(.6);opacity:.7}100%{transform:scale(2.4);opacity:0}}
 @keyframes sweep{from{transform:translateX(-120%)}to{transform:translateX(340%)}}@keyframes breathe{50%{transform:scale(1.08);opacity:.7}}@keyframes bob{50%{transform:translateY(-2px)}}
@@ -36,8 +36,9 @@
 .lw .scr{scrollbar-width:none}.lw .scr::-webkit-scrollbar{display:none}
 .lw .pager{position:relative;z-index:2;flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory}
 .lw .pg{flex:0 0 100%;width:100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;scrollbar-width:none}.lw .pg::-webkit-scrollbar{display:none}
-.lw .pgi{transform:scale(calc(1 - var(--d,0) * .07));opacity:calc(1 - var(--d,0) * .6);transform-origin:50% 25%;will-change:transform,opacity}
-.lw .hd{transform:translateX(calc(var(--hx,0) * -64px));opacity:calc(1 - var(--d,0) * .9)}
+/* Le fondu des pages voisines est écrit par AppMobile (style.opacity), sans variable héritée. */
+.lw .pgi{will-change:opacity}
+.lw.defile .blob,.lw.defile .reflet,.lw.defile .m1{animation-play-state:paused}
 .lw .col{max-width:760px;margin:0 auto;padding:20px 16px 32px;display:flex;flex-direction:column;gap:18px}
 .lw .lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;align-items:start}
 .lw .m-live{transition:none!important}
@@ -62,9 +63,10 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw{ --ac: #34f5a4; --rv: #a98bff; position: fixed; inset: 0; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; font-size: 15px; line-height: 1.35; }
 .lw h1,.lw h2,.lw p{ margin: 0; }
 .lw .fond{ position: absolute; inset: 0; overflow: hidden; }
-.lw .tete{ position: relative; z-index: 5; flex: none; height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 16px; background: rgba(11,15,22,.7); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-bottom: 1px solid var(--ln); }
-.lw .m-marque{ display: flex; align-items: center; gap: 10px; }
-.lw .marque-nom{ font-weight: 700; font-size: 19px; }
+.lw .tete{ position: relative; z-index: 5; flex: none; height: 60px; display: flex; align-items: center; gap: 6px; padding: 0 10px 0 14px; background: rgba(11,15,22,.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid var(--ln); }
+.lw .m-marque{ position: relative; flex: none; display: flex; align-items: center; color: var(--tx); text-decoration: none; padding: 6px 8px 6px 0; }
+.lw .marque-nom{ font-weight: 700; font-size: 16px; letter-spacing: -.01em; }
+.lw .marque-live{ position: absolute; top: 4px; right: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 22%, transparent); }
 .lw .marque-nom span{ color: var(--ac); }
 .lw .m-badge-live{ background: color-mix(in srgb, var(--ac) 16%, transparent); color: var(--ac); gap: 6px; height: 22px; font-size: 11px; }
 .lw .m-badge-live .dot{ width: 6px; height: 6px; }
@@ -73,8 +75,13 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .ctx svg{ color: var(--mu); flex: none; }
 
 /* ── la barre du bas ────────────────────────────────────────────────────── */
-.lw .bas{ position: relative; z-index: 5; flex: none; box-sizing: border-box; width: calc(100% - 28px); max-width: 560px; height: 66px; margin: 6px auto calc(10px + env(safe-area-inset-bottom)); padding: 6px; display: grid; grid-template-columns: repeat(4,1fr); border-radius: 999px; background: rgba(30,33,41,.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); }
-.lw .bas-pastille{ position: absolute; left: 6px; top: 6px; width: calc((100% - 12px) / 4); height: calc(100% - 12px); transform: translateX(calc(var(--p,0) * 100%)); }
+.lw .bas{ position: relative; z-index: 5; flex: none; box-sizing: border-box; width: calc(100% - 28px); max-width: 560px; height: 66px; margin: 6px auto calc(10px + env(safe-area-inset-bottom)); padding: 6px; display: grid; grid-template-columns: .72fr repeat(4,1fr); border-radius: 999px; background: rgba(30,33,41,.9); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06); }
+/* Cinq cases : l'accueil (étroite, 0,72 d'une case) puis les quatre pages. */
+.lw .bas-pastille{ position: absolute; left: 6px; top: 6px; width: calc((100% - 12px) / 4.72); height: calc(100% - 12px); transform-origin: left center; transform: translateX(calc((.72 + var(--p,0)) * 100%)); transition: transform .2s cubic-bezier(.3,.7,.2,1); }
+.lw .bas.accueil .bas-pastille{ transform: scaleX(.72); }
+.lw .tab-accueil{ padding-top: 0; }
+.lw .tab-accueil svg{ width: 22px; height: 22px; }
+.lw .accueil-couche{ position: absolute; z-index: 4; left: 0; right: 0; top: 60px; bottom: 0; overflow-y: auto; padding-bottom: calc(92px + env(safe-area-inset-bottom)); background: var(--bg); }
 .lw .bas-pastille span{ display: block; width: 100%; height: 100%; border-radius: 999px; background: rgba(255,255,255,.13); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
 .lw .tab{ height: 100%; justify-content: center; padding-bottom: 0; gap: 2px; font-size: 11px; border-radius: 999px; }
 .lw .tab svg{ width: 22px; height: 22px; }
@@ -181,3 +188,56 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .sel:disabled{opacity:.55}
 .lw .ok{color:var(--ac)}.lw .ko{color:#ff7a7a}
 .lw .derog{flex:none;width:22px;height:22px;accent-color:var(--ac)}.lw .derog:disabled{opacity:.4}
+
+/* ── la barre du haut : marque · champ semaine · drapeau · réglages (2026-12-20) ── */
+.lw .champ-semaine{ position: relative; flex: 1; min-width: 0; height: 42px; display: flex; align-items: center; justify-content: center; padding: 0 18px 0 10px; border-radius: 14px; border: 1px solid var(--ln); background: rgba(255,255,255,.06); font-size: 13.5px; font-weight: 600; transition: background .2s, border-color .2s; }
+.lw .champ-semaine:active{ background: rgba(255,255,255,.1); }
+.lw .champ-semaine:disabled{ opacity: .5; cursor: default; }
+.lw .champ-semaine-texte{ display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.lw .champ-semaine-texte b{ color: var(--ac); font-weight: 700; }
+.lw .champ-semaine-texte i{ font-style: normal; color: var(--dim); font-weight: 400; }
+.lw .champ-semaine .court{ display: none; }
+.lw .champ-crayon{ position: absolute; top: 5px; right: 6px; color: var(--mu); }
+.lw .champ-type{ font-weight: 600; }
+.lw .champ-type.eco{ color: var(--am); }
+.lw .champ-type.push{ color: #ff8a65; }
+.lw .champ-type.normale{ color: var(--mu); }
+@media (max-width: 459px){ .lw .champ-semaine .long{ display: none; } .lw .champ-semaine .court{ display: inline; } }
+.lw .nav-rond{ flex: none; display: grid; place-items: center; width: 38px; height: 40px; border-radius: 12px; color: var(--mu); text-decoration: none; transition: background .2s, color .2s; }
+.lw .nav-rond:active{ background: rgba(255,255,255,.1); color: var(--tx); }
+.lw .nav-rond .drapeau{ width: 30px; height: 20px; }
+
+/* ── l'éclairage du jour choisi n'est plus coupé : la rangée défilante a la place de
+   son ombre (en haut, en bas, sur les côtés) et passe AU-DESSUS du bloc suivant. ── */
+.lw .chips-jours{ z-index: 1; margin: -14px -16px -22px; padding: 18px 16px 32px; scroll-padding-inline: 16px; }
+.lw .chipd.on{ box-shadow: 0 6px 18px color-mix(in srgb, var(--ac) 32%, transparent); }
+
+/* ── le sélecteur plein écran (mobile/Roue.tsx) ── */
+.lw-plein{ z-index: 100; background: #0d121b !important; animation: plein-entree .22s ease-out both; }
+@keyframes plein-entree{ from{ opacity: 0; transform: translateY(14px); } }
+.lw-plein .plein-tete{ flex: none; height: 64px; display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; gap: 8px; padding: 0 12px; padding-top: env(safe-area-inset-top); border-bottom: 1px solid var(--ln); }
+.lw-plein .plein-titre{ text-align: center; font-weight: 600; font-size: 17px; }
+.lw-plein .plein-rond{ display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; text-align: center !important; transition: transform .15s; }
+.lw-plein .plein-rond:active{ transform: scale(.9); }
+.lw-plein .plein-rond.secondaire{ background: rgba(169,139,255,.16); color: var(--rv); }
+.lw-plein .plein-rond.primaire{ background: var(--ac); color: #04150d; box-shadow: 0 6px 20px color-mix(in srgb, var(--ac) 35%, transparent); }
+.lw-plein .plein-corps{ flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 16px 16px calc(24px + env(safe-area-inset-bottom)); overflow-y: auto; }
+.lw-plein .plein-alliances{ display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; }
+.lw-plein .plein-alliance{ flex: none; height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ln); font-weight: 600; font-size: 14px; color: var(--mu); white-space: nowrap; }
+.lw-plein .plein-alliance.on{ border-color: color-mix(in srgb, var(--ac) 55%, transparent); background: color-mix(in srgb, var(--ac) 12%, transparent); color: var(--tx); }
+.lw-plein .roues{ display: grid; grid-template-columns: 1fr 1px 1.35fr; gap: 12px; align-items: end; }
+.lw-plein .roues.une{ grid-template-columns: 1fr; max-width: 360px; width: 100%; margin: 0 auto; }
+.lw-plein .roues-sep{ align-self: stretch; margin-top: 26px; background: var(--ln); }
+.lw-plein .roue-col{ min-width: 0; }
+.lw-plein .rubrique{ text-align: center; }
+.lw-plein .plein-dates{ text-align: center; font-size: 13px; color: var(--mu); }
+.lw .roue{ position: relative; height: 240px; }
+.lw .roue-bande{ position: absolute; left: 0; right: 0; top: 96px; height: 48px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid color-mix(in srgb, var(--ac) 35%, transparent); pointer-events: none; }
+.lw .roue-liste{ position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; padding: 96px 0; -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent); mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent); outline: none; }
+.lw .roue-liste:focus-visible + .roue-bande, .lw .roue:focus-within .roue-bande{ border-color: var(--ac); }
+.lw .roue-ligne{ display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; padding: 0 12px; scroll-snap-align: center; font-size: 17px; font-weight: 600; color: var(--mu); text-align: center !important; transition: color .2s, transform .2s; }
+.lw .roue-ligne.on{ color: var(--tx); transform: scale(1.06); }
+.lw .roue-ligne.pale .roue-libelle{ opacity: .55; }
+.lw .roue-note{ font-size: 11px; font-weight: 600; color: var(--dim); white-space: nowrap; }
+.lw .roue-libelle{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lw .roue-langue{ display: inline-flex; align-items: center; gap: 12px; }

@@ -134,6 +134,22 @@ export const en: Record<Cle, string> = {
 
   'contexte.termine': "Done",
 
+  'nav.accueil': 'Home',
+
+  'nav.choisir': 'Choose the league and week',
+
+  'nav.ligue-semaine': 'League and week',
+
+  'nav.type-normale': 'Normal',
+
+  'nav.type-eco': 'Eco',
+
+  'nav.type-push': 'Push',
+
+  'nav.annuler': 'Cancel',
+
+  'nav.valider': 'Confirm',
+
   'vs.part-alliance': "Share of alliance",
   'semaine.type-normale': 'Normal week',
   'semaine.type-eco': 'Economy week',

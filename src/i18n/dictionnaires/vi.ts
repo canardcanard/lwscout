@@ -133,6 +133,22 @@ export const vi: Record<Cle, string> = {
 
   'contexte.termine': "Xong",
 
+  'nav.accueil': 'Trang chủ',
+
+  'nav.choisir': 'Chọn giải đấu và tuần',
+
+  'nav.ligue-semaine': 'Giải đấu và tuần',
+
+  'nav.type-normale': 'Thường',
+
+  'nav.type-eco': 'Tiết kiệm',
+
+  'nav.type-push': 'Đẩy',
+
+  'nav.annuler': 'Hủy',
+
+  'nav.valider': 'Xác nhận',
+
   'vs.part-alliance': "Tỷ lệ trong liên minh",
   'semaine.type-normale': 'Tuần thường',
   'semaine.type-eco': 'Tuần tiết kiệm',

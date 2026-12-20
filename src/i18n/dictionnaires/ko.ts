@@ -129,6 +129,22 @@ export const ko: Record<Cle, string> = {
 
   'contexte.termine': "완료",
 
+  'nav.accueil': '홈',
+
+  'nav.choisir': '리그와 주 선택',
+
+  'nav.ligue-semaine': '리그와 주',
+
+  'nav.type-normale': '일반',
+
+  'nav.type-eco': '에코',
+
+  'nav.type-push': '푸시',
+
+  'nav.annuler': '취소',
+
+  'nav.valider': '확인',
+
   'vs.part-alliance': "연맹 내 비중",
   'semaine.type-normale': '일반 주간',
   'semaine.type-eco': '절약 주간',

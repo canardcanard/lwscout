@@ -128,6 +128,22 @@ export const zh: Record<Cle, string> = {
 
   'contexte.termine': "完成",
 
+  'nav.accueil': '首頁',
+
+  'nav.choisir': '選擇聯賽與週次',
+
+  'nav.ligue-semaine': '聯賽與週次',
+
+  'nav.type-normale': '一般',
+
+  'nav.type-eco': '節約',
+
+  'nav.type-push': '衝刺',
+
+  'nav.annuler': '取消',
+
+  'nav.valider': '確認',
+
   'vs.part-alliance': "聯盟佔比",
   'semaine.type-normale': '普通周',
   'semaine.type-eco': '节约周',

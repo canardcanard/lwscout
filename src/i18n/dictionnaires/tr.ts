@@ -134,6 +134,22 @@ export const tr: Record<Cle, string> = {
 
   'contexte.termine': "Tamam",
 
+  'nav.accueil': 'Ana sayfa',
+
+  'nav.choisir': 'Lig ve haftayı seç',
+
+  'nav.ligue-semaine': 'Lig ve hafta',
+
+  'nav.type-normale': 'Normal',
+
+  'nav.type-eco': 'Eko',
+
+  'nav.type-push': 'Push',
+
+  'nav.annuler': 'İptal',
+
+  'nav.valider': 'Onayla',
+
   'vs.part-alliance': "İttifak payı",
   'semaine.type-normale': 'Normal hafta',
   'semaine.type-eco': 'Ekonomi haftası',
