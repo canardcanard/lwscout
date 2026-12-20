@@ -19,7 +19,6 @@ import {
   VS_TOTAL,
   adverseDe,
   alliancesDuReleve,
-  classement,
   cleAlliance,
   libelleJour,
   nomJour,
@@ -34,6 +33,7 @@ import { entree, plie, pousse, Recherche, reduit, Seg, Tete, useCompte } from '.
 import { useDefilementBorne } from './defilement'
 import { useReglageSemaineLu } from '../reglages/train'
 import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
+import { classementCompte, compteJour } from '../data/compte'
 import { VideSemaine } from './VideSemaine'
 import { TotalLigue } from './TotalLigue'
 
@@ -197,20 +197,22 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   if (aidB && tagB) cotes.push(['G', tagB])
   const coteActif: Cote = cotes.some(([c]) => c === cote) ? cote : 'A'
   const aid = coteActif === 'W' ? aidA : coteActif === 'G' ? aidB : ''
-  const complet = classement(ici.releve, aid)
+  // Classé sur les points COMPTÉS (blocage Éco du jour, économie de la semaine) : le réel
+  // s'affiche dessous, en jaune.
+  const complet = classementCompte(ici.releve, aid, notreAid, jour, semaine, reglage)
   const f = plie(q.trim())
   const lignes = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const totalDe = (a: string) => (a === aidA ? ici.a?.total : a === aidB ? ici.b?.total : 0) || ici.releve?.somme || 1
-  // Le plafond de la semaine ne touche que le TOTAL de la semaine (un jour se lit brut),
-  // et seulement NOTRE alliance : c'est notre règle, pas celle d'en face.
   const surTotal = jour === VS_TOTAL
-  const plafond = surTotal ? reglage.eco : null
   /** Les six jours d'un joueur : ses points et sa part du total de son alliance ce jour-là. */
   const joursDe = (uid: string, allianceId: string) =>
     jours.slice(0, VS_JOURS).map((j) => {
       const moi = j.vide ? undefined : j.releve?.joueurs.find((x) => x.uid === uid)
       const tot = alliancesDuReleve(j.releve).find((a) => a.alliance_id === allianceId)?.total ?? 0
-      return { cle: j.cle, vide: j.vide, score: j.vide ? null : (moi?.score ?? 0), part: moi && tot ? moi.score / tot : null }
+      const score = j.vide ? null : (moi?.score ?? 0)
+      const i = CLES_JOURS.indexOf(j.cle)
+      const compte = score === null || !notreAid || allianceId !== notreAid ? score : compteJour(score, i, reglage)
+      return { cle: j.cle, vide: j.vide, score, compte, part: moi && tot ? moi.score / tot : null }
     })
 
   return (
@@ -368,7 +370,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                   {j.nom}
                 </span>
                 <span className="cl-part mono">{pct(j.score / totalDe(j.alliance_id))}</span>
-                <ValeurPlafonnee className="cl-pts mono" exact={j.score} plafond={nous ? plafond : null} mention={false} />
+                <ValeurPlafonnee className="cl-pts mono" exact={j.score} affiche={j.compte} />
               </>
             )
             return (
@@ -390,7 +392,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                               <div key={d.cle} className="cl-jour">
                                 <span>{nomJour(d.cle)}</span>
                                 <span className="mono">{d.part === null ? '—' : pct(d.part)}</span>
-                                <span className="mono">{d.score === null ? '—' : nombre(d.score)}</span>
+                                {d.score === null ? <span className="mono">—</span> : <ValeurPlafonnee className="mono" exact={d.score} affiche={d.compte ?? d.score} />}
                               </div>
                             ))}
                           </div>

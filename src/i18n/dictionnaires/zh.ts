@@ -157,8 +157,8 @@ export const zh: Record<Cle, string> = {
   'semaine.conseil-normale': '可以正常发送。',
   'semaine.conseil-eco': '分数上限为 {n}。',
   'semaine.conseil-push': '现在是发送的时候！',
-  'semaine.plafonne': '已封顶',
-  'semaine.plafonne-titre': '上限 {n} — 精确分数：{exact}',
+  'semaine.plafonne': "实际",
+  'semaine.plafonne-titre': "计入：{n} — 实际：{exact}",
   'semaine.points': '点数',
 
   'vs.ecart-premier': "與第1名差距",

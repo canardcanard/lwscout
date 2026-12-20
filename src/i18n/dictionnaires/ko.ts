@@ -158,8 +158,8 @@ export const ko: Record<Cle, string> = {
   'semaine.conseil-normale': '평소처럼 보내도 됩니다.',
   'semaine.conseil-eco': '점수는 {n}(으)로 제한됩니다.',
   'semaine.conseil-push': '지금 보낼 때입니다!',
-  'semaine.plafonne': '제한됨',
-  'semaine.plafonne-titre': '{n}(으)로 제한 — 정확한 점수: {exact}',
+  'semaine.plafonne': "실제",
+  'semaine.plafonne-titre': "집계: {n} — 실제: {exact}",
   'semaine.points': '포인트',
 
   'vs.ecart-premier': "1위와의 차이",

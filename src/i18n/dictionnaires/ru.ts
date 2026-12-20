@@ -163,8 +163,8 @@ export const ru: Record<Cle, string> = {
   'semaine.conseil-normale': 'Можно отправлять как обычно.',
   'semaine.conseil-eco': 'Очки ограничены {n}.',
   'semaine.conseil-push': 'Самое время отправлять!',
-  'semaine.plafonne': 'ограничено',
-  'semaine.plafonne-titre': 'Ограничено {n} — точный счёт: {exact}',
+  'semaine.plafonne': "Факт",
+  'semaine.plafonne-titre': "Засчитано: {n} — факт: {exact}",
   'semaine.points': 'Очки',
 
   'vs.ecart-premier': "Отставание от №1",

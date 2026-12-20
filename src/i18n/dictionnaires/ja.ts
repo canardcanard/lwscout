@@ -162,8 +162,8 @@ export const ja: Record<Cle, string> = {
   'semaine.conseil-normale': '通常どおり送れます。',
   'semaine.conseil-eco': 'スコアは{n}が上限です。',
   'semaine.conseil-push': '今が送り時です！',
-  'semaine.plafonne': '上限',
-  'semaine.plafonne-titre': '上限{n} — 正確なスコア：{exact}',
+  'semaine.plafonne': "実際",
+  'semaine.plafonne-titre': "集計：{n} — 実際：{exact}",
   'semaine.points': 'ポイント',
 
   'vs.ecart-premier': "1位との差",

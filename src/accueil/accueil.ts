@@ -32,7 +32,8 @@ import {
   type ParametrageTrains,
   type Role,
 } from '../data/flotte'
-import { objectifAtteint, objectifDuJour, plafonne, scoreRetenu, type ReglageSemaine } from '../data/train'
+import { objectifAtteint, objectifDuJour, scoreRetenu, type ReglageSemaine } from '../data/train'
+import { classementCompte } from '../data/compte'
 import type { AllianceVs, ReleveVs, SemaineVs } from '../data/types'
 import { alliancesDuReleve, classement, releveDe, releveVide, VS_JOURS, VS_TOTAL } from '../data/vs'
 
@@ -169,10 +170,10 @@ export interface ResumeVs {
     nom: string
     /** Les points de la semaine, tels que le jeu les compte. */
     exact: number
-    /** Plafonnés à l'économie de la semaine ; égal à `exact` sans plafond. */
+    /** Les points comptés (blocage Éco du jour, économie de la semaine) ; `exact` sans règle. */
     compte: number
     plafonne: boolean
-    /** Son rang dans NOTRE alliance (1 = premier), sur les points exacts. */
+    /** Son rang dans NOTRE alliance (1 = premier), sur les points comptés. */
     rang: number
     effectif: number
   } | null
@@ -209,17 +210,18 @@ export function resumeVs(
 
   let joueur: ResumeVs['joueur'] = null
   if (uid && releve) {
-    const nous = classement(releve, semaine.allianceId)
+    // Classé et compté comme la page VS : blocage Éco du jour et économie de la semaine.
+    const nous = classementCompte(releve, semaine.allianceId, semaine.allianceId, VS_TOTAL, semaine, reglage)
     const k = nous.findIndex((j) => j.uid === uid)
     const moi = k >= 0 ? nous[k] : releve.joueurs.find((j) => j.uid === uid)
     if (moi) {
-      // Le plafond ne vaut que pour NOS joueurs (même règle que la page VS).
-      const p = plafonne(moi.score || 0, k >= 0 ? reglage.eco : null)
+      const exact = moi.score || 0
+      const compte = k >= 0 ? nous[k].compte : exact
       joueur = {
         nom: moi.nom,
-        exact: p.exact,
-        compte: p.affiche,
-        plafonne: p.plafonne,
+        exact,
+        compte,
+        plafonne: compte !== exact,
         rang: k >= 0 ? k + 1 : 0,
         effectif: nous.length,
       }
