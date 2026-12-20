@@ -33,11 +33,10 @@ import { VideSemaine } from './VideSemaine'
 
 type SousVs = 'objectifs' | 'semaines'
 
-export function TrainVs({ alliance, semainesVs, actif }: { alliance: string; semainesVs: SemaineVs[]; actif: boolean }) {
-  const ctx = useCtx()
+export function TrainVs({ alliance, ligue, iso, semainesVs, actif }: { alliance: string; ligue: number; iso: string; semainesVs: SemaineVs[]; actif: boolean }) {
   const [sous, setSous] = useState<SousVs>('objectifs')
   const semaine = semainesVs
-    .filter((s) => s.semaineIso === ctx.ouverte)
+    .filter((s) => s.semaineIso === iso)
     .sort((a, b) => (b.publieAt ?? 0) - (a.publieAt ?? 0))[0]
   return (
     <>
@@ -53,9 +52,9 @@ export function TrainVs({ alliance, semainesVs, actif }: { alliance: string; sem
         surChoix={setSous}
       />
       {sous === 'objectifs' ? (
-        <Objectifs alliance={alliance} ligue={ctx.ligue} iso={ctx.ouverte} />
+        <Objectifs alliance={alliance} ligue={ligue} iso={iso} />
       ) : semaine ? (
-        <Semaine key={semaine.id} alliance={alliance} ligue={ctx.ligue} semaine={semaine} actif={actif} />
+        <Semaine key={semaine.id} alliance={alliance} ligue={ligue} semaine={semaine} actif={actif} />
       ) : (
         <VideSemaine />
       )}

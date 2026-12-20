@@ -27,7 +27,6 @@ import {
 import { VS_JOURS } from '../data/vs'
 import { majuscule, nomDuJour, t, type Cle } from '../i18n'
 import { plie } from '../mobile/briques'
-import { useCtx } from '../mobile/selection'
 import { basculeDerogation, fixeEco, fixeMode, fixeObjectif, useDossier, useReglageSemaine } from '../reglages/train'
 import { toast } from '../ui/Toast'
 import { apparait, entreeB, lueur, RechercheB, SegB } from './briques'
@@ -36,11 +35,10 @@ import { ScoreDerog } from '../ui/ScoreDerog'
 
 type SousVs = 'objectifs' | 'semaines'
 
-export function TrainVsB({ alliance, semainesVs, ep }: { alliance: string; semainesVs: SemaineVs[]; ep: number }) {
-  const ctx = useCtx()
+export function TrainVsB({ alliance, ligue, iso, semainesVs, ep }: { alliance: string; ligue: number; iso: string; semainesVs: SemaineVs[]; ep: number }) {
   const [sous, setSous] = useState<SousVs>('objectifs')
   const semaine = semainesVs
-    .filter((s) => s.semaineIso === ctx.ouverte)
+    .filter((s) => s.semaineIso === iso)
     .sort((a, b) => (b.publieAt ?? 0) - (a.publieAt ?? 0))[0]
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16, ...apparait(0) }}>
@@ -56,9 +54,9 @@ export function TrainVsB({ alliance, semainesVs, ep }: { alliance: string; semai
         surChoix={setSous}
       />
       {sous === 'objectifs' ? (
-        <Objectifs alliance={alliance} ligue={ctx.ligue} iso={ctx.ouverte} />
+        <Objectifs alliance={alliance} ligue={ligue} iso={iso} />
       ) : semaine ? (
-        <Semaine key={semaine.id} alliance={alliance} ligue={ctx.ligue} semaine={semaine} ep={ep} />
+        <Semaine key={semaine.id} alliance={alliance} ligue={ligue} semaine={semaine} ep={ep} />
       ) : (
         <VideSemaineB />
       )}

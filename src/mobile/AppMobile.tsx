@@ -8,7 +8,9 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { PorteAlliance } from '../acces/Acces'
+import { PorteAlliance, useAcces } from '../acces/Acces'
+import { isoDeLigue } from '../data/ligue'
+import { ligueApercu, useApercu } from '../reglages/apercuLigue'
 import { PageAccueil } from '../accueil/PageAccueil'
 import { t } from '../i18n'
 import { reduit } from './briques'
@@ -46,6 +48,15 @@ export function AppMobile() {
     useSelection()
   const [page, setPage] = useState<PageMobile>(pageDuHash)
   const [totalLigue, setTotalLigue] = useState(false)
+  // Train : la ligue de prévisualisation (R4/R5), comme sur ordinateur.
+  const { admin } = useAcces()
+  const apercu = useApercu()
+  const avecApercu = page === 'train' && admin
+  const ligueSuiv = ligueApercu(ligues, courante)
+  const enApercu = avecApercu && apercu !== null
+  const ligueVue = enApercu ? ligueSuiv : ici.ligue
+  const semaineVue = enApercu ? apercu : ici.semaine
+  const ouverteVue = enApercu ? isoDeLigue(ligueSuiv, apercu) : ouverte
   // L'accueil (`#accueil`) se pose PAR-DESSUS les pages : elles gardent leur position.
   // Une adresse vide ou inconnue est réécrite en `#accueil` par `App.tsx` SANS `hashchange` :
   // au premier rendu, tout ce qui n'est pas une des quatre pages vaut donc l'accueil.
@@ -81,7 +92,7 @@ export function AppMobile() {
   // jamais en passant d'une page à l'autre : glisser de VS à Dons doit rester un seul
   // mouvement, sans dix animations qui démarrent en même temps (retour d'Anthony,
   // 2026-12-20 : « aucune saccade, que de la fluidité »).
-  const cleEp = `${cle}|${ouverte}|${totalLigue}`
+  const cleEp = `${cle}|${ouverteVue}|${totalLigue}`
   const dernierEp = useRef(cleEp)
   useEffect(() => {
     if (dernierEp.current !== cleEp) {
@@ -161,10 +172,10 @@ export function AppMobile() {
   const ctx: Contexte = {
     alliance,
     cle,
-    ouverte,
+    ouverte: ouverteVue,
     courante,
-    ligue: ici.ligue,
-    semaine: ici.semaine,
+    ligue: ligueVue,
+    semaine: semaineVue,
     maintenant,
     page,
     ep,
@@ -185,12 +196,13 @@ export function AppMobile() {
           alliances={alliances}
           alliance={alliance}
           ligues={ligues}
-          ligue={ici.ligue}
-          semaine={ici.semaine}
-          totalLigue={totalLigue}
+          ligue={ligueVue}
+          semaine={semaineVue}
+          totalLigue={totalLigue && !enApercu}
           semainesDe={semainesDe}
           surTotal={setTotalLigue}
           memorise={memorise}
+          apercu={avecApercu ? ligueSuiv : undefined}
         />
 
         {ouvert ? (

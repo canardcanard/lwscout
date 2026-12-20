@@ -46,13 +46,11 @@ export function PageTrainB() {
   const ctx = useCtx()
   const { admin } = useAcces()
   const vsFlux = useSemainesVs()
-  // « Ligue suivante » (R4/R5, demande d'Anthony du 2026-12-20) : 0 = la ligue choisie, à la
-  // semaine en cours (le défaut) ; 1 à 4 = la semaine N de la ligue suivante, dont la flotte se
-  // lit dans les classements de la ligue choisie.
-  const [vue, setVue] = useState(0)
-  const suivante = admin && vue > 0
-  const ligueR = suivante ? ctx.ligue : ctx.ligue - 1
-  const semaineF = suivante ? vue : ctx.semaine
+  // Toute la page lit la ligue PRÉCÉDENTE de celle choisie (demande d'Anthony du
+  // 2026-12-20) : les trains de S40 se tirent des classements, du Vs et des membres de S39.
+  // La ligue suivante (S41) se choisit dans le sélecteur de ligue, en prévisualisation.
+  const ligueR = ctx.ligue - 1
+  const semaineF = ctx.semaine
   const semainesVs = useMemo(() => vsFlux.donnees.filter((s) => cleAlliance(s) === ctx.cle), [vsFlux.donnees, ctx.cle])
   const [sous, setSous] = useState<Sous>('attribution')
   const [epLocal, setEpLocal] = useState(0)
@@ -80,30 +78,12 @@ export function PageTrainB() {
             setEpLocal((e) => e + 1)
           }}
         />
-        {admin && <Sauvegarde alliance={ctx.cle} ligue={sous === 'vs' ? ctx.ligue : ligueR} semaines={semainesVs} />}
+        {admin && <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} />}
       </div>
-      {admin && sous !== 'vs' && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', ...apparait(0) }}>
-          <SegB<number>
-            label="Ligue affichée"
-            largeur="min(100%,620px)"
-            options={[
-              [0, `S${ctx.ligue} · Sem. ${ctx.semaine}`],
-              ...[1, 2, 3, 4].map((n): [number, string] => [n, `S${ctx.ligue + 1} · Sem. ${n}`]),
-            ]}
-            valeur={suivante ? vue : 0}
-            surChoix={(v) => {
-              setVue(v)
-              setEpLocal((e) => e + 1)
-            }}
-          />
-          {suivante && <span style={{ fontSize: 13, color: 'var(--am)' }}>Ligue suivante, visible des R4/R5 seulement</span>}
-        </div>
-      )}
       {sous === 'attribution' ? (
         <Attribution alliance={ctx.cle} ligue={ligueR} semaine={semaineF} semainesVs={semainesVs} ep={ep} />
       ) : sous === 'vs' ? (
-        <TrainVsB alliance={ctx.cle} semainesVs={semainesVs} ep={ep} />
+        <TrainVsB alliance={ctx.cle} ligue={ligueR} iso={isoDeLigue(ligueR, semaineF)} semainesVs={semainesVs} ep={ep} />
       ) : sous === 'membres' ? (
         <PorteAdmin quoi={t('admin.quoi-eligibilite')}>
           <Membres alliance={ctx.cle} ligue={ligueR} semainesVs={semainesVs} ep={ep} />
