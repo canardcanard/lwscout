@@ -168,7 +168,7 @@ export const ja: Record<Cle, string> = {
 
   'vs.total-du-jour': "その日の合計",
 
-  'vs.pouls': "今週の推移",
+  'vs.pouls': "週の概要",
 
   'vs.rechercher': "プレイヤーを検索",
 

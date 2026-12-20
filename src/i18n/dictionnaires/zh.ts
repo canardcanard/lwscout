@@ -163,7 +163,7 @@ export const zh: Record<Cle, string> = {
 
   'vs.total-du-jour': "當日總計",
 
-  'vs.pouls': "本週脈動",
+  'vs.pouls': "本周概览",
 
   'vs.rechercher': "搜尋玩家",
 

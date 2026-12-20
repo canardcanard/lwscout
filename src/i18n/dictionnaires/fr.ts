@@ -163,7 +163,7 @@ export const fr = {
   'vs.ecart-premier': "Écart avec le n°1",
   'vs.avance-de': "Avance de {nom}",
   'vs.total-du-jour': "Total du jour",
-  'vs.pouls': "Pouls de la semaine",
+  'vs.pouls': "Vision sur la semaine",
   'vs.rechercher': "Rechercher un joueur",
   'vs.aucun-resultat': "Aucun joueur ne correspond à « {q} ».",
   'vs.glisser': "Glisse la carte pour changer de jour",

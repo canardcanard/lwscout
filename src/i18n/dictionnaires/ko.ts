@@ -164,7 +164,7 @@ export const ko: Record<Cle, string> = {
 
   'vs.total-du-jour': "일일 합계",
 
-  'vs.pouls': "이번 주 흐름",
+  'vs.pouls': "주간 개요",
 
   'vs.rechercher': "플레이어 검색",
 

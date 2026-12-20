@@ -168,7 +168,7 @@ export const vi: Record<Cle, string> = {
 
   'vs.total-du-jour': "Tổng trong ngày",
 
-  'vs.pouls': "Nhịp tuần",
+  'vs.pouls': "Tổng quan tuần",
 
   'vs.rechercher': "Tìm người chơi",
 

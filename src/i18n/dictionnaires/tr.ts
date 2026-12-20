@@ -169,7 +169,7 @@ export const tr: Record<Cle, string> = {
 
   'vs.total-du-jour': "Günün toplamı",
 
-  'vs.pouls': "Haftanın nabzı",
+  'vs.pouls': "Hafta görünümü",
 
   'vs.rechercher': "Oyuncu ara",
 

@@ -169,7 +169,7 @@ export const it: Record<Cle, string> = {
 
   'vs.total-du-jour': "Totale del giorno",
 
-  'vs.pouls': "Polso della settimana",
+  'vs.pouls': "Panoramica della settimana",
 
   'vs.rechercher': "Cerca un giocatore",
 
