@@ -347,7 +347,7 @@ export const es: Record<Cle, string> = {
   'train.manque': 'objetivo no alcanzado',
   'train.derog-sans-releve': 'Día no registrado: nada que exceptuar por ahora.',
   'train.derog-sans-objectif': 'Sin objetivo ese día: nada que exceptuar.',
-  'train.derog': 'Excepción: contar al menos el objetivo mínimo del día',
+  'train.derog': 'Excepción: un clic en la puntuación valida el objetivo del día; la puntuación no cambia',
   'train.derog-label': 'Excepción {nom} {jour}',
   'train.avant-plafond': '{n} antes del tope de la semana',
   'train.plafonne': 'limitado',

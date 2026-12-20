@@ -340,7 +340,7 @@ export const ja: Record<Cle, string> = {
   'train.manque': '目標未達',
   'train.derog-sans-releve': '未記録の日：まだ例外にするものはありません。',
   'train.derog-sans-objectif': 'その日は目標なし：例外は不要です。',
-  'train.derog': '例外：少なくともその日の最低目標として数える',
+  'train.derog': '例外：スコアをクリックするとその日の目標を達成扱いにします（スコアは変わりません）',
   'train.derog-label': '例外 {nom} {jour}',
   'train.avant-plafond': '週の上限適用前 {n}',
   'train.plafonne': '上限適用',

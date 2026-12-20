@@ -343,7 +343,7 @@ export const tr: Record<Cle, string> = {
   'train.manque': 'hedef kaçırıldı',
   'train.derog-sans-releve': 'Gün kaydedilmedi: şimdilik istisna yapılacak bir şey yok.',
   'train.derog-sans-objectif': 'O gün hedef yok: istisna gerekmez.',
-  'train.derog': 'İstisna: en az günün asgari hedefini say',
+  'train.derog': 'İstisna: puana tıklamak günün hedefini onaylar; puan aynı kalır',
   'train.derog-label': 'İstisna {nom} {jour}',
   'train.avant-plafond': 'haftalık sınırdan önce {n}',
   'train.plafonne': 'sınırlandı',

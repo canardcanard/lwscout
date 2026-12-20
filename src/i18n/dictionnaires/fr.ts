@@ -348,7 +348,7 @@ export const fr = {
   'train.manque': 'objectif manqué',
   'train.derog-sans-releve': 'Jour non relevé : rien à déroger pour l’instant.',
   'train.derog-sans-objectif': 'Pas d’objectif ce jour-là : rien à déroger.',
-  'train.derog': 'Dérogation : compter au moins l’objectif minimal du jour',
+  'train.derog': 'Dérogation : un clic sur le score valide l’objectif du jour ; le score reste tel quel',
   'train.derog-label': 'Dérogation {nom} {jour}',
   'train.avant-plafond': '{n} avant le plafond de la semaine',
   'train.plafonne': 'plafonné',

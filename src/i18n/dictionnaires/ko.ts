@@ -335,7 +335,7 @@ export const ko: Record<Cle, string> = {
   'train.manque': '목표 미달',
   'train.derog-sans-releve': '기록되지 않은 날: 아직 예외를 적용할 것이 없습니다.',
   'train.derog-sans-objectif': '그날 목표 없음: 예외를 적용할 것이 없습니다.',
-  'train.derog': '예외: 최소한 그날의 최소 목표로 계산',
+  'train.derog': '예외: 점수를 클릭하면 그날의 목표를 달성으로 인정합니다(점수는 그대로)',
   'train.derog-label': '예외 {nom} {jour}',
   'train.avant-plafond': '주간 상한 전 {n}',
   'train.plafonne': '상한 적용',

@@ -3,6 +3,8 @@ import {
   membresDe,
   sansIneligibles,
   attribue,
+  caseJeu,
+  casesVsSansPersonne,
   classementDons,
   classementT1,
   classementThp,
@@ -404,5 +406,38 @@ describe('les membres', () => {
     expect(r.dons.map((x) => x.uid)).toEqual(['u1'])
     expect(r.t1).toEqual([])
     expect(sansIneligibles(c, [])).toBe(c)
+  })
+})
+
+describe('les cases Jeu attribuées à la main et l’alerte Vs (2026-12-20)', () => {
+  const cl = (n: number): Classements => ({
+    vs: Array.from({ length: n }, (_, i) => ({ uid: `u${i + 1}`, nom: `J${i + 1}`, valeur: 100 - i })),
+    dons: [],
+    t1: [],
+    thp: [],
+  })
+  it('une case Jeu avec un joueur l’attribue, sans lui un « désigné dans le jeu »', () => {
+    expect(attribue(caseJeu({ uid: 'u9', nom: 'Zoé' }), cl(0))).toEqual({ etat: 'joueur', uid: 'u9', nom: 'Zoé', valeur: 0 })
+    expect(attribue(caseJeu(null), cl(0))).toEqual({ etat: 'jeu' })
+    expect(Object.keys(caseJeu(null))).toEqual(['type', 'rang'])
+  })
+  it('la lecture garde le joueur d’une case Jeu, et seulement d’une case Jeu', () => {
+    const p = enParametrage({
+      cases: {
+        '1-6-0-c': { type: 'jeu', rang: null, uid: 'u9', nom: 'Zoé' },
+        '1-0-0-c': { type: 'vs', rang: 2, uid: 'u9', nom: 'Zoé' },
+      },
+    })
+    expect(p.cases['1-6-0-c']).toEqual({ type: 'jeu', rang: null, uid: 'u9', nom: 'Zoé' })
+    expect(p.cases['1-0-0-c']).toEqual({ type: 'vs', rang: 2 })
+  })
+  it('liste les cases Vs dont le rang dépasse le classement Vs', () => {
+    const p = { horaires: ['', ''], cases: modeleVs() }
+    // 49 joueurs : les VIP de l'horaire 1 (#49 à #72) manquent dès le mardi de la semaine 1 (#50).
+    const k = casesVsSansPersonne(p, cl(49))
+    expect(k).toContain('1-1-0-v')
+    expect(k).not.toContain('1-0-0-v')
+    expect(k.every((x) => p.cases[x].type === 'vs')).toBe(true)
+    expect(casesVsSansPersonne(p, cl(80))).toEqual([])
   })
 })

@@ -1,0 +1,40 @@
+/* Le sélecteur de joueur d'une case « Jeu » (ChoixJoueur.tsx). Rendu dans body : variables propres. */
+.cj{--tx:#eef2f7;--mu:#9aa6b8;--ln:rgba(255,255,255,.1);--ac:#34f5a4;position:fixed;inset:0;z-index:1000;display:grid;place-items:center;font-family:'LW Inter',Inter,system-ui,sans-serif;color:var(--tx);animation:cj-in .18s ease-out}
+.cj-fond{position:absolute;inset:0;width:100%;background:rgba(4,7,12,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:0;cursor:default}
+.cj-panneau{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100vw - 48px));height:min(760px,calc(100dvh - 64px));background:#111722;border:1px solid var(--ln);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.55);overflow:hidden;animation:cj-monte .24s cubic-bezier(.2,.9,.3,1.1)}
+.cj-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px 20px 12px}
+.cj-titre{font-family:'LW Grotesk',system-ui,sans-serif;font-weight:600;font-size:20px}
+.cj-sous{margin-top:4px;font-size:13px;color:var(--mu)}
+.cj-x{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-6px -6px 0 0;border-radius:12px;color:var(--mu);background:transparent;border:0;cursor:pointer}
+.cj-x:hover,.cj-x:active{background:rgba(255,255,255,.08);color:var(--tx)}
+.cj-recherche{display:flex;align-items:center;gap:10px;margin:0 20px 12px;padding:0 14px;height:50px;border-radius:14px;border:1px solid var(--ln);background:rgba(0,0,0,.3);color:var(--mu)}
+.cj-recherche:focus-within{border-color:color-mix(in srgb,var(--ac) 60%,transparent)}
+.cj-recherche input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;color:var(--tx);font:500 16px 'LW Inter',system-ui,sans-serif}
+.cj-liste{flex:1;min-height:0;overflow-y:auto;padding:0 12px 12px;display:flex;flex-direction:column;gap:4px;overscroll-behavior:contain}
+.cj-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:10px 14px;border-radius:12px;border:1px solid transparent;background:transparent;color:var(--tx);text-align:left;cursor:pointer;font:inherit;transition:background .15s}
+.cj-opt:hover{background:rgba(255,255,255,.06)}
+.cj-opt:active{background:rgba(255,255,255,.1)}
+.cj-opt.on{background:color-mix(in srgb,var(--ac) 12%,transparent);border-color:color-mix(in srgb,var(--ac) 40%,transparent);color:var(--ac)}
+.cj-nom{font-weight:600;font-size:16px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cj-jeu{border-style:dashed;border-color:var(--ln);margin-bottom:6px}
+.cj-note{font-size:12px;color:var(--mu)}
+.cj-vide{padding:32px 12px;text-align:center;color:var(--mu);font-size:15px}
+.cj-pied{padding:10px 20px 14px;border-top:1px solid var(--ln);font-size:13px;color:var(--mu)}
+@media (max-width:760px){
+  .cj{place-items:stretch}
+  .cj-panneau{width:100%;height:100dvh;border-radius:0;border:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+}
+@keyframes cj-in{from{opacity:0}}
+@keyframes cj-monte{from{opacity:0;transform:translateY(18px) scale(.98)}}
+@media (prefers-reduced-motion:reduce){.cj,.cj-panneau{animation:none}}
+
+/* La pastille jaune d'alerte de la Personnalisation (PastilleAlerte.tsx). */
+.pa{position:relative;display:inline-flex;align-items:center;vertical-align:middle;margin-left:8px}
+.pa-btn{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:0;background:transparent;cursor:pointer;padding:0}
+.pa-btn:hover,.pa-btn[aria-expanded=true]{background:rgba(255,200,87,.14)}
+.pa-btn:focus-visible{outline:2px solid #ffc857;outline-offset:1px}
+.pa-point{width:11px;height:11px;border-radius:50%;background:#ffc857;box-shadow:0 0 0 0 rgba(255,200,87,.6);animation:pa-pulse 2s ease-out infinite}
+.pa-message{margin-top:8px;padding:12px 14px;border-radius:12px;background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.35);color:#ffe2a3;font-size:13px;line-height:1.5}
+.pa-message b{color:#ffc857}
+@keyframes pa-pulse{0%{box-shadow:0 0 0 0 rgba(255,200,87,.55)}70%{box-shadow:0 0 0 7px rgba(255,200,87,0)}100%{box-shadow:0 0 0 0 rgba(255,200,87,0)}}
+@media (prefers-reduced-motion:reduce){.pa-point{animation:none}}

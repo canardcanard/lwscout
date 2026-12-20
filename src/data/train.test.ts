@@ -60,11 +60,11 @@ describe('le score retenu (règles 1 et 2)', () => {
   it('Push ajoute 10 %', () => {
     expect(scoreRetenu(1_000_000, 'push', null, false)).toBe(1_100_000)
   })
-  it('la dérogation remonte à l’objectif un score en dessous, et garde un score au-dessus', () => {
-    expect(scoreRetenu(3_000_000, 'eco', 7_200_000, true)).toBe(7_200_000)
+  it('la dérogation laisse le score tel qu’il est (2026-12-20)', () => {
+    expect(scoreRetenu(3_000_000, 'eco', 7_200_000, true)).toBe(3_000_000)
     expect(scoreRetenu(9_000_000, 'normal', 6_000_000, true)).toBe(9_000_000)
     expect(scoreRetenu(9_000_000, 'push', 6_000_000, true)).toBe(9_900_000)
-    expect(scoreRetenu(9_000_000, 'eco', 8_000_000, true)).toBe(8_000_000)
+    expect(scoreRetenu(9_000_000, 'eco', 8_000_000, true)).toBe(7_200_000)
   })
   it('sans objectif, la dérogation ne s’applique pas', () => {
     expect(scoreRetenu(3_000_000, 'normal', null, true)).toBe(3_000_000)
@@ -116,7 +116,8 @@ describe('le tableau de la semaine', () => {
     expect(zoe.somme).toBe(8_200_000)
     // Absent d'un jour relevé : il a marqué 0.
     expect(adam.jours[1]).toMatchObject({ brut: 0, atteint: false })
-    expect(adam.jours[0]).toMatchObject({ retenu: 7_200_000, atteint: true, derogation: true })
+    // Dérogation : le jour compte comme atteint, le score reste le sien.
+    expect(adam.jours[0]).toMatchObject({ retenu: 4_000_000, atteint: true, derogation: true })
   })
 
   it('l’économie de la semaine plafonne le TOTAL, et rien quand elle est vide', () => {

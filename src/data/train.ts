@@ -8,10 +8,10 @@
  *      • Normal : le score tel quel ;
  *      • Éco    : le score du jour est BLOQUÉ à 7,2 M — `MIN(brut ; 7 200 000)` ;
  *      • Push   : +10 % — `brut × 1,1`.
- * 2. **La dérogation se calque sur l'objectif du jour** (onglet Objectif) : cochée, un
- *    score compté SOUS l'objectif du jour est remonté à l'objectif ; un score déjà au-dessus
- *    est gardé tel quel (demande d'Anthony du 2026-12-17 : la case ne doit plus faire
- *    baisser un bon score). Sans objectif ce jour-là, elle ne s'applique pas (case grisée).
+ * 2. **La dérogation valide l'objectif du jour SANS toucher au score** (demande d'Anthony du
+ *    2026-12-20 : « ne porte plus le score à la valeur de l'objectif, laisse-le tel qu'il
+ *    est, mais compte le jour en éligible »). Elle se pose d'un clic sur le score. Sans
+ *    objectif ce jour-là, elle ne s'applique pas.
  * 3. **L'objectif est atteint** quand le score retenu vaut au moins l'objectif. En Push,
  *    c'est le BRUT qui doit l'atteindre (le +10 % ne compte pas). Une dérogation l'atteint
  *    toujours.
@@ -82,12 +82,15 @@ export function plafonne(exact: number, plafond: number | null): { affiche: numb
 export const objectifDuJour = (objectifs: (number | null)[], i: number): number | null =>
   i < JOURS_OBJECTIF ? (objectifs[i] ?? null) : null
 
-/** Règles 1 et 2 : le score retenu. `null` = jour non relevé (règle 5). */
+/**
+ * Règle 1 : le score retenu. `null` = jour non relevé (règle 5). La dérogation (règle 2) ne
+ * change plus le score : les deux derniers paramètres restent pour les appelants existants.
+ */
 export function scoreRetenu(
   brut: number | null,
   mode: ModeJour,
-  objectif: number | null,
-  derogation: boolean,
+  _objectif: number | null,
+  _derogation: boolean,
 ): number | null {
   if (brut === null) return null
   const compte =
@@ -96,7 +99,6 @@ export function scoreRetenu(
       : mode === 'eco'
         ? Math.min(brut, PLAFOND_ECO_JOUR)
         : brut
-  if (derogation && objectif !== null) return Math.max(compte, objectif)
   return compte
 }
 

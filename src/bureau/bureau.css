@@ -130,3 +130,17 @@
 @media (max-width:900px){.lwd .hdr{grid-template-columns:170px 56px minmax(0,1fr) 220px 156px;grid-template-rows:auto auto}.lwd .hnav{grid-column:1 / -1;grid-row:2;width:100%}.lwd .h-vide{display:block}}
 @media (max-width:720px){.lwd .hdr{grid-template-columns:auto 56px minmax(0,1fr) auto;}.lwd .h-alliance{grid-column:3}.lwd .h-vide{display:none}}
 .lwd .pad-details{display:flex;flex-direction:column;gap:inherit;min-width:0}
+/* Train > Vs > Semaines : le score se touche pour valider l'objectif (2026-12-20) */
+.lwd .sc{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:5px 8px;border-radius:8px;border:1px solid transparent;line-height:1}
+.lwd .sc-btn{cursor:pointer;transition:background .2s,border-color .2s,transform .15s}
+.lwd .sc-btn:hover{background:rgba(255,255,255,.08);border-color:var(--ln)}
+.lwd .sc-btn:active{transform:scale(.94)}
+.lwd .sc-btn:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.lwd .sc-derog{background:color-mix(in srgb,var(--ac) 14%,transparent);border-color:color-mix(in srgb,var(--ac) 40%,transparent)}
+/* Personnalisation (2026-12-20) : la croix plus grosse, collée à droite ; le sélecteur de joueur des cases Jeu */
+.lwd .cell .xb{flex:none;display:grid;place-items:center;width:34px;height:34px;margin-left:auto;margin-right:-6px;border-radius:10px;color:var(--mu)}
+.lwd .cell .xb:hover{background:rgba(255,122,122,.14);color:#ff8f8f}
+.lwd .pj{flex:1;min-width:0;height:34px;padding:0 10px;border-radius:8px;border:1px dashed var(--ln);background:rgba(0,0,0,.28);color:var(--mu);font:600 13px 'LW Inter',system-ui,sans-serif;text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.lwd .pj span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lwd .pj:hover{border-color:color-mix(in srgb,var(--tx) 30%,transparent);background:rgba(0,0,0,.4)}
+.lwd .pj.on{border-style:solid;color:var(--tx)}

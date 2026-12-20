@@ -63,7 +63,18 @@ export interface CaseTrain {
   type: TypeClassement
   /** 1 = le premier du classement ; `null` = pas encore saisi. */
   rang: number | null
+  /**
+   * Case « Jeu » seulement : le joueur de l'alliance choisi à la main (demande d'Anthony du
+   * 2026-12-20, sélecteur avec recherche). Absent = « désigné dans le jeu ». Jamais
+   * `undefined` écrit : Firestore le refuserait.
+   */
+  uid?: string
+  nom?: string
 }
+
+/** Une case « Jeu » attribuée à un joueur choisi (sans champ `undefined`). */
+export const caseJeu = (joueur: { uid: string; nom: string } | null): CaseTrain =>
+  joueur ? { type: 'jeu', rang: null, uid: joueur.uid, nom: joueur.nom.slice(0, 40) } : { type: 'jeu', rang: null }
 
 export interface ParametrageTrains {
   /** Le libellé des deux horaires (« 12:00 », « 21:00 »…), communs aux quatre semaines. */
@@ -91,12 +102,17 @@ export function enParametrage(v: unknown): ParametrageTrains {
   if (typeof o.cases === 'object' && o.cases !== null) {
     for (const [k, c] of Object.entries(o.cases as Record<string, unknown>)) {
       if (!CLE_VALIDE.test(k) || typeof c !== 'object' || c === null) continue
-      const { type, rang } = c as { type?: unknown; rang?: unknown }
+      const { type, rang, uid, nom } = c as { type?: unknown; rang?: unknown; uid?: unknown; nom?: unknown }
       if (typeof type !== 'string' || !TYPES.has(type)) continue
-      p.cases[k] = {
+      const lue: CaseTrain = {
         type: type as TypeClassement,
         rang: typeof rang === 'number' && Number.isInteger(rang) && rang > 0 ? rang : null,
       }
+      if (type === 'jeu' && typeof uid === 'string' && uid && uid.length <= 32) {
+        lue.uid = uid
+        lue.nom = typeof nom === 'string' && nom ? nom.slice(0, 40) : uid
+      }
+      p.cases[k] = lue
     }
   }
   return p
@@ -316,11 +332,25 @@ export type Attribution =
   | { etat: 'hors-classement'; taille: number }
 
 export function attribue(c: CaseTrain, classements: Classements): Attribution {
-  if (c.type === 'jeu') return { etat: 'jeu' }
+  if (c.type === 'jeu')
+    return c.uid ? { etat: 'joueur', uid: c.uid, nom: c.nom || c.uid, valeur: 0 } : { etat: 'jeu' }
   if (c.rang === null) return { etat: 'sans-rang' }
   const liste = classements[c.type]
   const x = liste[c.rang - 1]
   return x ? { etat: 'joueur', ...x } : { etat: 'hors-classement', taille: liste.length }
+}
+
+/**
+ * LES CASES VS QUI NE TROUVERONT PERSONNE (demande d'Anthony du 2026-12-20 : la pastille
+ * jaune de la Personnalisation). Une case Vs dont le rang dépasse le classement Vs de la
+ * ligue (joueurs exclus et inéligibles déjà retirés) n'attribue personne. Rend les clés de
+ * ces cases, sur les quatre semaines, triées.
+ */
+export function casesVsSansPersonne(p: ParametrageTrains, classements: Classements): string[] {
+  return Object.entries(p.cases)
+    .filter(([, c]) => c.type === 'vs' && attribue(c, classements).etat === 'hors-classement')
+    .map(([k]) => k)
+    .sort()
 }
 
 /** Par joueur : combien de fois Conducteur, combien de fois VIP. Le plus servi d'abord. */

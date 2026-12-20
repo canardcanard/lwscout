@@ -22,6 +22,7 @@ import {
   lignesTrainVs,
   nombreSaisi,
   objectifDuJour,
+  type CaseJour,
   type ModeJour,
 } from '../data/train'
 import { VS_JOURS } from '../data/vs'
@@ -238,37 +239,19 @@ function Semaine({ alliance, ligue, semaine, ep }: { alliance: string; ligue: nu
                   const sansReleve = c.brut === null
                   return (
                     <td key={i} style={{ padding: '0 8px', textAlign: 'right' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                        <span
-                          className={`mono ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}`}
-                          style={{ fontSize: 13, color: c.atteint === null ? 'var(--mu)' : undefined }}
-                          title={
-                            c.brut === null
-                              ? t('train.jour-non-releve')
-                              : t('train.score-brut', { n: nombre(c.brut) }) +
-                                (c.atteint === null ? '' : c.atteint ? ` · ${t('train.atteint')}` : ` · ${t('train.manque')}`)
-                          }
-                        >
-                          {c.retenu === null ? '—' : nombre(c.retenu)}
-                        </span>
-                        <input
-                          type="checkbox"
-                          className="derog"
-                          checked={c.derogation}
-                          disabled={!admin || sansObjectif || sansReleve}
-                          title={
-                            !admin
-                              ? t('train.verrou')
-                              : sansReleve
-                                ? t('train.derog-sans-releve')
-                                : sansObjectif
-                                  ? t('train.derog-sans-objectif')
-                                  : t('train.derog')
-                          }
-                          aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(i) })}
-                          onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
-                        />
-                      </span>
+                      <ScoreJour
+                        c={c}
+                        cliquable={admin && !sansObjectif && !sansReleve}
+                        title={
+                          c.brut === null
+                            ? t('train.jour-non-releve')
+                            : t('train.score-brut', { n: nombre(c.brut) }) +
+                              (c.atteint === null ? '' : c.atteint ? ` · ${t('train.atteint')}` : ` · ${t('train.manque')}`) +
+                              (!admin ? '' : sansObjectif ? ` · ${t('train.derog-sans-objectif')}` : ` · ${t('train.derog')}`)
+                        }
+                        label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(i) })}
+                        surClic={() => basculeDerogation(alliance, ligue, iso, l.uid, i)}
+                      />
                     </td>
                   )
                 })}
@@ -300,6 +283,49 @@ function Semaine({ alliance, ligue, semaine, ep }: { alliance: string; ligue: nu
           </b>
         </span>
       </div>
+      {admin && <div style={{ padding: '0 20px 14px', fontSize: 13, color: 'var(--mu)' }}>{t('train.derog')}</div>}
     </div>
+  )
+}
+
+/**
+ * LE SCORE D'UN JOUR, qui se touche pour valider l'objectif (demande d'Anthony du
+ * 2026-12-20 : « retire les cases à cocher, un clic suffit sur le score »). Le score affiché
+ * reste le sien ; une dérogation le marque d'une coche et le passe en « atteint ».
+ */
+function ScoreJour({
+  c,
+  cliquable,
+  title,
+  label,
+  surClic,
+}: {
+  c: CaseJour
+  cliquable: boolean
+  title: string
+  label: string
+  surClic: () => void
+}) {
+  const classe = `mono sc ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}${c.derogation ? ' sc-derog' : ''}`
+  const contenu = (
+    <>
+      {c.derogation && (
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12l5 5L20 7" />
+        </svg>
+      )}
+      {c.retenu === null ? '—' : nombre(c.retenu)}
+    </>
+  )
+  if (!cliquable)
+    return (
+      <span className={classe} title={title} style={c.atteint === null ? { color: 'var(--mu)' } : undefined}>
+        {contenu}
+      </span>
+    )
+  return (
+    <button type="button" className={`${classe} sc-btn`} title={title} aria-label={label} aria-pressed={c.derogation} onClick={surClic}>
+      {contenu}
+    </button>
   )
 }

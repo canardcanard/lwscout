@@ -216,10 +216,10 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
           const c = l.jours[jour]
           const sansReleve = c.brut === null
           return (
-            <label
+            <div
               key={`${l.uid}|${ctx.ep}|${jour}`}
               className="row"
-              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', ...entree(actif, ctx.ep, Math.min(k, 12) * 35) }}
+              style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 10px 10px 14px', ...entree(actif, ctx.ep, Math.min(k, 12) * 35) }}
             >
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span dir="auto" style={{ display: 'block', fontWeight: 600, fontSize: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -229,18 +229,24 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
                   <span style={{ fontSize: 12, color: 'var(--mu)' }}>{t('train.score-brut', { n: nombre(c.brut) })}</span>
                 )}
               </span>
-              <span className={`mono ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}`} style={{ fontSize: 16, fontWeight: 600, color: c.atteint === null ? 'var(--mu)' : undefined }}>
-                {c.retenu === null ? '—' : nombre(c.retenu)}
-              </span>
-              <input
-                type="checkbox"
-                className="derog"
-                checked={c.derogation}
-                disabled={!admin || sansObjectif || sansReleve}
-                aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(jour) })}
-                onChange={() => basculeDerogation(alliance, ligue, iso, l.uid, jour)}
-              />
-            </label>
+              {admin && !sansObjectif && !sansReleve ? (
+                <button
+                  type="button"
+                  className={`mono sc sc-btn ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}${c.derogation ? ' sc-derog' : ''}`}
+                  aria-pressed={c.derogation}
+                  aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(jour) })}
+                  onClick={() => basculeDerogation(alliance, ligue, iso, l.uid, jour)}
+                >
+                  {c.derogation && <Coche />}
+                  {c.retenu === null ? '—' : nombre(c.retenu)}
+                </button>
+              ) : (
+                <span className={`mono sc ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}${c.derogation ? ' sc-derog' : ''}`} style={c.atteint === null ? { color: 'var(--mu)' } : undefined}>
+                  {c.derogation && <Coche />}
+                  {c.retenu === null ? '—' : nombre(c.retenu)}
+                </span>
+              )}
+            </div>
           )
         })}
       </div>
@@ -254,5 +260,14 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
         {t('train.derog')}
       </div>
     </>
+  )
+}
+
+/** La coche d'une dérogation, devant le score. */
+function Coche() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12l5 5L20 7" />
+    </svg>
   )
 }
