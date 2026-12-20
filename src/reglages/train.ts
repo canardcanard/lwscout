@@ -325,15 +325,12 @@ function erreurEcriture(err: unknown): string {
 const dejaLus = new Set<string>()
 
 /**
- * L'ÉTAT DE LA SAUVEGARDE D'UN DOSSIER, et les deux gestes : enregistrer, annuler.
- *
- * `resultats` est demandé au moment d'enregistrer (le tableau calculé des semaines de la
- * ligue) : ils partent avec les réglages, pour qu'une autre page puisse les relire sans
- * refaire le calcul.
+ * LIT LE DOSSIER ENREGISTRÉ d'une ligue, une fois par visite. Sert à `useSauvegarde` et aux
+ * pages qui ne font que LIRE le réglage (VS, accueil) : sans elle, un membre qui n'est pas
+ * admin n'aurait jamais vu le plafond de la semaine.
  */
-export function useSauvegarde(alliance: string, ligue: number) {
+function useLectureDossier(alliance: string, ligue: number): [EtatSauvegarde, (e: EtatSauvegarde) => void] {
   const k = cleDe(alliance, ligue)
-  const e = useSyncExternalStore(abonne, () => etat[k])
   const [statut, setStatut] = useState<EtatSauvegarde>(
     dejaLus.has(k) ? { etat: 'pret' } : { etat: 'lecture' },
   )
@@ -349,7 +346,7 @@ export function useSauvegarde(alliance: string, ligue: number) {
       .then((lu) => {
         dejaLus.add(k)
         if (lu) adopteHoraires(alliance, lu.dossier, lu.enregistreAt)
-        if (!vivant) return
+        if (!vivant && !lu) return
         if (lu) {
           const actuel = etat[k]
           publie({
@@ -365,7 +362,7 @@ export function useSauvegarde(alliance: string, ligue: number) {
                 },
           })
         }
-        setStatut({ etat: 'pret' })
+        if (vivant) setStatut({ etat: 'pret' })
       })
       .catch((err) => {
         if (!vivant) return
@@ -382,6 +379,32 @@ export function useSauvegarde(alliance: string, ligue: number) {
       vivant = false
     }
   }, [alliance, ligue, k])
+
+  return [statut, setStatut]
+}
+
+/** Le dossier entier d'une ligue, en LECTURE SEULE, après lecture du dossier enregistré. */
+export function useDossierLu(alliance: string, ligue: number): DossierLigue {
+  useLectureDossier(alliance, ligue)
+  return useDossier(alliance, ligue)
+}
+
+/** Le réglage d'une semaine, en LECTURE SEULE, après lecture du dossier enregistré. */
+export function useReglageSemaineLu(alliance: string, ligue: number, iso: string): ReglageSemaine {
+  return useDossierLu(alliance, ligue).semaines[iso] ?? REGLAGE_VIDE
+}
+
+/**
+ * L'ÉTAT DE LA SAUVEGARDE D'UN DOSSIER, et les deux gestes : enregistrer, annuler.
+ *
+ * `resultats` est demandé au moment d'enregistrer (le tableau calculé des semaines de la
+ * ligue) : ils partent avec les réglages, pour qu'une autre page puisse les relire sans
+ * refaire le calcul.
+ */
+export function useSauvegarde(alliance: string, ligue: number) {
+  const k = cleDe(alliance, ligue)
+  const e = useSyncExternalStore(abonne, () => etat[k])
+  const [statut, setStatut] = useLectureDossier(alliance, ligue)
 
   const enregistre = useCallback(
     async (resultats: ResultatsLigue): Promise<boolean> => {

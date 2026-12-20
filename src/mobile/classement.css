@@ -1,0 +1,34 @@
+/*
+ * LES CLASSEMENTS SUR TÉLÉPHONE (VS et Dons) — une ligne par joueur, sur toute la largeur,
+ * dans une section qui défile seule (`defilement.ts`).
+ */
+.lw .cl-section{display:flex;flex-direction:column;gap:12px;min-height:0}
+.lw .cl-liste{flex:1;min-height:0;overflow-y:hidden;overflow-x:hidden;display:flex;flex-direction:column;gap:6px;padding-bottom:8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lw .cl-liste::-webkit-scrollbar{display:none}
+.lw .cl-carte{flex:none;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.045);overflow:hidden;transition:border-color .25s}
+.lw .cl-carte.nous{background:color-mix(in srgb,var(--ac) 7%,rgba(255,255,255,.04))}
+.lw .cl-carte.ouvert{border-color:color-mix(in srgb,var(--ac) 70%,transparent)}
+.lw .cl-ligne,.lw .cl-entete{display:grid;grid-template-columns:28px minmax(0,1fr) auto 50px minmax(78px,auto);align-items:center;gap:8px;width:100%;padding:8px 12px}
+.lw .cl-dons .cl-ligne,.lw .cl-dons.cl-entete{grid-template-columns:28px minmax(0,1fr) 50px minmax(78px,auto)}
+.lw .cl-ligne{min-height:48px;font-size:14px}
+.lw button.cl-ligne:active{background:rgba(255,255,255,.04)}
+.lw .cl-entete{padding-top:0;padding-bottom:0;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:.03em;text-transform:uppercase}
+.lw .cl-entete>span:nth-last-child(-n+2),.lw .cl-part,.lw .cl-pts{text-align:right}
+.lw .cl-rang{display:grid;place-items:center;font-family:'LW Mono',ui-monospace,monospace;font-size:13px;color:var(--mu)}
+.lw .cl-rang .medal{width:26px;height:26px;font-size:12px}
+.lw .cl-nom{min-width:0;font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lw .cl-tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:99px;font-size:11px;font-weight:600;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lw .cl-part{font-size:12.5px;color:var(--mu)}
+.lw .cl-pts{font-size:14.5px;font-weight:600;white-space:nowrap}
+.lw .cl-detail{display:flex;flex-direction:column;gap:4px;padding:0 10px 10px}
+.lw .cl-jour{display:grid;grid-template-columns:minmax(0,1fr) 50px minmax(78px,auto);gap:8px;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:13px}
+.lw .cl-jour>span:first-child{color:var(--mu);font-weight:600}
+.lw .cl-jour>span:not(:first-child){text-align:right}
+.lw .cl-vide{padding:32px 0;text-align:center;color:var(--mu);font-size:15px}
+.lw .cl-outils{display:flex;align-items:center;gap:8px}
+.lw .cl-outils>.seg{flex:1.15 1 0;min-width:0}
+.lw .cl-outils>.recherche{flex:1 1 0;min-width:0}
+.lw .cl-outils .segb{height:40px;font-size:14px}
+.lw .cl-outils .recherche input{height:50px;padding-left:40px;font-size:15px;text-overflow:ellipsis}
+.lw .cl-outils .recherche svg{left:14px;top:16px}
+.lw .cl-jour>span:first-child::first-letter{text-transform:uppercase}

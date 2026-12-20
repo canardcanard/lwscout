@@ -100,6 +100,15 @@ export const ru: Record<Cle, string> = {
   'contexte.termine': "Готово",
 
   'vs.part-alliance': "Доля альянса",
+  'semaine.type-normale': 'Обычная неделя',
+  'semaine.type-eco': 'Экономная неделя',
+  'semaine.type-push': 'Неделя Push',
+  'semaine.conseil-normale': 'Можно отправлять как обычно.',
+  'semaine.conseil-eco': 'Очки ограничены {n}.',
+  'semaine.conseil-push': 'Самое время отправлять!',
+  'semaine.plafonne': 'ограничено',
+  'semaine.plafonne-titre': 'Ограничено {n} — точный счёт: {exact}',
+  'semaine.points': 'Очки',
 
   'vs.ecart-premier': "Отставание от №1",
 

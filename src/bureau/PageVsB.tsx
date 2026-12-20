@@ -31,6 +31,8 @@ import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB, SegB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
+import { useReglageSemaineLu } from '../reglages/train'
+import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
 import { TotalLigueB } from './TotalLigueB'
 
 type Cote = 'A' | 'W' | 'G'
@@ -88,6 +90,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const [epLocal, setEpLocal] = useState(0)
   const ep = ctx.ep + epLocal
   const rejoue = () => setEpLocal((e) => e + 1)
+  const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, semaine.semaineIso)
 
   const jours = useMemo(
     () =>
@@ -121,6 +124,9 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const coteActif: Cote = cotes.some(([c]) => c === cote) ? cote : 'A'
   const aid = coteActif === 'W' ? aidA : coteActif === 'G' ? aidB : ''
   const complet = classement(ici.releve, aid)
+  // Le plafond de la semaine ne touche que le TOTAL (un jour se lit brut) et seulement
+  // NOTRE alliance. Le tri reste celui des points EXACTS.
+  const plafond = jour === VS_TOTAL ? reglage.eco : null
   const max = Math.max(1, ...complet.map((j) => j.score))
   const f = plie(q.trim())
   const filtres = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
@@ -149,6 +155,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
 
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <AlerteSemaine reglage={reglage} style={apparait(0)} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(560px,100%),1fr))', gap: 24 }}>
         <div className="card hero" onMouseMove={lueur} style={{ padding: '24px 28px 28px', ...apparait(0.05) }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
@@ -370,9 +377,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                       <div className="c-bar" style={{ flex: 1, height: 6, borderRadius: 99, background: 'rgba(255,255,255,.06)', overflow: 'hidden' }}>
                         <div className="bar" style={{ height: '100%', width: `${Math.min(100, (j.score / max) * 100)}%`, background: couleur }} />
                       </div>
-                      <span className="mono" style={{ width: 132, textAlign: 'right', fontSize: 15, fontWeight: 600 }}>
-                        {nombre(j.score)}
-                      </span>
+                      <ValeurPlafonnee className="mono" exact={j.score} plafond={nous ? plafond : null} style={{ width: 132, textAlign: 'right', fontSize: 15, fontWeight: 600 }} />
                     </div>
                   </td>
                 </tr>

@@ -10,16 +10,18 @@ import { SEMAINES_PAR_LIGUE } from '../data/ligue'
 import { t } from '../i18n'
 import { entree, plie, pousse, Recherche, useCompte } from './briques'
 import { useCtx } from './selection'
-import { useTotalLigue } from './totalLigue'
+import { totalPlafonne, useTotalLigue } from './totalLigue'
+import { ValeurPlafonnee } from '../ui/AlerteSemaine'
 
 export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; chargement: boolean }) {
   const ctx = useCtx()
   const actif = ctx.page === 'vs'
-  const { lignes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
+  const { lignes, releves, source, plafonds } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
   const [q, setQ] = useState('')
   const [ouvert, setOuvert] = useState('')
   const somme = lignes.reduce((s, l) => s + l.total, 0)
-  const n = useCompte(somme, actif, `${ctx.ligue}|${ctx.ep}`)
+  const sommeAffichee = lignes.reduce((s, l) => s + totalPlafonne(l, plafonds).affiche, 0)
+  const n = useCompte(sommeAffichee, actif, `${ctx.ligue}|${ctx.ep}`)
 
   if (source === 'rien')
     return (
@@ -43,6 +45,13 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
         <div className="mono gros" style={{ fontSize: 36 }}>
           {nombre(Math.round(n))}
         </div>
+        {sommeAffichee < somme && (
+          <div className="valeur-plafonnee" style={{ fontSize: 15 }}>
+            <span className="valeur-exacte">
+              {t('semaine.plafonne')} ({nombre(somme)})
+            </span>
+          </div>
+        )}
         <span className={`chip${incomplet ? ' m-ambre' : ''}`} style={{ marginTop: 12, ...(incomplet ? {} : { background: 'color-mix(in srgb,var(--ac) 16%,transparent)', color: 'var(--ac)' }) }}>
           {source === 'import' ? t('bureau.total-importe') : t('bureau.semaines-relevees', { n: releves, total: SEMAINES_PAR_LIGUE })}
         </span>
@@ -79,9 +88,12 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
                   <div dir="auto" style={{ minWidth: 0, fontWeight: 600, fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {l.nom}
                   </div>
-                  <div className="mono" style={{ fontSize: 17, fontWeight: 600, textAlign: 'right' }}>
-                    {nombre(l.total)}
-                  </div>
+                  <ValeurPlafonnee
+                    className="mono"
+                    exact={l.total}
+                    affiche={totalPlafonne(l, plafonds).affiche}
+                    style={{ fontSize: 17, fontWeight: 600, textAlign: 'right' }}
+                  />
                 </div>
                 <div style={{ height: 5, background: 'rgba(255,255,255,.06)' }}>
                   <div
@@ -102,7 +114,7 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
                         {l.semaines.map((v, s) => (
                           <div key={s} className="case-chiffre">
                             <div>{t('contexte.sem', { n: s + 1 })}</div>
-                            <div className="mono">{v === null ? '—' : nombre(v)}</div>
+                            <div className="mono">{v === null ? '—' : <ValeurPlafonnee exact={v} plafond={plafonds[s]} aligne="left" />}</div>
                           </div>
                         ))}
                       </div>

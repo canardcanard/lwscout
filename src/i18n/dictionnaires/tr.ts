@@ -100,6 +100,15 @@ export const tr: Record<Cle, string> = {
   'contexte.termine': "Tamam",
 
   'vs.part-alliance': "İttifak payı",
+  'semaine.type-normale': 'Normal hafta',
+  'semaine.type-eco': 'Ekonomi haftası',
+  'semaine.type-push': 'Push haftası',
+  'semaine.conseil-normale': 'Normal şekilde gönderebilirsiniz.',
+  'semaine.conseil-eco': 'Puan {n} ile sınırlı.',
+  'semaine.conseil-push': 'Gönderme zamanı!',
+  'semaine.plafonne': 'sınırlı',
+  'semaine.plafonne-titre': '{n} ile sınırlı — kesin puan: {exact}',
+  'semaine.points': 'Puan',
 
   'vs.ecart-premier': "1. ile fark",
 

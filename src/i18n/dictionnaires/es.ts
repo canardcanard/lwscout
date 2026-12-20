@@ -100,6 +100,15 @@ export const es: Record<Cle, string> = {
   'contexte.termine': "Listo",
 
   'vs.part-alliance': "Parte de la alianza",
+  'semaine.type-normale': 'Semana normal',
+  'semaine.type-eco': 'Semana económica',
+  'semaine.type-push': 'Semana Push',
+  'semaine.conseil-normale': 'Puedes enviar con normalidad.',
+  'semaine.conseil-eco': 'La puntuación está limitada a {n}.',
+  'semaine.conseil-push': '¡Es el momento de enviar!',
+  'semaine.plafonne': 'limitado',
+  'semaine.plafonne-titre': 'Limitado a {n} — puntuación exacta: {exact}',
+  'semaine.points': 'Puntos',
 
   'vs.ecart-premier': "Diferencia con el n.º 1",
 
