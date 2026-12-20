@@ -42,7 +42,7 @@ import {
   trainsDuJour,
   type CreneauTrain,
 } from './accueil'
-import { useGlisserVertical } from './geste'
+import { useGlisserVertical, useMoletteVersBas } from './geste'
 import './accueil.css'
 
 export function PageAccueil() {
@@ -98,6 +98,13 @@ function Accueil() {
     'haut',
     () => partVers(racine.current, 'vs'),
     () => racine.current,
+  )
+
+  // Ordinateur et tablette : en bas de l'accueil, la molette continue vers les détails.
+  useMoletteVersBas(
+    () => (racine.current?.closest('.lwd') ? (racine.current.closest('main') as HTMLElement | null) : null),
+    0,
+    () => partVers(racine.current, 'vs'),
   )
 
   // Retour sur l'accueil depuis les détails : il descend depuis le haut (la première

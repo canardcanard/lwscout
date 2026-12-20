@@ -20,3 +20,29 @@ describe('geste vertical accueil ↔ détails', () => {
     expect(SEUIL).toBeGreaterThan(40)
   })
 })
+
+describe('molette en bas de l’accueil', () => {
+  it('un geste qui commence au bord et dépasse le seuil est pris', async () => {
+    const { moletteAuBord, SEUIL_MOLETTE } = await import('./geste')
+    const f = moletteAuBord()
+    let pris = false
+    for (let k = 0; k < 10 && !pris; k++) pris = f(SEUIL_MOLETTE / 4, 1000 + k * 16, true)
+    expect(pris).toBe(true)
+  })
+  it('l’inertie qui amène la page en bas ne déclenche rien, un nouveau geste oui', async () => {
+    const { moletteAuBord } = await import('./geste')
+    const f = moletteAuBord()
+    // Défilement continu : pas au bord, puis au bord sans pause.
+    for (let k = 0; k < 10; k++) expect(f(50, k * 16, false)).toBe(false)
+    for (let k = 10; k < 40; k++) expect(f(50, k * 16, true)).toBe(false)
+    // Pause, puis nouveau geste au bord.
+    let pris = false
+    for (let k = 0; k < 10 && !pris; k++) pris = f(50, 2000 + k * 16, true)
+    expect(pris).toBe(true)
+  })
+  it('vers le haut, rien', async () => {
+    const { moletteAuBord } = await import('./geste')
+    const f = moletteAuBord()
+    for (let k = 0; k < 20; k++) expect(f(-50, k * 16, true)).toBe(false)
+  })
+})

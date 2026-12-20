@@ -150,3 +150,55 @@ export function useGlisserVertical(
     }
   }, [cle, sens])
 }
+
+/** Défilement (px de molette) à cumuler au bord pour que le geste soit pris. */
+export const SEUIL_MOLETTE = 160
+/** Un silence plus long que ça entre deux crans = un nouveau geste. */
+const PAUSE_MOLETTE = 250
+
+/**
+ * LA MOLETTE (ordinateur, demande d'Anthony du 2026-12-20) : en bas de l'accueil, continuer
+ * à faire défiler vers le bas ouvre les détails.
+ *
+ * Seul un geste qui COMMENCE au bord compte : l'inertie d'un pavé tactile qui vient d'amener
+ * la page en bas arrive sans pause et ne déclenche donc rien ; il faut relâcher puis
+ * redéfiler. Rend un état pur pour être testé sans navigateur.
+ */
+export function moletteAuBord() {
+  let dernier = -Infinity
+  let arme = false
+  let cumul = 0
+  return (dy: number, quand: number, bord: boolean): boolean => {
+    const nouveau = quand - dernier > PAUSE_MOLETTE
+    dernier = quand
+    if (nouveau) {
+      arme = bord
+      cumul = 0
+    }
+    if (!arme || !bord || dy <= 0) {
+      if (!bord || dy < 0) arme = false
+      return false
+    }
+    cumul += dy
+    if (cumul < SEUIL_MOLETTE) return false
+    arme = false
+    return true
+  }
+}
+
+export function useMoletteVersBas(zone: () => HTMLElement | null, cle: unknown, action: () => void) {
+  const rappels = useRef({ zone, action })
+  rappels.current = { zone, action }
+  useEffect(() => {
+    const z = rappels.current.zone()
+    if (!z) return
+    const suit = moletteAuBord()
+    const surMolette = (e: WheelEvent) => {
+      if (e.ctrlKey) return // zoom
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * z.clientHeight : e.deltaY
+      if (suit(dy, e.timeStamp, auBord(z, 'haut'))) rappels.current.action()
+    }
+    z.addEventListener('wheel', surMolette, { passive: true })
+    return () => z.removeEventListener('wheel', surMolette)
+  }, [cle])
+}
