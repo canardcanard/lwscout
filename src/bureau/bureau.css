@@ -107,3 +107,5 @@
   .lwd .hg-titre-court{display:block;grid-column:1/-1;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
 }
 .lwd .ib.ib-on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+
+.lwd .pad-details{display:flex;flex-direction:column;gap:inherit;min-width:0}
