@@ -9,6 +9,8 @@ import { nomDuJour, t } from '../i18n'
 import { useCtx } from './selection'
 import { entree, plie, Recherche, Tete, useCompte } from './briques'
 import { useDefilementBorne } from './defilement'
+import { useUid } from '../reglages/uid'
+import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { VideSemaine } from './VideSemaine'
 
 const pct = (x: number) => `${nombre(Math.round(x * 1000) / 10)} %`
@@ -27,6 +29,7 @@ export function PageDons() {
   const section = useRef<HTMLDivElement>(null)
   const liste = useRef<HTMLDivElement>(null)
   const lignes = useMemo(() => (doc ? lignesDons(doc) : []), [doc])
+  const { uid: moi } = useUid()
   const total = lignes.reduce((s, l) => s + l.weekly, 0)
   const donateurs = lignes.filter((l) => l.weekly > 0).length
   const n1 = useCompte(total, actif, `${ctx.ep}`)
@@ -36,6 +39,7 @@ export function PageDons() {
   const manquants = doc ? joursDonsManquants(doc, ctx.maintenant) : []
   const tries = [...lignes].sort((a, b) => b.weekly - a.weekly || a.nom.localeCompare(b.nom))
   const rang = new Map(tries.map((l, i) => [l.uid, i + 1] as const))
+  const mien = moi ? tries.find((l) => l.uid === moi) : undefined
   // Le total de l'alliance, jour par jour : la part d'un membre se lit dessus.
   const totauxJour = presents.map((c) => lignes.reduce((s, l) => s + (l.jours[Number(c) - 1] ?? 0), 0))
   const f = plie(q.trim())
@@ -95,6 +99,7 @@ export function PageDons() {
                   return (
                     <div
                       key={`${l.uid}|${ctx.ep}`}
+                      data-ligne={l.uid}
                       className={`cl-carte${est ? ' ouvert' : ''}`}
                       style={entree(actif, ctx.ep, Math.min(k, 12) * 30)}
                     >
@@ -134,11 +139,15 @@ export function PageDons() {
                   )
                 })}
                 {vus.length === 0 && q.trim() !== '' && <div className="cl-vide">{t('vs.aucun-resultat', { q })}</div>}
+                {mien && <EspaceMaLigne />}
               </div>
             </div>
           </div>
         )}
       </div>
+      {mien && actif && (
+        <MaLigne uid={mien.uid} rang={rang.get(mien.uid) ?? null} tag={ctx.alliance?.tag} nom={mien.nom} valeur={nombre(mien.weekly)} avant={() => setQ('')} />
+      )}
     </div>
   )
 }

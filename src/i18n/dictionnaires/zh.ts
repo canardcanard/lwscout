@@ -169,6 +169,10 @@ export const zh: Record<Cle, string> = {
   'vs.total-du-jour': "當日總計",
 
   'vs.pouls': "本周概览",
+  'vs.vue-ensemble': "概览",
+  'vs.vue-admin': "管理",
+  'ma-ligne.ta-place': "你的排名",
+  'ma-ligne.aller': "跳到排行榜中 {nom} 的一行",
 
   'vs.rechercher': "搜尋玩家",
 

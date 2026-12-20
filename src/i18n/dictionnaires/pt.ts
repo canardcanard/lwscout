@@ -174,6 +174,10 @@ export const pt: Record<Cle, string> = {
   'vs.total-du-jour': "Total do dia",
 
   'vs.pouls': "Visão da semana",
+  'vs.vue-ensemble': "Visão geral",
+  'vs.vue-admin': "Administração",
+  'ma-ligne.ta-place': "Sua posição",
+  'ma-ligne.aller': "Ir para a linha de {nom} na classificação",
 
   'vs.rechercher': "Buscar um jogador",
 

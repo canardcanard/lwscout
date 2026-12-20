@@ -17,6 +17,8 @@ import { useT1 } from '../reglages/t1'
 import { toast } from '../ui/Toast'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
+import { useUid } from '../reglages/uid'
+import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 
 type Tri = 'nom' | 'heroPower' | 'armyPower' | 'power' | 'lv' | 't1' | 'evolution'
 
@@ -38,6 +40,7 @@ export function PagePuissanceB() {
   const t1 = useT1(ctx.cle, ctx.ligue)
   const { admin } = useAcces()
   const fichier = useRef<HTMLInputElement>(null)
+  const { uid: moi } = useUid()
   const occupe = t1.statut.etat === 'lecture' || t1.statut.etat === 'ecriture'
 
   if (!doc) return <VideSemaineB chargement={flux.statut === 'chargement'} />
@@ -57,6 +60,10 @@ export function PagePuissanceB() {
       return sens * (va - vb) || a.nom.localeCompare(b.nom)
     })
   const max = Math.max(1, ...lignes.map((l) => l.heroPower ?? 0))
+  // Ta place, collée en bas de page : rang sur la puissance des héros.
+  const parHeros = [...lignes].sort((a, b) => (b.heroPower ?? -1) - (a.heroPower ?? -1) || a.nom.localeCompare(b.nom))
+  const kMien = moi ? parHeros.findIndex((l) => l.uid === moi) : -1
+  const mien = kMien >= 0 ? parHeros[kMien] : undefined
   const trie = (k: Tri) => {
     setSens(tri === k ? (sens === 1 ? -1 : 1) : k === 'nom' ? 1 : -1)
     setTri(k)
@@ -168,7 +175,7 @@ export function PagePuissanceB() {
               {vues.map((l, k) => {
                 const v1 = valeurT1(l.uid)
                 return (
-                  <tr key={`${l.uid}|${ep}`} className="tr" style={entreeB(ep, Math.min(k, 14) * 38)}>
+                  <tr key={`${l.uid}|${ep}`} data-ligne={l.uid} className="tr" style={entreeB(ep, Math.min(k, 14) * 38)}>
                     <td>
                       <span dir="auto" style={{ fontWeight: 600, fontSize: 15 }}>
                         {l.nom}
@@ -214,6 +221,12 @@ export function PagePuissanceB() {
           {t('bureau.n-membres', { n: nombre(lignes.length) })}
         </div>
       </div>
+      {mien && (
+        <>
+          <EspaceMaLigne />
+          <MaLigne uid={mien.uid} rang={kMien + 1} tag={ctx.alliance?.tag} nom={mien.nom} valeur={puissance(mien.heroPower)} avant={() => setQ('')} />
+        </>
+      )}
     </section>
   )
 }

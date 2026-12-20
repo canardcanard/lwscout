@@ -11,6 +11,8 @@ import { t } from '../i18n'
 import { entree, plie, pousse, Recherche, useCompte } from './briques'
 import { useCtx } from './selection'
 import { useTotalLigue } from './totalLigue'
+import { useUid } from '../reglages/uid'
+import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { ValeurPlafonnee } from '../ui/AlerteSemaine'
 
 export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; chargement: boolean }) {
@@ -19,6 +21,8 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
   const { lignes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
   const [q, setQ] = useState('')
   const [ouvert, setOuvert] = useState('')
+  const { uid: moi } = useUid()
+  const mien = moi ? lignes.find((l) => l.uid === moi) : undefined
   const somme = lignes.reduce((s, l) => s + l.total, 0)
   const sommeAffichee = lignes.reduce((s, l) => s + l.compte, 0)
   const n = useCompte(sommeAffichee, actif, `${ctx.ligue}|${ctx.ep}`)
@@ -73,7 +77,7 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
           const est = ouvert === l.uid
           const medaille = l.rang <= 3
           return (
-            <div key={`${l.uid}|${ctx.ep}`} style={entree(actif, ctx.ep, Math.min(k, 12) * 45)}>
+            <div key={`${l.uid}|${ctx.ep}`} data-ligne={l.uid} style={entree(actif, ctx.ep, Math.min(k, 12) * 45)}>
               <button
                 type="button"
                 className="row"
@@ -128,7 +132,18 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
         {vus.length === 0 && q.trim() !== '' && (
           <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 15 }}>{t('vs.aucun-resultat', { q })}</div>
         )}
+        {mien && <EspaceMaLigne />}
       </div>
+      {mien && actif && (
+        <MaLigne
+          uid={mien.uid}
+          rang={mien.rang}
+          tag={mien.tag}
+          nom={mien.nom}
+          valeur={<ValeurPlafonnee exact={mien.total} affiche={mien.compte} />}
+          avant={() => setQ('')}
+        />
+      )}
     </div>
   )
 }

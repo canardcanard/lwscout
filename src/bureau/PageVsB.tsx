@@ -32,6 +32,11 @@ import { apparait, EnteteTri, entreeB, lueur, RechercheB, SegB } from './briques
 import { VideSemaineB } from './VideSemaineB'
 import { useReglageSemaineLu } from '../reglages/train'
 import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
+import { useAcces } from '../acces/Acces'
+import { Sauvegarde } from './PageTrainB'
+import { TrainVsB } from './TrainVsB'
+import { useUid } from '../reglages/uid'
+import { EspaceMaLigne, MaLigne } from '../ui/MaLigne'
 import { classementCompte } from '../data/compte'
 import { TotalLigueB } from './TotalLigueB'
 
@@ -72,9 +77,66 @@ export function PageVsB() {
         .sort((a, b) => (b.publieAt ?? 0) - (a.publieAt ?? 0))[0],
     [flux.donnees, ctx.cle, ctx.ouverte],
   )
-  if (ctx.totalLigue) return <TotalLigueB semaines={flux.donnees} chargement={flux.statut === 'chargement'} />
-  return semaine ? <Semaine key={semaine.id} semaine={semaine} /> : <VideSemaineB chargement={flux.statut === 'chargement'} />
+  const { admin } = useAcces()
+  const [vue, setVue] = useState<VueVs>('ensemble')
+  const [epVue, setEpVue] = useState(0)
+  const semainesVs = useMemo(() => flux.donnees.filter((s) => cleAlliance(s) === ctx.cle), [flux.donnees, ctx.cle])
+  // L'Administration est celle de Train > Vs, sur la ligue et la semaine CHOISIES ici (la
+  // page Train, elle, lit la ligue précédente : Train S41 = Vs S40). Réservée aux R4/R5.
+  const enAdmin = admin && vue === 'admin'
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      {admin && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap', ...apparait(0) }}>
+          <SegB<VueVs>
+            label="Vs"
+            role="tablist"
+            largeur="min(100%,380px)"
+            options={[
+              ['ensemble', t('vs.vue-ensemble')],
+              ['admin', t('vs.vue-admin')],
+            ]}
+            valeur={vue}
+            surChoix={(v) => {
+              setVue(v)
+              setEpVue((e) => e + 1)
+            }}
+          />
+          {enAdmin && <Sauvegarde alliance={ctx.cle} ligue={ctx.ligue} semaines={semainesVs} />}
+        </div>
+      )}
+      {enAdmin ? (
+        <TrainVsB alliance={ctx.cle} ligue={ctx.ligue} iso={ctx.ouverte} semainesVs={semainesVs} ep={ctx.ep + epVue} />
+      ) : ctx.totalLigue ? (
+        <TotalLigueB semaines={flux.donnees} chargement={flux.statut === 'chargement'} />
+      ) : semaine ? (
+        <Semaine key={semaine.id} semaine={semaine} />
+      ) : (
+        <SemaineVideB />
+      )}
+    </section>
+  )
 }
+
+/**
+ * Une semaine sans relevé. Si elle n'est pas encore jouée, son réglage est déjà connu :
+ * l'alerte (Économique, Push…) s'affiche quand même au-dessus (demande d'Anthony du
+ * 2026-12-20).
+ */
+function SemaineVideB() {
+  const ctx = useCtx()
+  const flux = useSemainesVs()
+  const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, ctx.ouverte)
+  const future = ctx.ouverte >= ctx.courante
+  return (
+    <>
+      {future && <AlerteSemaine reglage={reglage} style={apparait(0)} />}
+      <VideSemaineB chargement={flux.statut === 'chargement'} />
+    </>
+  )
+}
+
+type VueVs = 'ensemble' | 'admin'
 
 function Semaine({ semaine }: { semaine: SemaineVs }) {
   const ctx = useCtx()
@@ -91,6 +153,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const ep = ctx.ep + epLocal
   const rejoue = () => setEpLocal((e) => e + 1)
   const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, semaine.semaineIso)
+  const { uid: moi } = useUid()
 
   const jours = useMemo(
     () =>
@@ -125,6 +188,8 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   // Classé sur les points COMPTÉS de NOTRE alliance (blocage Éco du jour, économie de la
   // semaine) ; le réel s'affiche dessous, en jaune.
   const complet = classementCompte(ici.releve, aid, notreAid, jour, semaine, reglage)
+  // Ta place, collée en bas de page : lue sur TOUT le classement, filtres ou recherche mis à part.
+  const mien = moi ? classementCompte(ici.releve, '', notreAid, jour, semaine, reglage).find((j) => j.uid === moi) : undefined
   const max = Math.max(1, ...complet.map((j) => j.score))
   const f = plie(q.trim())
   const filtres = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
@@ -313,7 +378,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
               const couleur = nous ? 'var(--ac)' : 'var(--rv)'
               const medaille = j.rang <= 3
               return (
-                <tr key={`${j.uid}|${j.alliance_id}|${ep}`} className={`tr ${nous ? 'mine' : 'rv'}`} style={entreeB(ep, Math.min(k, 14) * 38)}>
+                <tr key={`${j.uid}|${j.alliance_id}|${ep}`} data-ligne={j.uid} className={`tr ${nous ? 'mine' : 'rv'}`} style={entreeB(ep, Math.min(k, 14) * 38)}>
                   <td>
                     <span className={medaille ? `medal m${j.rang}` : 'mono'} style={medaille ? undefined : { color: 'var(--mu)', fontSize: 14 }}>
                       {j.rang}
@@ -367,6 +432,24 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
           </span>
         </div>
       </div>
+      {mien && (
+        <>
+          <EspaceMaLigne />
+          <MaLigne
+            uid={mien.uid}
+            rang={mien.rang}
+            tag={mien.tag}
+            nom={mien.nom}
+            part={pct(mien.score / totalDe(mien.alliance_id))}
+            valeur={<ValeurPlafonnee exact={mien.score} affiche={mien.compte} />}
+            couleur={aidA && mien.alliance_id === aidA ? 'var(--ac)' : 'var(--rv)'}
+            avant={() => {
+              setQ('')
+              setCote('A')
+            }}
+          />
+        </>
+      )}
     </section>
   )
 }

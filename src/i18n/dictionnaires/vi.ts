@@ -173,6 +173,10 @@ export const vi: Record<Cle, string> = {
   'vs.total-du-jour': "Tổng trong ngày",
 
   'vs.pouls': "Tổng quan tuần",
+  'vs.vue-ensemble': "Tổng quan",
+  'vs.vue-admin': "Quản trị",
+  'ma-ligne.ta-place': "Vị trí của bạn",
+  'ma-ligne.aller': "Đến dòng của {nom} trong bảng xếp hạng",
 
   'vs.rechercher': "Tìm người chơi",
 
