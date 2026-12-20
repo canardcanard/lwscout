@@ -24,6 +24,7 @@ import {
 } from '../data/train'
 import { VS_JOURS } from '../data/vs'
 import { majuscule, nomDuJour, t, type Cle } from '../i18n'
+import { ScoreDerog } from '../ui/ScoreDerog'
 import { basculeDerogation, fixeEco, fixeMode, fixeObjectif, useDossier, useReglageSemaine } from '../reglages/train'
 import { toast } from '../ui/Toast'
 import { entree, plie, Recherche, Seg } from './briques'
@@ -229,23 +230,12 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
                   <span style={{ fontSize: 12, color: 'var(--mu)' }}>{t('train.score-brut', { n: nombre(c.brut) })}</span>
                 )}
               </span>
-              {admin && !sansObjectif && !sansReleve ? (
-                <button
-                  type="button"
-                  className={`mono sc sc-btn ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}${c.derogation ? ' sc-derog' : ''}`}
-                  aria-pressed={c.derogation}
-                  aria-label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(jour) })}
-                  onClick={() => basculeDerogation(alliance, ligue, iso, l.uid, jour)}
-                >
-                  {c.derogation && <Coche />}
-                  {c.retenu === null ? '—' : nombre(c.retenu)}
-                </button>
-              ) : (
-                <span className={`mono sc ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}${c.derogation ? ' sc-derog' : ''}`} style={c.atteint === null ? { color: 'var(--mu)' } : undefined}>
-                  {c.derogation && <Coche />}
-                  {c.retenu === null ? '—' : nombre(c.retenu)}
-                </span>
-              )}
+              <ScoreDerog
+                c={c}
+                modifiable={admin && !sansObjectif && !sansReleve}
+                label={t('train.derog-label', { nom: l.nom, jour: nomDuJour(jour) })}
+                surClic={() => basculeDerogation(alliance, ligue, iso, l.uid, jour)}
+              />
             </div>
           )
         })}
@@ -263,11 +253,3 @@ function Semaine({ alliance, ligue, semaine, actif }: { alliance: string; ligue:
   )
 }
 
-/** Le crayon vert d'une dérogation, à gauche du score. */
-function Coche() {
-  return (
-    <svg className="sc-crayon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  )
-}

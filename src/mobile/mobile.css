@@ -294,3 +294,10 @@ html:has(.lw),body:has(.lw){ margin: 0; background: #0b0f16; overscroll-behavior
 .lw .cellule-saisie .lblb{width:38px}
 .lw .cellule-saisie .pj{text-align:center}
 .lw .cellule-saisie .xb{width:36px}
+/* Score sous l'objectif : bouton entouré, croix rouge ; dérogation : coche verte + crayon blanc à l'extérieur (2026-12-20) */
+.lw .sc{position:relative;border:1px solid transparent}
+.lw .sc.sc-action{background:transparent}
+.lw .sc.sc-manque{border-color:rgba(255,122,122,.5)}
+.lw .sc.sc-derog{border-color:color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.lw .sc .sc-ico{flex:none}
+.lw .sc .sc-crayon{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:7px;color:#fff;pointer-events:none}

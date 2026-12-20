@@ -22,7 +22,6 @@ import {
   lignesTrainVs,
   nombreSaisi,
   objectifDuJour,
-  type CaseJour,
   type ModeJour,
 } from '../data/train'
 import { VS_JOURS } from '../data/vs'
@@ -33,6 +32,7 @@ import { basculeDerogation, fixeEco, fixeMode, fixeObjectif, useDossier, useRegl
 import { toast } from '../ui/Toast'
 import { apparait, entreeB, lueur, RechercheB, SegB } from './briques'
 import { VideSemaineB } from './VideSemaineB'
+import { ScoreDerog } from '../ui/ScoreDerog'
 
 type SousVs = 'objectifs' | 'semaines'
 
@@ -239,9 +239,9 @@ function Semaine({ alliance, ligue, semaine, ep }: { alliance: string; ligue: nu
                   const sansReleve = c.brut === null
                   return (
                     <td key={i} style={{ padding: '0 8px', textAlign: 'right' }}>
-                      <ScoreJour
+                      <ScoreDerog
                         c={c}
-                        cliquable={admin && !sansObjectif && !sansReleve}
+                        modifiable={admin && !sansObjectif && !sansReleve}
                         title={
                           c.brut === null
                             ? t('train.jour-non-releve')
@@ -285,47 +285,5 @@ function Semaine({ alliance, ligue, semaine, ep }: { alliance: string; ligue: nu
       </div>
       {admin && <div style={{ padding: '0 20px 14px', fontSize: 13, color: 'var(--mu)' }}>{t('train.derog')}</div>}
     </div>
-  )
-}
-
-/**
- * LE SCORE D'UN JOUR, qui se touche pour valider l'objectif (demande d'Anthony du
- * 2026-12-20 : « retire les cases à cocher, un clic suffit sur le score »). Le score affiché
- * reste le sien ; une dérogation le marque d'un crayon vert et le passe en « atteint ».
- */
-function ScoreJour({
-  c,
-  cliquable,
-  title,
-  label,
-  surClic,
-}: {
-  c: CaseJour
-  cliquable: boolean
-  title: string
-  label: string
-  surClic: () => void
-}) {
-  const classe = `mono sc ${c.atteint === null ? '' : c.atteint ? 'ok' : 'ko'}${c.derogation ? ' sc-derog' : ''}`
-  const contenu = (
-    <>
-      {c.derogation && (
-        <svg className="sc-crayon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-        </svg>
-      )}
-      {c.retenu === null ? '—' : nombre(c.retenu)}
-    </>
-  )
-  if (!cliquable)
-    return (
-      <span className={classe} title={title} style={c.atteint === null ? { color: 'var(--mu)' } : undefined}>
-        {contenu}
-      </span>
-    )
-  return (
-    <button type="button" className={`${classe} sc-btn`} title={title} aria-label={label} aria-pressed={c.derogation} onClick={surClic}>
-      {contenu}
-    </button>
   )
 }

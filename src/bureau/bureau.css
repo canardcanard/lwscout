@@ -149,3 +149,10 @@
 .lwd .cell .rk,.lwd .cell .pj{flex:1 1 0;min-width:0;max-width:none;width:0}
 .lwd .pj.on{text-align:center}
 .lwd .cell .lblb{flex:none;width:50px;text-align:left}
+/* Score sous l'objectif : bouton entouré, croix rouge ; dérogation : coche verte + crayon blanc à l'extérieur (2026-12-20) */
+.lwd .sc{position:relative;border:1px solid transparent}
+.lwd .sc.sc-action{background:transparent}
+.lwd .sc.sc-manque{border-color:rgba(255,122,122,.5)}
+.lwd .sc.sc-derog{border-color:color-mix(in srgb,var(--ac) 50%,transparent);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.lwd .sc .sc-ico{flex:none}
+.lwd .sc .sc-crayon{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:7px;color:#fff;pointer-events:none}

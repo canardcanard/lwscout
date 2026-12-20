@@ -548,11 +548,13 @@ function Perso({
           Touchez « Vs # » (ou Dons, T1…) sur une case pour lui donner le classement « {info(pinceau).lib} », puis saisissez le rang.
         </div>
       </div>
-      <div style={{ padding: '2px 4px', fontSize: 14, color: 'var(--mu)' }}>
-        <b className="disp" style={{ color: 'var(--tx)', fontSize: 16 }}>
-          {libelleLigue(iso)}
-        </b>{' '}
-        · {datesCourtes(iso)}
+      <div className="pa-ligne" style={{ padding: '2px 4px', fontSize: 14, color: 'var(--mu)' }}>
+        <span>
+          <b className="disp" style={{ color: 'var(--tx)', fontSize: 16 }}>
+            {libelleLigue(iso)}
+          </b>{' '}
+          · {datesCourtes(iso)}
+        </span>
         {alerte.message && <PastilleAlerte ouvert={voirAlerte} surBascule={() => setVoirAlerte(!voirAlerte)} />}
         {alerte.message && voirAlerte && (
           <div className="pa-message" role="status">

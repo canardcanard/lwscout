@@ -432,11 +432,13 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
         </span>
       </div>
       <div className="card trc" style={{ padding: '12px 20px 20px' }}>
-        <div style={{ padding: '10px 0 4px', fontSize: 14, color: 'var(--mu)' }}>
-          <b className="disp" style={{ color: 'var(--tx)', fontSize: 16 }}>
-            {libelleLigue(iso)}
-          </b>{' '}
-          · {datesCourtes(iso)}
+        <div className="pa-ligne" style={{ padding: '10px 0 4px', fontSize: 14, color: 'var(--mu)' }}>
+          <span>
+            <b className="disp" style={{ color: 'var(--tx)', fontSize: 16 }}>
+              {libelleLigue(iso)}
+            </b>{' '}
+            · {datesCourtes(iso)}
+          </span>
           {alerte.message && <PastilleAlerte ouvert={voirAlerte} surBascule={() => setVoirAlerte(!voirAlerte)} />}
           {alerte.message && voirAlerte && (
             <div className="pa-message" role="status">
