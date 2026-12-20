@@ -1,0 +1,96 @@
+/*
+ * RÉGLAGES ET BOTS DANS LA REFONTE (2026-12-20) — rangés sous `.rf`, et posés dans l'une ou
+ * l'autre console (`.lwd` sur ordinateur, `.lw` sur téléphone). Les deux consoles portent les
+ * mêmes variables (`--tx`, `--mu`, `--ln`, `--ac`, `--am`) et les mêmes `.card` / `.chip` /
+ * `.savebtn` : cette feuille n'ajoute que ce qui manque aux deux.
+ */
+
+.rf{display:flex;flex-direction:column;gap:20px}
+.rf .rf-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+.rf .rf-large{grid-column:1/-1}
+.rf .card{padding:22px 24px}
+.rf .rf-tete{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.rf .rf-icone{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.rf .rf-titre{margin:0;font-family:'LW Grotesk','LW Inter',sans-serif;font-size:19px;font-weight:600;line-height:1.2}
+.rf .rf-sous{margin:2px 0 0;font-size:13px;color:var(--mu);line-height:1.4}
+.rf .rf-aide{margin:12px 0 0;font-size:13px;color:var(--mu);line-height:1.5}
+.rf .rf-rangee{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rf .rf-champ{flex:1;min-width:0;height:48px;padding:0 16px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);font:600 17px 'LW Mono',ui-monospace,monospace;letter-spacing:.04em;transition:border-color .2s,background .2s}
+.rf .rf-champ:focus{outline:none;border-color:color-mix(in srgb,var(--ac) 60%,transparent);background:rgba(255,255,255,.08)}
+.rf .rf-champ.texte{font-family:inherit;font-size:15px;letter-spacing:0}
+.rf .rf-select{height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--ln);background:rgba(18,24,35,.95);color:var(--tx);font:inherit;font-size:14px;font-weight:600;max-width:100%}
+.rf .rf-bouton{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);font-weight:600;font-size:14px;transition:background .2s,transform .2s}
+.rf .rf-bouton:hover{background:rgba(255,255,255,.09)}.rf .rf-bouton:active{transform:scale(.95)}
+.rf .rf-bouton[disabled]{opacity:.45;cursor:default;transform:none}
+.rf .rf-jauge{height:4px;margin-top:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.rf .rf-jauge>span{display:block;height:100%;border-radius:99px;background:var(--ac);transition:width .3s,background .3s}
+.rf .rf-compte{margin-top:6px;font-size:12px;color:var(--mu);font-family:'LW Mono',ui-monospace,monospace}
+.rf .rf-ok{color:var(--ac)}.rf .rf-ko{color:#ff7a7a}
+
+/* Une ligne d'état : pastille, libellé, valeur. */
+.rf .rf-etat{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--ln)}
+.rf .rf-etat strong{font-weight:600}
+.rf .rf-pastille{flex:none;width:10px;height:10px;border-radius:50%;background:var(--mu)}
+.rf .rf-pastille.vert{background:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 18%,transparent)}
+.rf .rf-pastille.ambre{background:var(--am);box-shadow:0 0 0 4px rgba(255,200,87,.16)}
+.rf .rf-pastille.rouge{background:#ff6b6b;box-shadow:0 0 0 4px rgba(255,107,107,.16)}
+
+/* Les cartes d'alerte : jaune (on ne sait pas), rouge (constaté). */
+.rf .rf-alerte{display:flex;gap:14px;padding:16px 18px;border-radius:18px;font-size:14px;line-height:1.5}
+.rf .rf-alerte svg{flex:none;margin-top:1px}
+.rf .rf-alerte.ambre{background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.35);color:#ffe2a3}
+.rf .rf-alerte.rouge{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#ffc4c4}
+.rf .rf-alerte.vert{background:color-mix(in srgb,var(--ac) 9%,transparent);border:1px solid color-mix(in srgb,var(--ac) 35%,transparent);color:var(--tx)}
+
+/* Les langues : une puce par langue, drapeau en grand. */
+.rf .rf-langues{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.rf .rf-langue{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.04);font-weight:600;font-size:14px;text-align:left;transition:background .25s,border-color .25s,transform .25s}
+.rf .rf-langue:active{transform:scale(.96)}
+.rf .rf-langue .rf-drapeau{font-size:22px;line-height:1}
+.rf .rf-langue.on{background:color-mix(in srgb,var(--ac) 12%,transparent);border-color:color-mix(in srgb,var(--ac) 50%,transparent)}
+
+/* Les dérogations : une puce par membre, comme les membres du Train. */
+.rf .rf-membres{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:8px;margin-top:14px;max-height:420px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
+.rf .rf-membre{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 12px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.04);text-align:left;transition:background .25s,border-color .25s}
+.rf .rf-membre.on{background:color-mix(in srgb,var(--ac) 12%,transparent);border-color:color-mix(in srgb,var(--ac) 45%,transparent)}
+.rf .rf-coche{flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--mu);color:#04150d;transition:background .25s,border-color .25s}
+.rf .rf-membre.on .rf-coche{background:var(--ac);border-color:var(--ac)}
+.rf .rf-membre .rf-coche svg{opacity:0;transition:opacity .2s}.rf .rf-membre.on .rf-coche svg{opacity:1}
+.rf .rf-membre-nom{display:block;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rf .rf-membre-sous{display:block;font-size:12px;color:var(--mu)}
+
+/* Les bots. */
+.rf .rf-resume{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.rf .rf-stat{padding:16px 18px;border-radius:18px;border:1px solid var(--ln);background:rgba(255,255,255,.035)}
+.rf .rf-stat-val{font-family:'LW Grotesk','LW Inter',sans-serif;font-size:30px;font-weight:700;line-height:1.1}
+.rf .rf-stat-lib{margin-top:4px;font-size:13px;color:var(--mu)}
+.rf .rf-bots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:20px;align-items:start}
+.rf .rf-bot-tete{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.rf .rf-bot-nom{font-family:'LW Grotesk','LW Inter',sans-serif;font-size:21px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.rf .rf-bot-tag{color:var(--mu);font-weight:500}
+.rf .rf-bot-id{margin-top:2px;font-size:12px;color:var(--mu);font-family:'LW Mono',ui-monospace,monospace}
+.rf .rf-vu{display:flex;align-items:center;gap:12px;margin-top:18px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.045)}
+.rf .rf-vu-val{font-family:'LW Grotesk','LW Inter',sans-serif;font-size:18px;font-weight:600}
+.rf .rf-vu-sous{font-size:12px;color:var(--mu)}
+.rf .rf-explique{margin:14px 0 0;font-size:13.5px;color:var(--mu);line-height:1.5}
+.rf .rf-faits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.rf .rf-fait{min-width:0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.05)}
+.rf .rf-fait-lib{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--mu)}
+.rf .rf-fait-val{margin-top:4px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.rf .rf-fait-sous{margin-top:2px;font-size:12px;color:var(--mu);line-height:1.4}
+.rf .rf-plus{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:13px;font-weight:600;color:var(--mu)}
+.rf .rf-plus svg{transition:transform .3s}.rf .rf-plus.ouvert svg{transform:rotate(180deg)}
+.rf .rf-vide{padding:56px 24px;text-align:center}
+.rf .rf-vide-titre{font-family:'LW Grotesk','LW Inter',sans-serif;font-size:21px;font-weight:600}
+.rf .rf-vide-texte{margin-top:8px;font-size:14px;color:var(--mu);line-height:1.5}
+
+/* Les blocs hérités (identification, super-utilisateur seulement) gardent leurs classes. */
+.rf .rf-herite .champ input{background:rgba(255,255,255,.05)}
+
+@media (max-width:760px){
+  .rf{gap:14px}.rf .rf-grille,.rf .rf-bots{gap:14px}
+  .rf .card{padding:18px 16px}
+  .rf .rf-faits{grid-template-columns:1fr 1fr}
+  .rf .rf-stat-val{font-size:26px}
+  .rf .rf-langues{grid-template-columns:repeat(2,1fr)}
+}

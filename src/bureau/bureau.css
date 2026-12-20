@@ -80,3 +80,28 @@
 .lwd .sel:disabled{opacity:.55}
 .lwd .ok{color:var(--ac)}.lwd .ko{color:#ff7a7a}
 .lwd .derog{width:16px;height:16px;accent-color:var(--ac);cursor:pointer}.lwd .derog:disabled{cursor:not-allowed;opacity:.4}
+/* L'Attribution du Train : une carte par jour, deux horaires bien écartés (2026-12-20). */
+.lwd .jrs{container-type:inline-size;display:flex;flex-direction:column;gap:12px}
+.lwd .jrh,.lwd .jr{display:grid;grid-template-columns:132px 1fr 1fr;align-items:stretch}
+.lwd .jrh{padding:0 16px 2px}
+.lwd .jr{padding:12px 16px;border-radius:20px}
+.lwd .jr.auj{border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:radial-gradient(520px circle at 0% 0%,color-mix(in srgb,var(--ac) 12%,transparent),transparent 70%),rgba(255,255,255,.04)}
+.lwd .jr-jour{display:flex;flex-direction:column;justify-content:center;gap:2px;padding-left:4px}
+.lwd .hg{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:center;padding:0 0 0 20px;min-width:0}
+.lwd .hg+.hg{margin-left:20px;border-left:1px solid var(--ln)}
+.lwd .jrh .hg+.hg{border-left-color:transparent}
+.lwd .hg-tete{align-items:end;row-gap:4px}
+.lwd .hg-titre{grid-column:1/-1;font-size:16px;font-weight:600}
+.lwd .hg-role{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);font-weight:600;padding-left:4px}
+.lwd .hg-titre-court{display:none}
+.lwd .th{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.lwd .th-nom{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lwd .th-crayon{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;color:var(--mu);transition:background .2s,color .2s,transform .2s}.lwd .th-crayon:hover{background:rgba(255,255,255,.08);color:var(--ac)}.lwd .th-crayon:active{transform:scale(.88)}
+.lwd .th-champ{width:180px;max-width:100%;height:34px;padding:0 10px;border-radius:10px;border:1px solid color-mix(in srgb,var(--ac) 60%,transparent);background:rgba(255,255,255,.07);color:var(--tx);font:inherit;font-size:15px;font-weight:600}
+@container (max-width:820px){
+  .lwd .jrh{display:flex;gap:20px;flex-wrap:wrap;padding:0 4px}.lwd .jrh-vide,.lwd .jrh .hg-role{display:none}.lwd .jrh .hg{display:block;padding:0;margin:0;border:0}
+  .lwd .jr{grid-template-columns:1fr;gap:12px}.lwd .jr-jour{flex-direction:row;align-items:baseline;gap:10px}
+  .lwd .jr .hg{padding:0;margin:0;border:0}.lwd .jr .hg+.hg{padding-top:12px;border-top:1px solid var(--ln)}
+  .lwd .hg-titre-court{display:block;grid-column:1/-1;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu)}
+}
+.lwd .ib.ib-on{background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
