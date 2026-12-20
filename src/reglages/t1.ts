@@ -89,7 +89,7 @@ async function ecris(alliance: string, ligue: number, suivant: DossierT1): Promi
   const k = cleDe(alliance, ligue)
   pose(k, { statut: { etat: 'ecriture' } })
   try {
-    await redeclare()
+    await redeclare(alliance)
     await enregistreT1(alliance, ligue, suivant)
     pose(k, {
       dossier: { ...suivant, importeAt: Date.now() },

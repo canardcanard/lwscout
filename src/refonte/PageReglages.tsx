@@ -21,7 +21,7 @@ import { useSourceActive } from '../data'
 import { firebaseConfigure, projetFirebase } from '../data/firebase'
 import { LANGUES, estLangue, infoLangue, choisisLangue, t } from '../i18n'
 import { origineDit, useLangue } from '../i18n/Langue'
-import { UID_LONGUEUR, useUid } from '../reglages/uid'
+import { UID_LONGUEUR, UIDS_SUP_MAX, uidValide, useUid, useUidsSup } from '../reglages/uid'
 import { FormulaireUid } from './FormulaireUid'
 import { ZoneLog } from '../ui/ZoneLog'
 import { CarteIdentification } from '../vues/VueReglages'
@@ -89,7 +89,93 @@ function CarteUidR() {
         )}
       </div>
       <p className="rf-aide">{t('acces.ou-lire-uid')}</p>
+
+      <AutresUid />
     </Carte>
+  )
+}
+
+/**
+ * LES AUTRES UID (2026-12-20) — chacun ouvre EN PLUS son alliance : la vue combinée. Un UID
+ * R4/R5 (ou en dérogation) y ouvre aussi l'administration.
+ */
+function AutresUid() {
+  const { uid } = useUid()
+  const { uids, ajoute, retire } = useUidsSup()
+  const { comptes } = useAcces()
+  const [saisie, setSaisie] = useState('')
+  const valide = uidValide(saisie)
+  const deja = saisie === uid || uids.includes(saisie)
+  const plein = uids.length >= UIDS_SUP_MAX
+
+  const etatDe = (u: string): { ton: string; texte: string } => {
+    const c = comptes.find((a) => a.etat === 'membre' && a.uid === u)
+    if (c && c.etat === 'membre')
+      return {
+        ton: 'vert',
+        texte: `${c.nomJoueur ? c.nomJoueur + ' · ' : ''}${c.alliance || c.tag || c.cle} · ${libelleRang(c.rang)}`,
+      }
+    return { ton: 'ambre', texte: 'Absent des relevés publiés : aucune alliance ouverte.' }
+  }
+
+  return (
+    <div className="rf-perso">
+      <span className="rf-label">Autres UID · vue combinée</span>
+      <p className="rf-aide" style={{ marginTop: 0, marginBottom: 10 }}>
+        Chaque UID ajouté ouvre aussi son alliance sur le site, avec ses droits (administration
+        s’il y est R4/R5 ou en dérogation). Gardés dans ce navigateur seulement.
+      </p>
+      {uids.length > 0 && (
+        <div className="rf-uids">
+          {uids.map((u) => {
+            const e = etatDe(u)
+            return (
+              <div key={u} className="rf-uid-ligne">
+                <span className={`rf-pastille ${e.ton}`} />
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span className="rf-uid-num">{u}</span>
+                  <span className="rf-membre-sous" dir="auto">
+                    {e.texte}
+                  </span>
+                </span>
+                <button type="button" className="rf-retire" aria-label={`Retirer l’UID ${u}`} title="Retirer" onClick={() => retire(u)}>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <form
+        className="rf-rangee"
+        style={{ marginTop: 10 }}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (valide && !deja && ajoute(saisie)) setSaisie('')
+        }}
+      >
+        <input
+          className="rf-champ"
+          inputMode="numeric"
+          autoComplete="off"
+          aria-label="Ajouter un UID"
+          maxLength={UID_LONGUEUR}
+          placeholder={t('acces.n-chiffres', { n: UID_LONGUEUR })}
+          value={saisie}
+          onChange={(e) => setSaisie(e.target.value.replace(/\D/g, '').slice(0, UID_LONGUEUR))}
+        />
+        <button type="submit" className="rf-bouton" disabled={!valide || deja || plein}>
+          Ajouter
+        </button>
+      </form>
+      {(deja || plein) && saisie && (
+        <p className="rf-aide" style={{ marginTop: 6 }}>
+          {deja ? 'Cet UID est déjà dans la liste.' : `${UIDS_SUP_MAX} UID au plus.`}
+        </p>
+      )}
+    </div>
   )
 }
 

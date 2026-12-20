@@ -28,24 +28,29 @@ import { enregistreDerogations, useAcces, useDerogations } from './Acces'
 import { Carte, IconeEquipe } from '../refonte/briques'
 
 export function CarteDerogations() {
-  const { acces, tout, motDePasse } = useAcces()
+  const { acces, comptes, tout, motDePasse } = useAcces()
   const dons = useSemainesDons()
   const maintenant = useHorloge(30_000)
-  const peutGerer = estR4R5(acces) || tout || motDePasse
+  // Vue combinée : chaque UID R4/R5 gère la liste de son alliance.
+  const gerables = comptes.filter(estR4R5).map((c) => (c.etat === 'membre' ? c.allianceId : ''))
+  const peutGerer = gerables.length > 0 || tout || motDePasse
   // Le super-utilisateur et le mot de passe gèrent TOUTES les alliances : un sélecteur,
   // dont le défaut est l'alliance de leur UID. Un R4/R5 ne gère que la sienne.
   const multi = tout || motDePasse
 
   // L'alliance : celle de l'UID ; à défaut (super-utilisateur, mot de passe), au choix.
+  const gerablesCle = gerables.join(',')
   const alliances = useMemo(
-    () => alliancesDesDocs(dons.donnees).filter((a) => a.allianceId),
-    [dons.donnees],
+    () =>
+      alliancesDesDocs(dons.donnees).filter(
+        (a) => a.allianceId && (multi || gerablesCle.split(',').includes(a.allianceId)),
+      ),
+    [dons.donnees, multi, gerablesCle],
   )
   const [choisie, setChoisie] = useState('')
-  const sienne = acces.etat === 'membre' ? acces.allianceId : ''
-  const allianceId = multi
-    ? choisie || sienne || alliances[0]?.allianceId || ''
-    : sienne
+  const sienne = acces.etat === 'membre' && estR4R5(acces) ? acces.allianceId : gerables[0] ?? ''
+  const allianceId =
+    multi || gerables.includes(choisie) ? choisie || sienne || alliances[0]?.allianceId || '' : sienne
 
   const derog = useDerogations(allianceId)
 
@@ -141,7 +146,7 @@ export function CarteDerogations() {
         puis enregistrer <strong>révoque</strong>.
       </p>
 
-      {multi && alliances.length > 0 && (
+      {(multi || gerables.length > 1) && alliances.length > 0 && (
         <div className="rf-rangee" style={{ marginTop: 14 }}>
           <select className="rf-select" aria-label="Alliance" value={allianceId} onChange={(e) => setChoisie(e.target.value)}>
             {alliances.map((a) => (

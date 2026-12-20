@@ -18,16 +18,32 @@ interface Declaration {
 }
 
 let courante: Declaration | null = null
+/**
+ * Vue combinée (plusieurs UID, 2026-12-20) : l'UID qui administre chaque alliance. Les règles
+ * ne lisent qu'UN UID par session : avant d'écrire pour une alliance, on se déclare avec le
+ * sien. Vide pour le super-utilisateur, qui écrit partout sous son propre UID.
+ */
+let parAlliance: Record<string, { uid: string; dons: string }> = {}
 
 /** Mémorise la déclaration de la session et la pose. Un échec n'est jamais fatal. */
-export function declare(d: Declaration | null): Promise<void> {
+export function declare(
+  d: Declaration | null,
+  alliances: Record<string, { uid: string; dons: string }> = {},
+): Promise<void> {
   courante = d
+  parAlliance = d ? alliances : {}
   return redeclare()
 }
 
-/** Réécrit la déclaration courante, s'il y en a une, et attend la réponse. */
-export async function redeclare(): Promise<void> {
-  const d = courante
+/**
+ * Réécrit la déclaration et attend la réponse. Avec `alliance`, elle porte l'UID qui
+ * administre cette alliance, s'il y en a un ; sinon la déclaration courante.
+ */
+export async function redeclare(alliance?: string): Promise<void> {
+  const base = courante
+  if (!base) return
+  const pour = alliance ? parAlliance[alliance] : undefined
+  const d = pour ? { ...base, ...pour } : base
   if (!d) return
   try {
     await setDoc(doc(firestore(), 'acces', d.authUid), {
