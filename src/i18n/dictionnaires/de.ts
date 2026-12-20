@@ -116,6 +116,15 @@ export const de: Record<Cle, string> = {
   'nav.valider': 'Bestätigen',
 
   'vs.part-alliance': "Anteil der Allianz",
+  'semaine.type-normale': 'Normale Woche',
+  'semaine.type-eco': 'Sparwoche',
+  'semaine.type-push': 'Push-Woche',
+  'semaine.conseil-normale': 'Du kannst normal senden.',
+  'semaine.conseil-eco': 'Die Punktzahl ist auf {n} begrenzt.',
+  'semaine.conseil-push': 'Jetzt ist der Moment zum Senden!',
+  'semaine.plafonne': 'begrenzt',
+  'semaine.plafonne-titre': 'Begrenzt auf {n} — genaue Punktzahl: {exact}',
+  'semaine.points': 'Punkte',
 
   'vs.ecart-premier': "Abstand zu Nr. 1",
 

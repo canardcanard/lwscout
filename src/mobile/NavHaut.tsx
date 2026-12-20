@@ -20,23 +20,17 @@
 import { useCallback, useMemo, useState } from 'react'
 import { datesDe, datesLigue, isoDeLigue, ligueDe, SEMAINES_PAR_LIGUE } from '../data/ligue'
 import { libelleAllianceSuivie, type AllianceSuivie } from '../data/membres'
-import type { ReglageSemaine } from '../data/train'
+import { typeSemaine, type TypeSemaine } from '../data/train'
 import { LANGUES, estLangue, infoLangue, t, type Cle, type Langue } from '../i18n'
 import { Drapeau, useLangueAuto } from '../i18n/Drapeau'
 import { useLangue } from '../i18n/Langue'
-import { useDossier } from '../reglages/train'
+import { useDossierLu } from '../reglages/train'
 import { choisisSemaine } from '../reglages/semaineLigue'
 import { PleinEcran, Roue, type OptionRoue } from './Roue'
 import type { PageConsole } from './selection'
 
-export type TypeSemaine = 'normale' | 'eco' | 'push'
-
-export function typeDeReglage(r: ReglageSemaine | undefined): TypeSemaine {
-  if (!r) return 'normale'
-  if (r.eco !== null && r.eco !== undefined) return 'eco'
-  if (r.modes?.some((m) => m === 'push')) return 'push'
-  return 'normale'
-}
+/** La règle vit dans `data/train.ts` (`typeSemaine`), partagée avec VS et l'accueil. */
+export const typeDeReglage = typeSemaine
 
 const CLE_TYPE: Record<TypeSemaine, Cle> = {
   normale: 'nav.type-normale',
@@ -71,7 +65,7 @@ export function NavHaut({
   const [langues, setLangues] = useState(false)
   const { langue } = useLangue()
   const cle = alliance?.cle ?? ''
-  const dossier = useDossier(cle, ligue)
+  const dossier = useDossierLu(cle, ligue)
   const total = totalLigue && page === 'vs'
   const type = typeDeReglage(dossier.semaines[isoDeLigue(ligue, semaine)])
 
@@ -179,7 +173,7 @@ function ChoixSemaine({
   const [l, setL] = useState(ligue)
   const [s, setS] = useState(semaine)
   const publiees = useMemo(() => semainesDe(cle), [semainesDe, cle])
-  const dossier = useDossier(cle, l)
+  const dossier = useDossierLu(cle, l)
 
   // Changer de ligue pose la roue des semaines sur la dernière semaine publiée de cette
   // ligue, sinon sur la semaine 1 — comme les menus d'ordinateur.

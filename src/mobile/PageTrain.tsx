@@ -37,6 +37,7 @@ import { useCtx } from './selection'
 import { dateDuJour, datesCourtes, entree, plie, reduit, Recherche, Seg, Tete } from './briques'
 import { VideSemaine } from './VideSemaine'
 import { TrainVs } from './TrainVs'
+import { TitreHoraire } from '../ui/TitreHoraire'
 
 /** Les couleurs des classements sur téléphone. */
 export const TYPES: { cle: TypeClassement; lib: string; couleur: string }[] = [
@@ -145,6 +146,7 @@ function Corps({
   sous: Sous
 }) {
   const ctx = useCtx()
+  const { admin } = useAcces()
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
   const { classements, exclus, membres } = useClassements(alliance, ligue, semainesVs)
@@ -187,6 +189,19 @@ function Corps({
                   ))}
                 </div>
               )}
+              <div className="horaires-titres">
+                {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => (
+                  <TitreHoraire
+                    key={h}
+                    alliance={alliance}
+                    ligue={ligue}
+                    horaire={h}
+                    libelle={p.horaires[h] ?? ''}
+                    defaut={t('bureau.horaire', { n: h + 1 })}
+                    modifiable={admin}
+                  />
+                ))}
+              </div>
               <div className="lst">
                 {JOURS_FLOTTE.map((_, j) => {
                   const auj = iso === aujourdhui.semaineIso && String(j + 1) === aujourdhui.jour
@@ -207,25 +222,28 @@ function Corps({
                         </span>
                       </div>
                       <div className="deux">
-                        {Array.from({ length: HORAIRES_FLOTTE }, (_, h) =>
-                          ROLES.map((r) => {
-                            const c = p.cases[cleCase(s, j, h, r.cle)]
-                            const a = c ? attribue(c, classements) : null
-                            return (
-                              <div key={`${h}${r.cle}`} className="poste" style={{ background: c ? fond(c.type) : 'rgba(255,255,255,.05)' }}>
-                                <div className="poste-role">
-                                  {p.horaires[h] || `H${h + 1}`} · {t(`role.${r.cle}` as Cle).toUpperCase()}
-                                </div>
-                                <div className="mono poste-tag" style={{ color: c ? info(c.type).couleur : 'var(--mu)' }}>
-                                  {c ? `${libType(c.type).toUpperCase()}${c.rang !== null ? ` #${c.rang}` : ''}` : '—'}
-                                </div>
-                                <div dir="auto" className="poste-nom" style={a && a.etat !== 'joueur' ? { color: 'var(--mu)' } : undefined}>
-                                  {c && a ? dit(a, c) : t('mobile.non-attribue')}
-                                </div>
-                              </div>
-                            )
-                          }),
-                        )}
+                        {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => (
+                          <div key={h} className="horaire-bloc">
+                            <div className="horaire-nom">{p.horaires[h] || t('bureau.horaire', { n: h + 1 })}</div>
+                            <div className="horaire-postes">
+                              {ROLES.map((r) => {
+                                const c = p.cases[cleCase(s, j, h, r.cle)]
+                                const a = c ? attribue(c, classements) : null
+                                return (
+                                  <div key={r.cle} className="poste" style={{ background: c ? fond(c.type) : 'rgba(255,255,255,.05)' }}>
+                                    <div className="poste-role">{t(`role.${r.cle}` as Cle).toUpperCase()}</div>
+                                    <div className="mono poste-tag" style={{ color: c ? info(c.type).couleur : 'var(--mu)' }}>
+                                      {c ? `${libType(c.type).toUpperCase()}${c.rang !== null ? ` #${c.rang}` : ''}` : '—'}
+                                    </div>
+                                    <div dir="auto" className="poste-nom" style={a && a.etat !== 'joueur' ? { color: 'var(--mu)' } : undefined}>
+                                      {c && a ? dit(a, c) : t('mobile.non-attribue')}
+                                    </div>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   )

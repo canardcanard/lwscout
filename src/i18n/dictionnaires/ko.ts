@@ -111,6 +111,15 @@ export const ko: Record<Cle, string> = {
   'nav.valider': '확인',
 
   'vs.part-alliance': "연맹 내 비중",
+  'semaine.type-normale': '일반 주간',
+  'semaine.type-eco': '절약 주간',
+  'semaine.type-push': '푸시 주간',
+  'semaine.conseil-normale': '평소처럼 보내도 됩니다.',
+  'semaine.conseil-eco': '점수는 {n}(으)로 제한됩니다.',
+  'semaine.conseil-push': '지금 보낼 때입니다!',
+  'semaine.plafonne': '제한됨',
+  'semaine.plafonne-titre': '{n}(으)로 제한 — 정확한 점수: {exact}',
+  'semaine.points': '포인트',
 
   'vs.ecart-premier': "1위와의 차이",
 

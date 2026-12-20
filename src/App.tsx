@@ -43,6 +43,7 @@ import { emulateurFirestore } from './data/firebase'
 import { ContexteMobile } from './ui/ContexteMobile'
 import { AppMobile } from './mobile/AppMobile'
 import { AppBureau } from './bureau/AppBureau'
+import { PageAnnexe } from './mobile/PageAnnexe'
 import { useBots, useHorloge } from './data/hooks'
 import { battementFrais, SEUIL_MUET_MS } from './data/format'
 import {
@@ -112,6 +113,14 @@ export function App() {
   // Bot et Réglages gardent la mise en page d'ordinateur, adaptée par la CSS.
   // Sur ordinateur et tablette, la console `bureau/AppBureau.tsx` pour les mêmes quatre pages.
   const telephone = useTelephone()
+  // Bot et Réglages ont rejoint la refonte (2026-12-20) : même console, mêmes cartes.
+  if (cle === 'bot' || cle === 'reglages')
+    return (
+      <FournisseurAcces>
+        {telephone ? <PageAnnexe page={cle} /> : <AppBureau page={cle} />}
+        <Toasts />
+      </FournisseurAcces>
+    )
   if (cle === 'vs' || cle === 'dons' || cle === 'puissance' || cle === 'train')
     return (
       <FournisseurAcces>
@@ -143,11 +152,10 @@ export function App() {
             <MenuLangue />
             <BadgeAcces />
             <EtatSource />
-            <TeteBot actif={cle === 'bot'} />
+            <TeteBot actif={false} />
             <a
               href="#reglages"
               className="icone-nav"
-              aria-current={cle === 'reglages' ? 'page' : undefined}
               aria-label={t('page.reglages')}
               title={t('app.reglages-titre')}
             >

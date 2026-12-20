@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   OBJECTIFS_DEFAUT,
+  plafonne,
+  typeSemaine,
   gabaritT1,
   lignesTrainVs,
   lisCsv,
@@ -192,5 +194,20 @@ describe('le gabarit T1', () => {
       ['Joueur', 'T1'],
       ['Zoé', '1 000'],
     ])
+  })
+})
+
+describe('typeSemaine et plafonne (2026-12-20)', () => {
+  it('le plafond prime, puis un jour Push, sinon Normale', () => {
+    const r = reglageVide()
+    expect(typeSemaine(r)).toBe('normale')
+    expect(typeSemaine({ ...r, modes: ['normal', 'push', 'normal', 'normal', 'normal', 'normal'] })).toBe('push')
+    expect(typeSemaine({ ...r, eco: 100_000_000, modes: ['push', 'push', 'push', 'push', 'push', 'push'] })).toBe('eco')
+    expect(typeSemaine(null)).toBe('normale')
+  })
+  it('plafonne garde le score exact à côté du score affiché', () => {
+    expect(plafonne(259_466_316, 100_000_000)).toEqual({ affiche: 100_000_000, exact: 259_466_316, plafonne: true })
+    expect(plafonne(80_000_000, 100_000_000)).toEqual({ affiche: 80_000_000, exact: 80_000_000, plafonne: false })
+    expect(plafonne(80_000_000, null).plafonne).toBe(false)
   })
 })

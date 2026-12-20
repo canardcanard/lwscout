@@ -115,6 +115,15 @@ export const vi: Record<Cle, string> = {
   'nav.valider': 'Xác nhận',
 
   'vs.part-alliance': "Tỷ lệ trong liên minh",
+  'semaine.type-normale': 'Tuần thường',
+  'semaine.type-eco': 'Tuần tiết kiệm',
+  'semaine.type-push': 'Tuần Push',
+  'semaine.conseil-normale': 'Bạn có thể gửi bình thường.',
+  'semaine.conseil-eco': 'Điểm bị giới hạn ở {n}.',
+  'semaine.conseil-push': 'Đây là lúc để gửi!',
+  'semaine.plafonne': 'giới hạn',
+  'semaine.plafonne-titre': 'Giới hạn ở {n} — điểm chính xác: {exact}',
+  'semaine.points': 'Điểm',
 
   'vs.ecart-premier': "Cách hạng 1",
 

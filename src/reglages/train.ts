@@ -20,7 +20,7 @@
  * Un stockage refusé ne lève jamais : le brouillon vaut alors pour la session.
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { expliqueErreur } from '../data/sourceFirestore'
 import { redeclare } from '../data/declaration'
 import { projetFirebase } from '../data/firebase'
@@ -85,6 +85,76 @@ const abonne = (f: () => void) => {
 
 const cleDe = (alliance: string, ligue: number) => `${alliance}|${ligue}`
 
+// ──────────────────────────────────────────── les horaires, propres à l'ALLIANCE
+
+/*
+ * LES DEUX HORAIRES DE LA FLOTTE APPARTIENNENT À L'ALLIANCE, PAS À LA LIGUE (demande
+ * d'Anthony, 2026-12-20 : « modifiable, non lié à la semaine mais à l'alliance »).
+ *
+ * Le document Firestore reste celui d'une ligue (`train/<alliance>_S<ligue>`, et ses règles
+ * figent `trains.horaires`) : on n'ajoute donc AUCUN champ. Les libellés vivent ici, une
+ * entrée par alliance datée de sa dernière modification ; chaque dossier qu'on enregistre
+ * les emporte, et à la lecture d'un dossier plus récent que notre entrée, ce sont les siens
+ * qui l'emportent. Le libellé le plus récent de l'alliance gagne, quelle que soit la ligue.
+ */
+const CLE_HORAIRES = 'lwscout.train.horaires.v1'
+
+interface HorairesAlliance {
+  horaires: string[]
+  at: number
+}
+
+function lisHoraires(): Record<string, HorairesAlliance> {
+  try {
+    const brut = window.localStorage.getItem(CLE_HORAIRES)
+    return brut ? (JSON.parse(brut) as Record<string, HorairesAlliance>) : {}
+  } catch {
+    return {}
+  }
+}
+
+let horairesParAlliance: Record<string, HorairesAlliance> =
+  typeof window === 'undefined' ? {} : lisHoraires()
+
+function publieHoraires(suivant: Record<string, HorairesAlliance>) {
+  horairesParAlliance = suivant
+  try {
+    window.localStorage.setItem(CLE_HORAIRES, JSON.stringify(suivant))
+  } catch {
+    /* la session seule */
+  }
+  for (const f of abonnes) f()
+}
+
+const vides = (h: string[] | undefined) => !h || h.every((x) => !x)
+
+/** Les deux libellés de l'alliance : les siens, sinon ceux du dossier le plus récent. */
+export function horairesAlliance(alliance: string): string[] {
+  const propre = horairesParAlliance[alliance]
+  if (propre) return [0, 1].map((i) => propre.horaires[i] ?? '')
+  const voisin = Object.entries(etat)
+    .filter(([k, e]) => k.startsWith(`${alliance}|`) && !vides(e.brouillon.trains?.horaires))
+    .sort(([, a], [, b]) => Math.max(b.enregistreAt ?? 0, b.modifieAt) - Math.max(a.enregistreAt ?? 0, a.modifieAt))[0]
+  const h = voisin?.[1].brouillon.trains?.horaires ?? []
+  return [0, 1].map((i) => h[i] ?? '')
+}
+
+/** Adopte les libellés d'un dossier lu en base, s'il est plus récent que les nôtres. */
+function adopteHoraires(alliance: string, dossier: DossierLigue, at: number | null) {
+  const h = dossier.trains?.horaires
+  if (vides(h) || at === null) return
+  const actuel = horairesParAlliance[alliance]
+  if (actuel && actuel.at >= at) return
+  publieHoraires({ ...horairesParAlliance, [alliance]: { horaires: [0, 1].map((i) => h![i] ?? ''), at } })
+}
+
+export function useHorairesAlliance(alliance: string): string[] {
+  const propre = useSyncExternalStore(abonne, () => horairesParAlliance[alliance])
+  const tout = useSyncExternalStore(abonne, () => etat)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => horairesAlliance(alliance), [alliance, propre, tout])
+}
+
 /** Un dossier neuf : les objectifs repris du dossier le plus récent de l'alliance. */
 function dossierNeuf(alliance: string): DossierLigue {
   const voisins = Object.entries(etat)
@@ -123,7 +193,13 @@ function modifie(alliance: string, ligue: number, f: (d: DossierLigue) => Dossie
 export function useDossier(alliance: string, ligue: number): DossierLigue {
   const e = useSyncExternalStore(abonne, () => entreeDe(alliance, ligue))
   const [neuf] = useState(() => dossierNeuf(alliance))
-  return e?.brouillon ?? neuf
+  const horaires = useHorairesAlliance(alliance)
+  const d = e?.brouillon ?? neuf
+  // Les libellés des horaires sont ceux de l'ALLIANCE, quelle que soit la ligue ouverte.
+  return useMemo(
+    () => ({ ...d, trains: { ...(d.trains ?? parametrageVide()), horaires } }),
+    [d, horaires],
+  )
 }
 
 export function useReglageSemaine(alliance: string, ligue: number, iso: string): ReglageSemaine {
@@ -181,14 +257,20 @@ export const basculeDerogation = (
     return { ...r, derogations: { ...r.derogations, [uid]: cases } }
   })
 
-/** Le libellé d'un des deux horaires de la flotte. */
-export const fixeHoraire = (alliance: string, ligue: number, horaire: number, texte: string) =>
+/**
+ * Le libellé d'un des deux horaires de la flotte — pour TOUTE l'alliance. Le dossier de la
+ * ligue ouverte passe en brouillon : c'est lui qui portera les libellés au prochain
+ * « Enregistrer ».
+ */
+export function fixeHoraire(alliance: string, ligue: number, horaire: number, texte: string) {
+  const horaires = horairesAlliance(alliance)
+  horaires[horaire] = texte.slice(0, 20)
+  publieHoraires({ ...horairesParAlliance, [alliance]: { horaires, at: Date.now() } })
   modifie(alliance, ligue, (d) => {
     const t = d.trains ?? parametrageVide()
-    const horaires = [...t.horaires]
-    horaires[horaire] = texte.slice(0, 20)
-    return { ...d, trains: { ...t, horaires } }
+    return { ...d, trains: { ...t, horaires: [...horaires] } }
   })
+}
 
 /** Remplace TOUTES les cases de la flotte (le bouton « Appliquer le modèle »). */
 export const fixeCases = (alliance: string, ligue: number, cases: Record<string, CaseTrain>) =>
@@ -243,15 +325,12 @@ function erreurEcriture(err: unknown): string {
 const dejaLus = new Set<string>()
 
 /**
- * L'ÉTAT DE LA SAUVEGARDE D'UN DOSSIER, et les deux gestes : enregistrer, annuler.
- *
- * `resultats` est demandé au moment d'enregistrer (le tableau calculé des semaines de la
- * ligue) : ils partent avec les réglages, pour qu'une autre page puisse les relire sans
- * refaire le calcul.
+ * LIT LE DOSSIER ENREGISTRÉ d'une ligue, une fois par visite. Sert à `useSauvegarde` et aux
+ * pages qui ne font que LIRE le réglage (VS, accueil) : sans elle, un membre qui n'est pas
+ * admin n'aurait jamais vu le plafond de la semaine.
  */
-export function useSauvegarde(alliance: string, ligue: number) {
+function useLectureDossier(alliance: string, ligue: number): [EtatSauvegarde, (e: EtatSauvegarde) => void] {
   const k = cleDe(alliance, ligue)
-  const e = useSyncExternalStore(abonne, () => etat[k])
   const [statut, setStatut] = useState<EtatSauvegarde>(
     dejaLus.has(k) ? { etat: 'pret' } : { etat: 'lecture' },
   )
@@ -266,7 +345,8 @@ export function useSauvegarde(alliance: string, ligue: number) {
     lisDossier(alliance, ligue)
       .then((lu) => {
         dejaLus.add(k)
-        if (!vivant) return
+        if (lu) adopteHoraires(alliance, lu.dossier, lu.enregistreAt)
+        if (!vivant && !lu) return
         if (lu) {
           const actuel = etat[k]
           publie({
@@ -282,7 +362,7 @@ export function useSauvegarde(alliance: string, ligue: number) {
                 },
           })
         }
-        setStatut({ etat: 'pret' })
+        if (vivant) setStatut({ etat: 'pret' })
       })
       .catch((err) => {
         if (!vivant) return
@@ -300,9 +380,40 @@ export function useSauvegarde(alliance: string, ligue: number) {
     }
   }, [alliance, ligue, k])
 
+  return [statut, setStatut]
+}
+
+/** Le dossier entier d'une ligue, en LECTURE SEULE, après lecture du dossier enregistré. */
+export function useDossierLu(alliance: string, ligue: number): DossierLigue {
+  useLectureDossier(alliance, ligue)
+  return useDossier(alliance, ligue)
+}
+
+/** Le réglage d'une semaine, en LECTURE SEULE, après lecture du dossier enregistré. */
+export function useReglageSemaineLu(alliance: string, ligue: number, iso: string): ReglageSemaine {
+  return useDossierLu(alliance, ligue).semaines[iso] ?? REGLAGE_VIDE
+}
+
+/**
+ * L'ÉTAT DE LA SAUVEGARDE D'UN DOSSIER, et les deux gestes : enregistrer, annuler.
+ *
+ * `resultats` est demandé au moment d'enregistrer (le tableau calculé des semaines de la
+ * ligue) : ils partent avec les réglages, pour qu'une autre page puisse les relire sans
+ * refaire le calcul.
+ */
+export function useSauvegarde(alliance: string, ligue: number) {
+  const k = cleDe(alliance, ligue)
+  const e = useSyncExternalStore(abonne, () => etat[k])
+  const [statut, setStatut] = useLectureDossier(alliance, ligue)
+
   const enregistre = useCallback(
     async (resultats: ResultatsLigue): Promise<boolean> => {
-      const brouillon = etat[k]?.brouillon ?? dossierNeuf(alliance)
+      const brut = etat[k]?.brouillon ?? dossierNeuf(alliance)
+      // Le dossier enregistré emporte les libellés de l'alliance, pas ceux de sa ligue.
+      const brouillon: DossierLigue = {
+        ...brut,
+        trains: { ...(brut.trains ?? parametrageVide()), horaires: horairesAlliance(alliance) },
+      }
       setStatut({ etat: 'enregistrement' })
       try {
         await redeclare()
@@ -314,7 +425,7 @@ export function useSauvegarde(alliance: string, ligue: number) {
             brouillon,
             base: brouillon,
             // Une saisie arrivée PENDANT l'écriture reste à enregistrer.
-            sale: Boolean(actuel && actuel.brouillon !== brouillon),
+            sale: Boolean(actuel && actuel.brouillon !== brut),
             enregistreAt: Date.now(),
             modifieAt: actuel?.modifieAt ?? Date.now(),
           },

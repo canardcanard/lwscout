@@ -55,6 +55,29 @@ export const reglageVide = (): ReglageSemaine => ({
   derogations: {},
 })
 
+/**
+ * LE TYPE DE LA SEMAINE, lu dans son réglage (demande d'Anthony du 2026-12-20) :
+ *   • **Économique** dès qu'un plafond de semaine est posé (`eco` non nul) — il prime,
+ *     parce que c'est lui qui borne ce que chaque joueur peut encore marquer ;
+ *   • sinon **Push** dès qu'au moins un jour est en mode Push ;
+ *   • sinon **Normale**.
+ * Partagé par la page VS (la carte jaune), l'accueil et le sélecteur de semaine.
+ */
+export type TypeSemaine = 'normale' | 'eco' | 'push'
+
+export function typeSemaine(reglage: ReglageSemaine | null | undefined): TypeSemaine {
+  if (!reglage) return 'normale'
+  if (reglage.eco !== null) return 'eco'
+  if (reglage.modes.some((m) => m === 'push')) return 'push'
+  return 'normale'
+}
+
+/** Un score de semaine passé au plafond : `affiche` ≤ plafond, `exact` toujours le brut. */
+export function plafonne(exact: number, plafond: number | null): { affiche: number; exact: number; plafonne: boolean } {
+  const affiche = plafond === null ? exact : Math.min(exact, plafond)
+  return { affiche, exact, plafonne: affiche < exact }
+}
+
 /** L'objectif d'un jour (index 0 = lundi). Case vide : `null`. */
 export const objectifDuJour = (objectifs: (number | null)[], i: number): number | null =>
   i < JOURS_OBJECTIF ? (objectifs[i] ?? null) : null

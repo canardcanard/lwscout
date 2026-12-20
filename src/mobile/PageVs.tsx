@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import './classement.css'
 import { duree, nombre } from '../data/format'
 import { useSemainesVs } from '../data/hooks'
 import { libelleLigue } from '../data/ligue'
@@ -21,6 +22,7 @@ import {
   classement,
   cleAlliance,
   libelleJour,
+  nomJour,
   releveDe,
   releveVide,
   type CleJour,
@@ -29,6 +31,9 @@ import {
 import { formatDate, t } from '../i18n'
 import { useCtx } from './selection'
 import { entree, plie, pousse, Recherche, reduit, Seg, Tete, useCompte } from './briques'
+import { useDefilementBorne } from './defilement'
+import { useReglageSemaineLu } from '../reglages/train'
+import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
 import { VideSemaine } from './VideSemaine'
 import { TotalLigue } from './TotalLigue'
 
@@ -103,6 +108,11 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const puces = useRef<HTMLDivElement>(null)
   const verrou = useRef(false)
   const minuterie = useRef(0)
+  const ancre = useRef<HTMLDivElement>(null)
+  const section = useRef<HTMLDivElement>(null)
+  const liste = useRef<HTMLDivElement>(null)
+  useDefilementBorne(ancre, section, liste)
+  const reglage = useReglageSemaineLu(ctx.cle, ctx.ligue, semaine.semaineIso)
 
   const jours = useMemo(
     () =>
@@ -189,13 +199,24 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   const coteActif: Cote = cotes.some(([c]) => c === cote) ? cote : 'A'
   const aid = coteActif === 'W' ? aidA : coteActif === 'G' ? aidB : ''
   const complet = classement(ici.releve, aid)
-  const max = Math.max(1, ...complet.map((j) => j.score))
   const f = plie(q.trim())
   const lignes = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const totalDe = (a: string) => (a === aidA ? ici.a?.total : a === aidB ? ici.b?.total : 0) || ici.releve?.somme || 1
+  // Le plafond de la semaine ne touche que le TOTAL de la semaine (un jour se lit brut),
+  // et seulement NOTRE alliance : c'est notre règle, pas celle d'en face.
+  const surTotal = jour === VS_TOTAL
+  const plafond = surTotal ? reglage.eco : null
+  /** Les six jours d'un joueur : ses points et sa part du total de son alliance ce jour-là. */
+  const joursDe = (uid: string, allianceId: string) =>
+    jours.slice(0, VS_JOURS).map((j) => {
+      const moi = j.vide ? undefined : j.releve?.joueurs.find((x) => x.uid === uid)
+      const tot = alliancesDuReleve(j.releve).find((a) => a.alliance_id === allianceId)?.total ?? 0
+      return { cle: j.cle, vide: j.vide, score: j.vide ? null : (moi?.score ?? 0), part: moi && tot ? moi.score / tot : null }
+    })
 
   return (
     <div className="pile">
+      <AlerteSemaine reglage={reglage} />
       <div className="scr chips chips-jours" role="group" aria-label={t('vs.jour-du-duel')} ref={puces}>
         {jours.map((j, k) => (
           <button
@@ -286,7 +307,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
         })}
       </div>
 
-      <div className="card" style={{ padding: '16px 20px 12px' }}>
+      <div className="card" ref={ancre} style={{ padding: '16px 20px 12px' }}>
         <div className="disp" style={{ fontWeight: 600, fontSize: 16 }}>
           {t('vs.pouls')}
         </div>
@@ -316,121 +337,98 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
         </div>
       </div>
 
-      <div className="pile12">
-        {cotes.length >= 2 && (
-          <Seg<Cote>
-            label={t('commun.alliance')}
-            options={cotes}
-            valeur={coteActif}
-            surChoix={(c) => {
-              setCote(c)
-              setOuvert('')
-              setEpLocal((e) => e + 1)
-            }}
-          />
-        )}
-        <Recherche valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
-        <div className="ligne-compte">
-          <span>
-            {complet.length ? t('vs.n-joueurs', { n: nombre(complet.length) }) : ''}
-          </span>
-          <span>{t('mobile.touchez-detail')}</span>
+      <div className="cl-section" ref={section}>
+        <div className="cl-outils">
+          {cotes.length >= 2 && (
+            <Seg<Cote>
+              label={t('commun.alliance')}
+              options={cotes}
+              valeur={coteActif}
+              surChoix={(c) => {
+                setCote(c)
+                setOuvert('')
+                setEpLocal((e) => e + 1)
+              }}
+            />
+          )}
+          <Recherche valeur={q} surSaisie={setQ} libelle={t('vs.rechercher')} />
         </div>
-      </div>
-
-      <div className="lst">
-        {lignes.map((j, k) => {
-          const nous = Boolean(aidA) && j.alliance_id === aidA
-          const cleL = `${j.uid}|${j.alliance_id}`
-          const est = ouvert === cleL
-          const medaille = j.rang <= 3
-          const couleur = nous ? 'var(--ac)' : 'var(--rv)'
-          return (
-            <div key={`${cleL}|${ep}`} style={entree(actif, ep, Math.min(k, 12) * 45)}>
-              <button
-                type="button"
-                className="row"
-                aria-expanded={est}
-                onClick={() => setOuvert(est ? '' : cleL)}
-                style={{
-                  borderColor: est ? couleur : 'var(--ln)',
-                  background: nous ? 'color-mix(in srgb,var(--ac) 6%,rgba(255,255,255,.04))' : 'rgba(255,255,255,.045)',
-                }}
+        <div className="ligne-compte">
+          <span>{complet.length ? t('vs.n-joueurs', { n: nombre(complet.length) }) : ''}</span>
+          {surTotal && <span>{t('mobile.touchez-detail')}</span>}
+        </div>
+        <div className="cl-entete" aria-hidden="true">
+          <span>#</span>
+          <span>{t('col.joueur')}</span>
+          <span>{t('commun.alliance')}</span>
+          <span>%</span>
+          <span>{t('semaine.points')}</span>
+        </div>
+        <div className="cl-liste" ref={liste}>
+          {lignes.map((j, k) => {
+            const nous = Boolean(aidA) && j.alliance_id === aidA
+            const cleL = `${j.uid}|${j.alliance_id}`
+            const est = surTotal && ouvert === cleL
+            const medaille = j.rang <= 3
+            const couleur = nous ? 'var(--ac)' : 'var(--rv)'
+            const cellules = (
+              <>
+                <span className="cl-rang">{medaille ? <span className={`medal m${j.rang}`}>{j.rang}</span> : j.rang}</span>
+                <span className="cl-nom" dir="auto">
+                  {j.nom}
+                </span>
+                <span className="cl-tag" style={{ background: `color-mix(in srgb,${couleur} 16%,transparent)`, color: couleur }}>
+                  {j.tag || '—'}
+                </span>
+                <span className="cl-part mono">{pct(j.score / totalDe(j.alliance_id))}</span>
+                <ValeurPlafonnee className="cl-pts mono" exact={j.score} plafond={nous ? plafond : null} mention={false} />
+              </>
+            )
+            return (
+              <div
+                key={`${cleL}|${ep}`}
+                className={`cl-carte${nous ? ' nous' : ''}${est ? ' ouvert' : ''}`}
+                style={entree(actif, ep, Math.min(k, 12) * 30)}
               >
-                <div className="ligne-vs">
-                  <span
-                    className={medaille ? `medal m${j.rang}` : 'mono'}
-                    style={medaille ? undefined : { color: 'var(--mu)', fontSize: 15, textAlign: 'center' }}
-                  >
-                    {j.rang}
-                  </span>
-                  <div style={{ minWidth: 0 }}>
-                    <div dir="auto" style={{ fontWeight: 600, fontSize: 16, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {j.nom}
-                    </div>
-                    <span
-                      className="chip"
-                      style={{
-                        marginTop: 4,
-                        height: 20,
-                        fontSize: 11,
-                        background: `color-mix(in srgb,${couleur} ${nous ? 16 : 18}%,transparent)`,
-                        color: couleur,
-                      }}
-                    >
-                      {j.tag || '—'}
-                    </span>
-                  </div>
-                  <div className="mono" style={{ fontSize: 17, fontWeight: 600, textAlign: 'right' }}>
-                    {nombre(j.score)}
-                  </div>
-                </div>
-                <div style={{ height: 5, background: 'rgba(255,255,255,.06)' }}>
-                  <div
-                    className="bar gx"
-                    style={{
-                      height: '100%',
-                      borderRadius: '0 99px 99px 0',
-                      width: `${Math.min(100, (j.score / max) * 100)}%`,
-                      background: couleur,
-                      animation: pousse(actif, ep, Math.min(k, 12) * 45),
-                    }}
-                  />
-                </div>
-                <div className={`xp${est ? ' open' : ''}`}>
-                  <div>
-                    <div className="details-deux">
+                {surTotal ? (
+                  <>
+                    <button type="button" className="cl-ligne" aria-expanded={est} onClick={() => setOuvert(est ? '' : cleL)}>
+                      {cellules}
+                    </button>
+                    <div className={`xp${est ? ' open' : ''}`}>
                       <div>
-                        <div>{t('vs.part-alliance')}</div>
-                        <div className="mono">{pct(j.score / totalDe(j.alliance_id))}</div>
-                      </div>
-                      <div>
-                        <div>{t('vs.ecart-premier')}</div>
-                        <div className="mono">{j.score >= max ? '—' : `−${nombre(max - j.score)}`}</div>
+                        {est && (
+                          <div className="cl-detail">
+                            {joursDe(j.uid, j.alliance_id).map((d) => (
+                              <div key={d.cle} className="cl-jour">
+                                <span>{nomJour(d.cle)}</span>
+                                <span className="mono">{d.part === null ? '—' : pct(d.part)}</span>
+                                <span className="mono">{d.score === null ? '—' : nombre(d.score)}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
-                  </div>
-                </div>
-              </button>
-            </div>
-          )
-        })}
-        {lignes.length === 0 && q.trim() !== '' && (
-          <div style={{ padding: '32px 0', textAlign: 'center', color: 'var(--mu)', fontSize: 15 }}>
-            {t('vs.aucun-resultat', { q })}
+                  </>
+                ) : (
+                  <div className="cl-ligne">{cellules}</div>
+                )}
+              </div>
+            )
+          })}
+          {lignes.length === 0 && q.trim() !== '' && <div className="cl-vide">{t('vs.aucun-resultat', { q })}</div>}
+          <div className="pied" style={{ marginTop: 8 }}>
+            {semaine.id} · {libelleLigue(semaine.semaineIso)} · {t('mobile.serveur', { n: semaine.royaume || '—' })}
+            <br />
+            {semaine.publieAt
+              ? t('mobile.publie', {
+                  date: formatDate(new Date(semaine.publieAt), { day: '2-digit', month: '2-digit' }),
+                  heure: formatDate(new Date(semaine.publieAt), { hour: '2-digit', minute: '2-digit' }),
+                })
+              : t('vs.date-absente')}
           </div>
-        )}
-      </div>
-
-      <div className="pied">
-        {semaine.id} · {libelleLigue(semaine.semaineIso)} · {t('mobile.serveur', { n: semaine.royaume || '—' })}
-        <br />
-        {semaine.publieAt
-          ? t('mobile.publie', {
-              date: formatDate(new Date(semaine.publieAt), { day: '2-digit', month: '2-digit' }),
-              heure: formatDate(new Date(semaine.publieAt), { hour: '2-digit', minute: '2-digit' }),
-            })
-          : t('vs.date-absente')}
+        </div>
       </div>
     </div>
   )
