@@ -31,6 +31,7 @@ export const pt: Record<Cle, string> = {
   'accueil.objectif-reste': "Meta do dia: {fait} de {obj}.",
   'accueil.train-pas-planifie': "Nenhum trem programado para esta liga ainda.",
   'accueil.train-prochain': "Seu próximo trem será em {quand}",
+  'accueil.prochain-train': "Próximo trem",
   'accueil.date-heure': "{date} às {heure}",
   'accueil.date-horaire': "{date}, horário {n}",
   'accueil.train-deja': "Você já teve seu trem nesta liga.",

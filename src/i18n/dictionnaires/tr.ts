@@ -31,6 +31,7 @@ export const tr: Record<Cle, string> = {
   'accueil.objectif-reste': "Günün hedefi: {fait} / {obj}.",
   'accueil.train-pas-planifie': "Bu lig için henüz tren planlanmadı.",
   'accueil.train-prochain': "Sonraki trenin: {quand}",
+  'accueil.prochain-train': "Sonraki tren",
   'accueil.date-heure': "{date} {heure}",
   'accueil.date-horaire': "{date}, {n}. saat",
   'accueil.train-deja': "Bu ligde trenini zaten aldın.",

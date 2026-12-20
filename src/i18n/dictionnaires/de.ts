@@ -31,6 +31,7 @@ export const de: Record<Cle, string> = {
   'accueil.objectif-reste': "Tagesziel: {fait} von {obj}.",
   'accueil.train-pas-planifie': "Für diese Liga ist noch kein Zug geplant.",
   'accueil.train-prochain': "Dein nächster Zug ist am {quand}",
+  'accueil.prochain-train': "Nächster Zug",
   'accueil.date-heure': "{date} um {heure}",
   'accueil.date-horaire': "{date}, Zeitfenster {n}",
   'accueil.train-deja': "Du hattest deinen Zug in dieser Liga schon.",

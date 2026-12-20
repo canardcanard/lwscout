@@ -18,7 +18,7 @@
 .acc-sous{ margin: 0; font-size: 15px; color: var(--mu); }
 
 .acc-grille{ display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-@media (min-width: 760px){ .acc-grille{ grid-template-columns: 1fr 1fr; } .acc-grille > :last-child{ grid-column: 1 / -1; } }
+@media (min-width: 760px){ .acc-grille{ grid-template-columns: 1fr 1fr; align-items: stretch; } .acc-grille > :last-child{ grid-column: 1 / -1; } }
 @media (min-width: 1180px){ .acc-grille{ grid-template-columns: 1.15fr 1fr 1fr; } .acc-grille > :last-child{ grid-column: auto; } }
 
 .acc-carte{ padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -52,33 +52,35 @@
 .acc-objectif.ok{ color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, transparent); }
 
 /* Train */
-.acc-prochain{ display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.05); }
+.acc-prochain{ position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; border-radius: 14px; background: rgba(255,255,255,.05); }
 .acc-phrase{ margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
 .acc-role{ display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; vertical-align: 2px; color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, transparent); }
-.acc-rappels{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.acc-bouton{ display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ln) !important; background: rgba(255,255,255,.07) !important; font-size: 14px; font-weight: 600; color: var(--tx); text-decoration: none; transition: background .2s, transform .15s; }
-.acc-bouton:hover{ background: rgba(255,255,255,.12) !important; }
-.acc-bouton:active{ transform: scale(.96); }
-.acc-note{ font-size: 12px; color: var(--mu); }
+.acc-rappels{ position: absolute; top: 6px; right: 6px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.acc-icones{ display: flex; gap: 2px; }
+.acc-icone{ display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; color: var(--ac); background: none; border: 0; cursor: pointer; transition: background .2s, transform .15s; }
+.acc-icone:hover{ background: rgba(255,255,255,.08); }
+.acc-icone:active{ transform: scale(.9); }
+.acc-prochain .acc-phrase{ padding-right: 8px; }
+.acc-note{ max-width: 180px; text-align: right; font-size: 11px; color: var(--mu); }
 
-.acc-trains{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px; }
-.acc-train{ display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; border: 1px solid var(--ln); background: rgba(255,255,255,.035); }
-.acc-heure{ font-size: 16px; font-weight: 700; }
-.acc-poste{ display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.acc-trains{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.acc-train{ display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; row-gap: 2px; padding: 8px 12px; border-radius: 14px; border: 1px solid var(--ln); background: rgba(255,255,255,.035); }
+.acc-heure{ grid-row: span 2; font-size: 15px; font-weight: 700; }
+.acc-poste{ display: flex; justify-content: space-between; gap: 10px; font-size: 13px; line-height: 1.35; }
 .acc-poste-role{ color: var(--mu); flex: none; }
 .acc-poste-nom{ font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-poste-nom.moi{ color: var(--ac); }
 
 /* Événements */
 .acc-chantier{ background: color-mix(in srgb, var(--jaune) 16%, transparent); color: var(--jaune); }
-.acc-evs{ display: flex; gap: 10px; overflow-x: auto; padding-bottom: 2px; opacity: .8; scrollbar-width: none; }
-.acc-evs::-webkit-scrollbar{ display: none; }
-.acc-ev{ flex: 0 0 auto; min-width: 124px; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--ln); background: rgba(255,255,255,.035); }
+.acc-evs{ display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; opacity: .8; }
+@media (min-width: 760px){ .acc-carte-evs .acc-carte-corps{ flex: 1; min-height: 0; } .acc-carte-evs .acc-evs{ flex: 1; } }
+.acc-ev{ flex: none; padding: 10px 14px; border-radius: 14px; border: 1px dashed var(--ln); background: rgba(255,255,255,.035); }
 .acc-ev-heure{ font-size: 16px; font-weight: 700; }
-.acc-ev-nom{ margin-top: 4px; font-size: 14px; color: var(--mu); }
+.acc-ev-nom{ margin-top: 2px; font-size: 14px; color: var(--mu); }
 
 /* Vers les détails */
-.acc-details{ align-self: center; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 16px; border-radius: 14px; color: var(--mu); font-size: 13px; font-weight: 600; text-decoration: none; transition: color .2s; }
+.acc-details{ align-self: center; margin-top: 18px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 16px; border-radius: 14px; color: var(--mu); font-size: 13px; font-weight: 600; text-decoration: none; transition: color .2s; }
 .acc-details:hover{ color: var(--tx); }
 .acc-details svg{ animation: acc-rebond 2.4s ease-in-out infinite; }
 @keyframes acc-rebond{ 50%{ transform: translateY(3px); } }

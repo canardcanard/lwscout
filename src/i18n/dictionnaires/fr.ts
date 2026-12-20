@@ -40,6 +40,7 @@ export const fr = {
   'accueil.objectif-reste': "Objectif du jour : {fait} sur {obj}.",
   'accueil.train-pas-planifie': "Aucun train n’est encore programmé pour cette ligue.",
   'accueil.train-prochain': "Ton prochain train sera le {quand}",
+  'accueil.prochain-train': "Prochain train",
   'accueil.date-heure': "{date} à {heure}",
   'accueil.date-horaire': "{date}, horaire {n}",
   'accueil.train-deja': "Tu as déjà eu ton train cette ligue.",

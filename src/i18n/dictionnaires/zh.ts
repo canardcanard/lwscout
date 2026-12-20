@@ -31,6 +31,7 @@ export const zh: Record<Cle, string> = {
   'accueil.objectif-reste': "今日目標：{fait} / {obj}。",
   'accueil.train-pas-planifie': "本聯賽尚未安排火車。",
   'accueil.train-prochain': "你的下一班火車：{quand}",
+  'accueil.prochain-train': "下一班火車",
   'accueil.date-heure': "{date} {heure}",
   'accueil.date-horaire': "{date}，第 {n} 班",
   'accueil.train-deja': "本聯賽你已經搭過火車了。",

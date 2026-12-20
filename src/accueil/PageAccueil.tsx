@@ -127,8 +127,10 @@ function Carte({
   icone,
   coin,
   pied,
+  classe = '',
   children,
 }: {
+  classe?: string
   titre: string
   icone: ReactNode
   coin?: ReactNode
@@ -136,7 +138,7 @@ function Carte({
   children: ReactNode
 }) {
   return (
-    <section className="card acc-carte" aria-label={titre}>
+    <section className={`card acc-carte ${classe}`} aria-label={titre}>
       <div className="acc-carte-tete">
         <span className="acc-carte-icone" aria-hidden="true">
           {icone}
@@ -294,18 +296,17 @@ function CarteTrain({
       }
     >
       <div className="acc-prochain">
+        <div className="acc-etiquette">{t('accueil.prochain-train')}</div>
+        {uid && !vide && prochain.etat === 'prochain' && <Rappel creneau={prochain.creneau} maintenant={maintenant} />}
         {!uid ? (
           <LienUid />
         ) : vide ? (
           <p className="acc-muet">{t('accueil.train-pas-planifie')}</p>
         ) : prochain.etat === 'prochain' ? (
-          <>
-            <p className="acc-phrase">
-              {t('accueil.train-prochain', { quand: quand(prochain.creneau) })}{' '}
-              <span className="acc-role">{t(`role.${prochain.creneau.role}` as Cle)}</span>
-            </p>
-            <Rappel creneau={prochain.creneau} maintenant={maintenant} />
-          </>
+          <p className="acc-phrase">
+            {t('accueil.train-prochain', { quand: quand(prochain.creneau) })}{' '}
+            <span className="acc-role">{t(`role.${prochain.creneau.role}` as Cle)}</span>
+          </p>
         ) : prochain.etat === 'passe' ? (
           <p className="acc-phrase">{t('accueil.train-deja')}</p>
         ) : (
@@ -402,16 +403,16 @@ function Rappel({ creneau, maintenant }: { creneau: CreneauTrain; maintenant: nu
 
   return (
     <div className="acc-rappels">
-      <button type="button" className="acc-bouton" onClick={ajoute}>
-        <Svg d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-        {t('accueil.rappel')}
-      </button>
-      {reveil && (
-        <a className="acc-bouton" href={reveil}>
-          <Svg d="M12 13m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M12 9v4l2 2M5 3 2 6M22 6l-3-3" />
-          {t('accueil.reveil')}
-        </a>
-      )}
+      <div className="acc-icones">
+        {reveil && (
+          <a className="acc-icone" href={reveil} aria-label={t('accueil.reveil')} title={t('accueil.reveil')}>
+            <Svg d="M12 13m-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M12 9v4l2 2M5 3 2 6M22 6l-3-3" />
+          </a>
+        )}
+        <button type="button" className="acc-icone" onClick={ajoute} aria-label={t('accueil.rappel')} title={t('accueil.rappel')}>
+          <Svg d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </button>
+      </div>
       {note && <span className="acc-note">{note}</span>}
     </div>
   )
@@ -433,11 +434,12 @@ const APERCU: { heure: string; nom: Cle }[] = [
 function CarteEvenements() {
   return (
     <Carte
+      classe="acc-carte-evs"
       titre={t('accueil.evenements')}
       icone={<Svg d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />}
       coin={<span className="chip acc-chantier">{t('accueil.en-construction')}</span>}
     >
-      <div className="acc-evs scr" aria-label={t('accueil.apercu')}>
+      <div className="acc-evs" aria-label={t('accueil.apercu')}>
         {APERCU.map((e) => (
           <div key={e.nom} className="acc-ev">
             <div className="mono acc-ev-heure">{e.heure}</div>
