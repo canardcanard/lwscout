@@ -163,8 +163,8 @@ export const es: Record<Cle, string> = {
   'semaine.conseil-normale': 'Puedes enviar con normalidad.',
   'semaine.conseil-eco': 'La puntuación está limitada a {n}.',
   'semaine.conseil-push': '¡Es el momento de enviar!',
-  'semaine.plafonne': 'limitado',
-  'semaine.plafonne-titre': 'Limitado a {n} — puntuación exacta: {exact}',
+  'semaine.plafonne': "Real",
+  'semaine.plafonne-titre': "Contado: {n} — real: {exact}",
   'semaine.points': 'Puntos',
 
   'vs.ecart-premier': "Diferencia con el n.º 1",

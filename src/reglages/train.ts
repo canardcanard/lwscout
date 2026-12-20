@@ -205,7 +205,7 @@ export function useDossier(alliance: string, ligue: number): DossierLigue {
 export function useReglageSemaine(alliance: string, ligue: number, iso: string): ReglageSemaine {
   return useDossier(alliance, ligue).semaines[iso] ?? REGLAGE_VIDE
 }
-const REGLAGE_VIDE = reglageVide()
+export const REGLAGE_VIDE = reglageVide()
 
 // ──────────────────────────────────────────────────────────────── saisies
 

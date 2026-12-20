@@ -17,7 +17,6 @@ import {
   VS_TOTAL,
   adverseDe,
   alliancesDuReleve,
-  classement,
   cleAlliance,
   libelleJour,
   releveDe,
@@ -33,6 +32,7 @@ import { apparait, EnteteTri, entreeB, lueur, RechercheB, SegB } from './briques
 import { VideSemaineB } from './VideSemaineB'
 import { useReglageSemaineLu } from '../reglages/train'
 import { AlerteSemaine, ValeurPlafonnee } from '../ui/AlerteSemaine'
+import { classementCompte } from '../data/compte'
 import { TotalLigueB } from './TotalLigueB'
 
 type Cote = 'A' | 'W' | 'G'
@@ -122,15 +122,14 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
   if (aidB && tagB) cotes.push(['G', tagB])
   const coteActif: Cote = cotes.some(([c]) => c === cote) ? cote : 'A'
   const aid = coteActif === 'W' ? aidA : coteActif === 'G' ? aidB : ''
-  const complet = classement(ici.releve, aid)
-  // Le plafond de la semaine ne touche que le TOTAL (un jour se lit brut) et seulement
-  // NOTRE alliance. Le tri reste celui des points EXACTS.
-  const plafond = jour === VS_TOTAL ? reglage.eco : null
+  // Classé sur les points COMPTÉS de NOTRE alliance (blocage Éco du jour, économie de la
+  // semaine) ; le réel s'affiche dessous, en jaune.
+  const complet = classementCompte(ici.releve, aid, notreAid, jour, semaine, reglage)
   const max = Math.max(1, ...complet.map((j) => j.score))
   const f = plie(q.trim())
   const filtres = f ? complet.filter((j) => plie(j.nom).includes(f)) : complet
   const lignes = [...filtres].sort((a, b) =>
-    sens * (tri === 'nom' ? a.nom.localeCompare(b.nom) : tri === 'score' ? a.score - b.score : a.rang - b.rang),
+    sens * (tri === 'nom' ? a.nom.localeCompare(b.nom) : tri === 'score' ? a.compte - b.compte || a.score - b.score : a.rang - b.rang),
   )
   const totalDe = (a: string) => (a === aidA ? ici.a?.total : a === aidB ? ici.b?.total : 0) || ici.releve?.somme || 1
   const trie = (k: Tri) => {
@@ -341,7 +340,7 @@ function Semaine({ semaine }: { semaine: SemaineVs }) {
                       <div className="c-bar" style={{ flex: 1, height: 6, borderRadius: 99, background: 'rgba(255,255,255,.06)', overflow: 'hidden' }}>
                         <div className="bar" style={{ height: '100%', width: `${Math.min(100, (j.score / max) * 100)}%`, background: couleur }} />
                       </div>
-                      <ValeurPlafonnee className="mono" exact={j.score} plafond={nous ? plafond : null} style={{ width: 132, textAlign: 'right', fontSize: 15, fontWeight: 600 }} />
+                      <ValeurPlafonnee className="mono" exact={j.score} affiche={j.compte} style={{ width: 132, textAlign: 'right', fontSize: 15, fontWeight: 600 }} />
                     </div>
                   </td>
                 </tr>

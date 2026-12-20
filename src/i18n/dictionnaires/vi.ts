@@ -162,8 +162,8 @@ export const vi: Record<Cle, string> = {
   'semaine.conseil-normale': 'Bạn có thể gửi bình thường.',
   'semaine.conseil-eco': 'Điểm bị giới hạn ở {n}.',
   'semaine.conseil-push': 'Đây là lúc để gửi!',
-  'semaine.plafonne': 'giới hạn',
-  'semaine.plafonne-titre': 'Giới hạn ở {n} — điểm chính xác: {exact}',
+  'semaine.plafonne': "Thực tế",
+  'semaine.plafonne-titre': "Tính: {n} — thực tế: {exact}",
   'semaine.points': 'Điểm',
 
   'vs.ecart-premier': "Cách hạng 1",

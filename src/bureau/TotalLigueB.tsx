@@ -11,11 +11,10 @@ import { Fragment, useEffect, useState } from 'react'
 import type { SemaineVs } from '../data'
 import { nombre } from '../data/format'
 import { SEMAINES_PAR_LIGUE } from '../data/ligue'
-import type { LigneLigueVs } from '../data/vs'
 import { t } from '../i18n'
 import { plie, useCompte } from '../mobile/briques'
 import { useCtx } from '../mobile/selection'
-import { totalPlafonne, useTotalLigue } from '../mobile/totalLigue'
+import { useTotalLigue, type LigneLigueCompte } from '../mobile/totalLigue'
 import { ValeurPlafonnee } from '../ui/AlerteSemaine'
 import { apparait, EnteteTri, entreeB, lueur, RechercheB, VideB } from './briques'
 
@@ -47,10 +46,10 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
   const compacte = useCompacte()
   const ep = ctx.ep + epLocal
 
-  const { lignes: toutes, releves, source, plafonds } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
+  const { lignes: toutes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
 
   const somme = toutes.reduce((s, l) => s + l.total, 0)
-  const sommeAffichee = toutes.reduce((s, l) => s + totalPlafonne(l, plafonds).affiche, 0)
+  const sommeAffichee = toutes.reduce((s, l) => s + l.compte, 0)
   const n = useCompte(sommeAffichee, true, `${ctx.ligue}|${ep}`)
 
   if (source === 'rien')
@@ -62,7 +61,7 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
 
   const f = plie(q.trim())
   const filtres = f ? toutes.filter((l) => plie(l.nom).includes(f)) : toutes
-  const valeur = (l: LigneLigueVs) => (typeof tri === 'number' ? (l.semaines[tri] ?? -1) : tri === 'total' ? l.total : 0)
+  const valeur = (l: LigneLigueCompte) => (typeof tri === 'number' ? (l.comptes[tri] ?? -1) : tri === 'total' ? l.compte : 0)
   const lignes = [...filtres].sort((a, b) =>
     tri === 'nom' ? sens * a.nom.localeCompare(b.nom) : tri === 'rang' ? sens * (a.rang - b.rang) : sens * (valeur(a) - valeur(b)),
   )
@@ -181,7 +180,7 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                     </td>
                     {semainesCols.map((s) => (
                       <td key={s} className="mono" style={{ textAlign: 'right', fontSize: 14, color: l.semaines[s] == null ? 'var(--mu)' : 'var(--tx)' }}>
-                        {l.semaines[s] == null ? '—' : <ValeurPlafonnee exact={l.semaines[s]!} plafond={plafonds[s]} />}
+                        {l.semaines[s] == null ? '—' : <ValeurPlafonnee exact={l.semaines[s]!} affiche={l.comptes[s] ?? l.semaines[s]!} />}
                       </td>
                     ))}
                     <td>
@@ -192,7 +191,7 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                         <ValeurPlafonnee
                           className="mono"
                           exact={l.total}
-                          affiche={totalPlafonne(l, plafonds).affiche}
+                          affiche={l.compte}
                           style={{ minWidth: 120, textAlign: 'right', fontSize: 15, fontWeight: 600 }}
                         />
                       </div>
@@ -204,7 +203,7 @@ export function TotalLigueB({ semaines, chargement }: { semaines: SemaineVs[]; c
                         <td />
                         <td style={{ fontSize: 14, color: 'var(--mu)' }}>{t('contexte.sem', { n: s + 1 })}</td>
                         <td className="mono" style={{ textAlign: 'right', fontSize: 14, color: v === null ? 'var(--mu)' : 'var(--tx)' }}>
-                          {v === null ? '—' : <ValeurPlafonnee exact={v} plafond={plafonds[s]} />}
+                          {v === null ? '—' : <ValeurPlafonnee exact={v} affiche={l.comptes[s] ?? v} />}
                         </td>
                       </tr>
                     ))}

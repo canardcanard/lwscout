@@ -10,17 +10,17 @@ import { SEMAINES_PAR_LIGUE } from '../data/ligue'
 import { t } from '../i18n'
 import { entree, plie, pousse, Recherche, useCompte } from './briques'
 import { useCtx } from './selection'
-import { totalPlafonne, useTotalLigue } from './totalLigue'
+import { useTotalLigue } from './totalLigue'
 import { ValeurPlafonnee } from '../ui/AlerteSemaine'
 
 export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; chargement: boolean }) {
   const ctx = useCtx()
   const actif = ctx.page === 'vs'
-  const { lignes, releves, source, plafonds } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
+  const { lignes, releves, source } = useTotalLigue(semaines, ctx.cle, ctx.ligue)
   const [q, setQ] = useState('')
   const [ouvert, setOuvert] = useState('')
   const somme = lignes.reduce((s, l) => s + l.total, 0)
-  const sommeAffichee = lignes.reduce((s, l) => s + totalPlafonne(l, plafonds).affiche, 0)
+  const sommeAffichee = lignes.reduce((s, l) => s + l.compte, 0)
   const n = useCompte(sommeAffichee, actif, `${ctx.ligue}|${ctx.ep}`)
 
   if (source === 'rien')
@@ -91,7 +91,7 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
                   <ValeurPlafonnee
                     className="mono"
                     exact={l.total}
-                    affiche={totalPlafonne(l, plafonds).affiche}
+                    affiche={l.compte}
                     style={{ fontSize: 17, fontWeight: 600, textAlign: 'right' }}
                   />
                 </div>
@@ -114,7 +114,7 @@ export function TotalLigue({ semaines, chargement }: { semaines: SemaineVs[]; ch
                         {l.semaines.map((v, s) => (
                           <div key={s} className="case-chiffre">
                             <div>{t('contexte.sem', { n: s + 1 })}</div>
-                            <div className="mono">{v === null ? '—' : <ValeurPlafonnee exact={v} plafond={plafonds[s]} aligne="left" />}</div>
+                            <div className="mono">{v === null ? '—' : <ValeurPlafonnee exact={v} affiche={l.comptes[s] ?? v} aligne="left" />}</div>
                           </div>
                         ))}
                       </div>

@@ -163,8 +163,8 @@ export const tr: Record<Cle, string> = {
   'semaine.conseil-normale': 'Normal şekilde gönderebilirsiniz.',
   'semaine.conseil-eco': 'Puan {n} ile sınırlı.',
   'semaine.conseil-push': 'Gönderme zamanı!',
-  'semaine.plafonne': 'sınırlı',
-  'semaine.plafonne-titre': '{n} ile sınırlı — kesin puan: {exact}',
+  'semaine.plafonne': "Gerçek",
+  'semaine.plafonne-titre': "Sayılan: {n} — gerçek: {exact}",
   'semaine.points': 'Puan',
 
   'vs.ecart-premier': "1. ile fark",

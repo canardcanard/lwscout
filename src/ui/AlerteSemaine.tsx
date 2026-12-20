@@ -3,9 +3,10 @@
  *
  *   • `AlerteSemaine` : la carte jaune « Semaine économique : le score est plafonné à … »
  *     (ou Normale / Push), posée au-dessus du duel de la semaine.
- *   • `ValeurPlafonnee` : un score de semaine. Plafonné, il s'affiche au plafond, avec le
- *     score EXACT en dessous, plus petit, en jaune. Le classement, lui, reste celui des
- *     points exacts (demande d'Anthony du 2026-12-20).
+ *   • `ValeurPlafonnee` : un score. Quand les règles de Train le réduisent (blocage Éco du
+ *     jour, économie de la semaine), il s'affiche tel qu'il est COMPTÉ, avec « Réel (…) » en
+ *     dessous, plus petit, en jaune. Le classement se fait sur les points comptés
+ *     (`data/compte.ts`, demande d'Anthony du 2026-12-20).
  *
  * Le type et le plafond se lisent dans le réglage de la semaine (`data/train.ts`).
  */
