@@ -22,13 +22,14 @@ import { PageDonsB } from './PageDonsB'
 import { PagePuissanceB } from './PagePuissanceB'
 import { PageTrainB } from './PageTrainB'
 import { PageVsB } from './PageVsB'
+import { PageEvenements } from '../evenements/PageEvenements'
 import { SegB } from './briques'
 import { PageBots } from '../refonte/PageBots'
 import { PageReglages } from '../refonte/PageReglages'
 import '../mobile/polices.css'
 import './bureau.css'
 
-const PAGES: PageConsole[] = ['vs', 'dons', 'puissance', 'train']
+const PAGES: PageConsole[] = ['vs', 'dons', 'puissance', 'train', 'evenements']
 
 /** Bot et Réglages vivent dans la même console depuis la refonte (2026-12-20). */
 export type PageBureau = PageConsole | 'bot' | 'reglages'
@@ -38,6 +39,7 @@ const TITRES: Record<PageBureau, () => [string, string]> = {
   dons: () => [t('page.dons'), t('bureau.dons-sous')],
   puissance: () => [t('page.puissance'), t('bureau.puissance-sous')],
   train: () => [t('page.train'), t('bureau.train-sous')],
+  evenements: () => [t('page.evenements'), t('evenements.sous')],
   bot: () => [t('annexe.bots-titre'), t('annexe.bots-sous')],
   reglages: () => [t('page.reglages'), t('annexe.reglages-sous')],
 }
@@ -119,8 +121,8 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
               <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
             </svg>
           </a>
-          <nav aria-label={t('app.pages')} className="seg hnav" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
-            <span className="ind" aria-hidden="true" style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${Math.max(0, i) * 100}%)`, opacity: i < 0 || accueil ? 0 : 1 }} />
+          <nav aria-label={t('app.pages')} className="seg hnav" style={{ gridTemplateColumns: `repeat(${PAGES.length},1fr)` }}>
+            <span className="ind" aria-hidden="true" style={{ width: `calc((100% - 8px) / ${PAGES.length})`, transform: `translateX(${Math.max(0, i) * 100}%)`, opacity: i < 0 || accueil ? 0 : 1 }} />
             {PAGES.map((p) => (
               <a key={p} href={`#${p}`} className={`segb disp${!accueil && p === page ? ' on' : ''}`} aria-current={!accueil && p === page ? 'page' : undefined}>
                 {t(`page.${p}`)}
@@ -262,8 +264,10 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
               <PageDonsB />
             ) : page === 'puissance' ? (
               <PagePuissanceB />
-            ) : (
+            ) : page === 'train' ? (
               <PageTrainB />
+            ) : (
+              <PageEvenements />
             )}
             </div>
             )}

@@ -19,7 +19,7 @@ import {
 import { useAllianceVs } from '../reglages/allianceVs'
 import { choisisSemaine, useSemaineChoisie } from '../reglages/semaineLigue'
 
-export type PageConsole = 'vs' | 'dons' | 'puissance' | 'train'
+export type PageConsole = 'vs' | 'dons' | 'puissance' | 'train' | 'evenements'
 
 /** Ce que toutes les pages partagent : qui, quelle semaine, et si elles sont à l'écran. */
 export interface Contexte {

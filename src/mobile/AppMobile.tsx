@@ -20,19 +20,28 @@ import { PageDons } from './PageDons'
 import { PagePuissance } from './PagePuissance'
 import { PageTrain } from './PageTrain'
 import { PageVs } from './PageVs'
+import { PageEvenementsMobile } from './PageEvenementsMobile'
 import { Ctx, useSelection, type Contexte } from './selection'
 import './mobile.css'
 
 export { useCtx } from './selection'
 
-export const PAGES_MOBILE = ['vs', 'dons', 'puissance', 'train'] as const
+export const PAGES_MOBILE = ['vs', 'dons', 'puissance', 'train', 'evenements'] as const
 export type PageMobile = (typeof PAGES_MOBILE)[number]
+
+/** L'agenda : un calendrier avec un point (le train garde le calendrier quadrillé). */
+export const ICONE_EVENEMENTS = 'M8 2v4M16 2v4M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 10h18M12 15h.01'
+
+/** Le train, comme sur la carte Train de l'accueil. */
+export const ICONE_TRAIN =
+  'M6 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM4 11h16M12 3v8M8 19l-2 3M16 19l2 3M8 15h.01M16 15h.01'
 
 const ICONES: Record<PageMobile, string> = {
   vs: 'M13 2 4 14h7l-1 8 9-12h-7z',
   dons: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',
   puissance: 'M5 21V10M12 21V3M19 21v-7',
-  train: 'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',
+  train: ICONE_TRAIN,
+  evenements: ICONE_EVENEMENTS,
 }
 
 const ICONE_ACCUEIL = 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'
@@ -109,7 +118,7 @@ export function AppMobile() {
   const syncP = useCallback(() => {
     const pg = pager.current
     if (!pg) return
-    const p = Math.max(0, Math.min(3, pg.scrollLeft / (pg.clientWidth || 1)))
+    const p = Math.max(0, Math.min(PAGES_MOBILE.length - 1, pg.scrollLeft / (pg.clientWidth || 1)))
     bas.current?.style.setProperty('--p', p.toFixed(3))
     const pages = pg.children
     for (let k = 0; k < pages.length; k++) {
@@ -143,7 +152,7 @@ export function AppMobile() {
     finDefile.current = window.setTimeout(() => racine.current?.classList.remove('defile'), 160)
     const pg = pager.current
     if (!pg) return
-    const i = Math.max(0, Math.min(3, Math.round(pg.scrollLeft / (pg.clientWidth || 1))))
+    const i = Math.max(0, Math.min(PAGES_MOBILE.length - 1, Math.round(pg.scrollLeft / (pg.clientWidth || 1))))
     if (i !== index.current) {
       index.current = i
       setPage(PAGES_MOBILE[i])
@@ -225,7 +234,7 @@ export function AppMobile() {
                 aria-label={t(`page.${p}`)}
                 style={p === 'train' ? { display: 'flex', flexDirection: 'column', overflow: 'hidden' } : undefined}
               >
-                {p === 'vs' ? <PageVs /> : p === 'dons' ? <PageDons /> : p === 'puissance' ? <PagePuissance /> : <PageTrain />}
+                {p === 'vs' ? <PageVs /> : p === 'dons' ? <PageDons /> : p === 'puissance' ? <PagePuissance /> : p === 'train' ? <PageTrain /> : <PageEvenementsMobile />}
               </section>
             ))}
           </div>
@@ -249,6 +258,8 @@ export function AppMobile() {
           <button
             type="button"
             className={`tab tab-accueil${surAccueil ? ' on' : ''}`}
+            tabIndex={surAccueil ? undefined : -1}
+            aria-hidden={surAccueil ? undefined : true}
             aria-current={surAccueil ? 'page' : undefined}
             aria-label={t('nav.accueil')}
             onClick={versAccueil}
@@ -274,7 +285,7 @@ export function AppMobile() {
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d={ICONES[p]} />
               </svg>
-              {t(`page.${p}`)}
+              {t(p === 'evenements' ? 'onglet.evenements' : `page.${p}`)}
             </button>
           ))}
           </div>

@@ -43,6 +43,7 @@ import { TrainVs } from './TrainVs'
 import { TitreHoraire } from '../ui/TitreHoraire'
 import { ChoixJoueur } from '../ui/ChoixJoueur'
 import { CONTOUR_ALERTE, PastilleAlerte, useAlerteVs } from '../ui/PastilleAlerte'
+import { horaireLocal } from '../data/evenements'
 
 /** Les couleurs des classements sur téléphone. */
 export const TYPES: { cle: TypeClassement; lib: string; couleur: string }[] = [
@@ -251,7 +252,7 @@ function Corps({
                       <div className="deux">
                         {Array.from({ length: HORAIRES_FLOTTE }, (_, h) => (
                           <div key={h} className="horaire-bloc">
-                            <div className="horaire-nom">{p.horaires[h] || t('bureau.horaire', { n: h + 1 })}</div>
+                            <div className="horaire-nom">{horaireLocal(p.horaires[h] ?? '') || t('bureau.horaire', { n: h + 1 })}</div>
                             <div className="horaire-postes">
                               {ROLES.map((r) => {
                                 const c = p.cases[cleCase(s, j, h, r.cle)]
@@ -575,7 +576,7 @@ function Perso({
                 ROLES.map((r) => {
                   const cle = cleCase(semaine, j, h, r.cle)
                   const c = cases[cle]
-                  const role = `${horaires[h] || `H${h + 1}`} · ${r.libelle.toUpperCase()}`
+                  const role = `${horaireLocal(horaires[h] ?? '') || `H${h + 1}`} · ${r.libelle.toUpperCase()}`
                   if (!c)
                     return (
                       <div key={cle} className="cellule" style={{ background: 'rgba(255,255,255,.05)' }}>

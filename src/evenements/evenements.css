@@ -1,0 +1,97 @@
+/*
+ * LA PAGE ÉVÉNEMENTS — sous `.rf.ev`, dans l'une ou l'autre console (`.lw` / `.lwd`).
+ * Une carte par jour, une mini-carte par événement : l'heure en gras en haut à gauche, le
+ * nom dessous (demande d'Anthony du 2026-12-20).
+ */
+
+.ev .ev-barre{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ev .ev-fuseau{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;color:var(--mu);line-height:1.4}
+.ev .ev-fuseau svg{flex:none}
+.ev .ev-actions{display:flex;align-items:center;gap:10px;margin-left:auto}
+.ev .ev-crayon.on{background:color-mix(in srgb,var(--ac) 14%,transparent);border-color:color-mix(in srgb,var(--ac) 45%,transparent);color:var(--ac)}
+
+.ev .ev-vide{display:flex;align-items:center;gap:16px;padding:22px 24px}
+.ev .ev-vide .rf-vide-titre{font-size:18px}
+.ev .ev-vide .rf-vide-texte{margin-top:4px}
+
+/* La semaine : sept cartes. Sur ordinateur, une grille ; sur téléphone, une colonne. */
+.ev .ev-semaine{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;align-items:start}
+.ev .ev-jour{padding:16px;display:flex;flex-direction:column;gap:12px}
+.ev .ev-jour.auj{border-color:color-mix(in srgb,var(--ac) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--ac) 25%,transparent),0 12px 32px color-mix(in srgb,var(--ac) 10%,transparent)}
+.ev .ev-jour.passe{opacity:.6}
+.ev .ev-jour.passe .ev-mini.passee{opacity:1}
+.ev .ev-deplie{display:none}
+.ev .ev-jour-tete{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ev .ev-jour-nom{font-size:17px;font-weight:600}
+.ev .ev-jour-date{font-size:13px;color:var(--mu)}
+.ev .ev-chip-auj{margin-left:auto;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac)}
+.ev .ev-rien{margin:0;font-size:13px;color:var(--dim,var(--mu))}
+
+.ev .ev-liste{display:flex;flex-direction:column;gap:10px}
+.ev .ev-mini{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 44px 12px 14px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.045);text-align:left;color:var(--tx);font:inherit}
+.ev .ev-mini.passee{opacity:.55}
+.ev .ev-mini.annulee .ev-heure,.ev .ev-mini.annulee .ev-nom{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mu)}
+.ev .ev-mini.editable{cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.ev .ev-mini.editable:hover{background:rgba(255,255,255,.08);border-color:color-mix(in srgb,var(--ac) 40%,transparent)}
+.ev .ev-mini.editable:active{transform:scale(.98)}
+.ev .ev-heure{font-size:18px;font-weight:700;line-height:1.2}
+.ev .ev-nom{font-size:14.5px;font-weight:500;line-height:1.35;overflow-wrap:anywhere}
+.ev .ev-note{font-size:12.5px;color:var(--mu);line-height:1.35;overflow-wrap:anywhere}
+.ev .ev-pied{display:flex;align-items:center;gap:8px;margin-top:2px;font-size:11.5px;color:var(--mu)}
+.ev .ev-pied:empty{display:none}
+.ev .ev-chip-annule{height:20px;padding:0 8px;font-size:11px;background:rgba(255,107,107,.14);color:#ff9b9b}
+.ev .ev-rappel,.ev .ev-mini-crayon{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--ac);background:none;border:0;cursor:pointer;transition:background .2s,transform .15s}
+.ev .ev-rappel:hover{background:rgba(255,255,255,.08)}
+.ev .ev-rappel:active{transform:scale(.9)}
+.ev .ev-mini-crayon{color:var(--mu);cursor:inherit}
+
+/* Le formulaire : un dialogue centré (plein écran sur téléphone). Croix à gauche en
+   secondaire, coche à droite en primaire — comme le sélecteur de semaine. */
+.ev-voile{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:24px;background:rgba(3,6,10,.66);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:ev-fondu .2s ease both}
+@keyframes ev-fondu{from{opacity:0}to{opacity:1}}
+.ev-dialogue{width:min(520px,100%);max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;padding:0!important;background:#111824!important;border:1px solid var(--ln)}
+.ev-dialogue-tete{position:sticky;top:0;z-index:1;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:14px 14px 12px;background:#111824;border-bottom:1px solid var(--ln)}
+.ev-dialogue-tete .rf-titre{text-align:center;font-size:17px}
+.ev-voile .ev-x,.ev-voile .ev-ok{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;border:0;cursor:pointer;transition:transform .2s,background .2s}
+.ev-voile .ev-x{background:rgba(255,255,255,.06);color:var(--mu)}
+.ev-voile .ev-x:hover{background:rgba(255,255,255,.1);color:var(--tx)}
+.ev-voile .ev-ok{background:var(--ac);color:#04150d;box-shadow:0 8px 24px color-mix(in srgb,var(--ac) 30%,transparent)}
+.ev-voile .ev-ok:active,.ev-voile .ev-x:active{transform:scale(.92)}
+.ev-voile .ev-ok[disabled]{opacity:.45;box-shadow:none}
+.ev-form{display:flex;flex-direction:column;gap:18px;padding:18px 20px 22px}
+.ev-form label{display:block}
+.ev-form .rf-champ{width:100%;flex:none}
+.ev-form .ev-heure-champ,.ev-form .ev-date-champ{width:auto;min-width:150px;color-scheme:dark}
+.ev-apercu{font-size:13.5px;color:var(--ac);font-weight:600}
+.ev-puces{display:flex;flex-wrap:wrap;gap:8px}
+.ev-voile .ev-puce,.ev-voile .ev-jour-puce{height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,255,255,.045);color:var(--mu);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.ev-voile .ev-puce.on,.ev-voile .ev-jour-puce.on{background:color-mix(in srgb,var(--ac) 16%,transparent);border-color:color-mix(in srgb,var(--ac) 55%,transparent);color:var(--tx)}
+.ev-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.ev-voile .ev-jour-puce{display:flex;align-items:center;justify-content:center;padding:0 2px;min-width:0;text-align:center;font-size:13px;white-space:nowrap;overflow:hidden}
+.ev-secondaires{display:flex;flex-wrap:wrap;gap:10px;padding-top:16px;border-top:1px solid var(--ln)}
+.ev-voile .ev-supprimer{color:#ff9b9b}
+.ev-voile .ev-supprimer.confirme{background:rgba(255,107,107,.16);border-color:rgba(255,107,107,.5);color:#ffc4c4}
+
+/* Ordinateur et tablette : toutes les cartes à la même hauteur. L'en-tête du jour reste
+   en place, seule la liste défile (demande d'Anthony du 2026-12-20). */
+@media (min-width:761px){
+  .ev .ev-semaine{align-items:stretch}
+  .ev .ev-jour{height:320px;min-height:0;overflow:hidden}
+  .ev .ev-jour-tete{flex:none}
+  .ev .ev-liste{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:8px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  .ev .ev-liste::-webkit-scrollbar{width:6px}
+  .ev .ev-liste::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:3px}
+}
+
+@media (max-width:760px){
+  .ev .ev-semaine{grid-template-columns:1fr;gap:12px}
+  .ev .ev-jour{padding:14px}
+  /* Les jours passés se replient : l'en-tête seul, un tap les rouvre. */
+  .ev .ev-jour.passe:not(.deplie) .ev-liste{display:none}
+  .ev .ev-jour.passe{padding:12px 14px}
+  .ev .ev-deplie{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:4px 8px;border-radius:9px;border:0;background:rgba(255,255,255,.06);color:var(--mu);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+  .ev .ev-deplie svg{transition:transform .2s}.ev .ev-jour.deplie .ev-deplie svg{transform:rotate(180deg)}
+  .ev-voile{padding:0;place-items:stretch}
+  .ev-dialogue{width:100%;max-height:100dvh;border-radius:0!important;border:0}
+}
+@media (prefers-reduced-motion:reduce){.ev-voile{animation:none}}

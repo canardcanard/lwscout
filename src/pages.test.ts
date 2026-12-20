@@ -24,8 +24,8 @@ describe('la mise en sommeil décidée par Canard', () => {
     expect(PAGES_ACTIVES.reglages).toBe(true)
   })
 
-  it('ne laisse que VS, Dons, Puissance et Train dans la barre de navigation', () => {
-    expect(pagesDeLaBarre()).toEqual(['vs', 'dons', 'puissance', 'train'])
+  it('ne laisse que VS, Dons, Puissance, Train et Événements dans la barre de navigation', () => {
+    expect(pagesDeLaBarre()).toEqual(['vs', 'dons', 'puissance', 'train', 'evenements'])
   })
 
   it('sert les deux pages du suivi de l’alliance (2026-12-15)', () => {
@@ -63,9 +63,9 @@ describe('les routes éteintes ne mènent plus nulle part', () => {
 })
 
 describe('le code des pages éteintes est GARDÉ, pas effacé', () => {
-  it('garde les onze vues dans la table, drapeau ou pas', () => {
+  it('garde les douze vues dans la table, drapeau ou pas', () => {
     expect(VUES.map((v) => v.cle).sort()).toEqual(
-      ['accueil', 'bot', 'boucliers', 'chasse', 'dons', 'joueurs', 'puissance', 'reglages', 'taches', 'train', 'vs'].sort(),
+      ['accueil', 'bot', 'boucliers', 'chasse', 'dons', 'evenements', 'joueurs', 'puissance', 'reglages', 'taches', 'train', 'vs'].sort(),
     )
   })
 

@@ -1,3 +1,4 @@
+import { heureLocale } from '../data/evenements'
 import { describe, expect, it } from 'vitest'
 import { cleCase, type Classements, type ParametrageTrains } from '../data/flotte'
 import { isoDeLigue } from '../data/ligue'
@@ -11,7 +12,7 @@ import {
   prochainTrain,
   duelParJour,
   resumeVs,
-  topDuJour,
+  topSemaine,
   trainsDuJour,
 } from './accueil'
 
@@ -54,13 +55,14 @@ describe('heureDe', () => {
 })
 
 describe('les trains du joueur', () => {
-  it('trouve ses postes, datés à l’heure locale, dans l’ordre', () => {
+  it('trouve ses postes, « HH:MM » à l’heure serveur, un libellé libre à l’heure locale', () => {
     const c = creneauxDuJoueur(flotte(), classements, 'B', 40)
     expect(c.map((x) => [x.semaine, x.jour, x.role])).toEqual([
       [1, 0, 'v'],
       [2, 6, 'c'],
     ])
-    expect(c[0].debut).toBe(jourLocal(1, 0, 12))
+    // « 12:00 » est l'heure SERVEUR (UTC−2) : 14:00 UTC le lundi 14 décembre.
+    expect(c[0].debut).toBe(Date.UTC(2026, 11, 14, 14))
     expect(c[1].debut).toBe(jourLocal(2, 6, 21, 30))
   })
 
@@ -89,7 +91,8 @@ describe('les trains du joueur', () => {
   it('liste les trains d’un jour, horaire par horaire', () => {
     const t = trainsDuJour(flotte(), classements, 1, 0)
     expect(t).toHaveLength(1)
-    expect(t[0].libelle).toBe('12:00')
+    // Affiché à l'heure de l'appareil.
+    expect(t[0].libelle).toBe(heureLocale(Date.UTC(2026, 11, 20, 14)))
     expect(t[0].postes.map((x) => x.attribution?.etat === 'joueur' && x.attribution.nom)).toEqual(['Alice', 'Bob'])
     expect(trainsDuJour(flotte(), classements, 1, 1)).toEqual([])
   })
@@ -104,7 +107,7 @@ describe('le rappel', () => {
     expect(ics).toContain('SUMMARY:Train \\; VIP')
   })
   it('ne propose le réveil que dans les 24 h', () => {
-    expect(lienReveilAndroid(c, 'Train', c.debut - 2 * 3_600_000)).toContain('alarm.HOUR=11')
+    expect(lienReveilAndroid(c, 'Train', c.debut - 2 * 3_600_000)).toContain(`alarm.HOUR=${new Date(c.debut - 600_000).getHours()};`)
     expect(lienReveilAndroid(c, 'Train', c.debut - 2 * 86_400_000)).toBeNull()
     expect(lienReveilAndroid(c, 'Train', c.debut + 1)).toBeNull()
   })
@@ -177,18 +180,13 @@ describe('le VS en une carte', () => {
     expect(d.slice(1).every((x) => !x.joue)).toBe(true)
   })
 
-  it('le top du jour ne garde que NOTRE alliance, et retombe sur le dernier jour relevé', () => {
-    expect(topDuJour(semaine, 0)).toEqual({
-      jour: 1,
-      aujourdhui: true,
-      joueurs: [
-        { uid: 'A', nom: 'A', score: 8_000_000 },
-        { uid: 'B', nom: 'B', score: 5_000_000 },
-      ],
-    })
-    // Le dimanche (6) comme le mardi (1) sans relevé : on montre lundi.
-    expect(topDuJour(semaine, 6)?.jour).toBe(1)
-    expect(topDuJour(semaine, 6)?.aujourdhui).toBe(false)
-    expect(topDuJour(undefined, 0)).toBeNull()
+  it('le top de la semaine ne garde que NOTRE alliance, classé sur les points comptés', () => {
+    expect(topSemaine(semaine, reglageVide())?.joueurs).toEqual([
+      { uid: 'A', nom: 'A', compte: 120_000_000, exact: 120_000_000 },
+      { uid: 'B', nom: 'B', compte: 5_000_000, exact: 5_000_000 },
+    ])
+    const eco = topSemaine(semaine, { ...reglageVide(), eco: 100_000_000 })
+    expect(eco?.joueurs[0]).toEqual({ uid: 'A', nom: 'A', compte: 100_000_000, exact: 120_000_000 })
+    expect(topSemaine(undefined, reglageVide())).toBeNull()
   })
 })

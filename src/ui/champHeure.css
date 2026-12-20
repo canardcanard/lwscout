@@ -1,0 +1,6 @@
+/* Le champ d'heure (ChampHeure.tsx), dans les deux consoles. */
+.champ-heure{flex:none;width:150px;height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);font:600 17px 'LW Mono',ui-monospace,monospace;letter-spacing:.04em;text-align:center;transition:border-color .2s,background .2s}
+.champ-heure:focus{outline:none;border-color:color-mix(in srgb,var(--ac) 60%,transparent);background:rgba(255,255,255,.08)}
+.champ-heure::placeholder{color:var(--mu);opacity:.6}
+.champ-heure.illisible{border-color:rgba(255,107,107,.6)}
+.champ-heure.th-heure{width:120px;height:36px;padding:0 10px;border-radius:10px;font-size:15px}

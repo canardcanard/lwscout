@@ -19,6 +19,7 @@
  * garde le jour, et compte comme passé seulement une fois ce jour fini.
  */
 
+import { heureLocale, heureValide, horaireLocal, instantServeur } from '../data/evenements'
 import { lundiDe, isoDeLigue, SEMAINES_PAR_LIGUE } from '../data/ligue'
 import {
   attribue,
@@ -35,7 +36,7 @@ import {
 import { objectifAtteint, objectifDuJour, scoreRetenu, type ReglageSemaine } from '../data/train'
 import { classementCompte } from '../data/compte'
 import type { AllianceVs, ReleveVs, SemaineVs } from '../data/types'
-import { alliancesDuReleve, classement, releveDe, releveVide, VS_JOURS, VS_TOTAL } from '../data/vs'
+import { alliancesDuReleve, releveDe, releveVide, VS_JOURS, VS_TOTAL } from '../data/vs'
 
 const JOUR_MS = 86_400_000
 
@@ -58,6 +59,12 @@ function minuitLocal(ligue: number, semaine: number, jour: number): number | nul
   if (lundi === null) return null
   const d = new Date(lundi)
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + jour).getTime()
+}
+
+/** Le jour de jeu « AAAA-MM-JJ » du jour `jour` (0 = lundi) de la semaine `semaine` d'une ligue. */
+function dateJeu(ligue: number, semaine: number, jour: number): string {
+  const lundi = lundiDe(isoDeLigue(ligue, semaine)) ?? 0
+  return new Date(lundi + jour * JOUR_MS).toISOString().slice(0, 10)
 }
 
 // ──────────────────────────────────────────────────────────────── les trains du joueur
@@ -96,9 +103,13 @@ export function creneauxDuJoueur(
           if (a.etat !== 'joueur' || a.uid !== uid) continue
           const minuit = minuitLocal(ligue, s, j)
           if (minuit === null) continue
-          const libelle = p.horaires[h] ?? ''
-          const heure = heureDe(libelle)
-          const debut = heure ? minuit + (heure.h * 60 + heure.m) * 60_000 : minuit
+          const brut = p.horaires[h] ?? ''
+          // « HH:MM » : heure SERVEUR, posée sur le jour de jeu. Ancien libellé libre
+          // (« 21h ») : lu à l'heure locale, comme avant.
+          const serveur = heureValide(brut) ? instantServeur(dateJeu(ligue, s, j), brut) : null
+          const libelle = serveur !== null ? heureLocale(serveur) : brut
+          const heure = serveur !== null ? null : heureDe(brut)
+          const debut = serveur ?? (heure ? minuit + (heure.h * 60 + heure.m) * 60_000 : minuit)
           out.push({
             semaine: s,
             jour: j,
@@ -106,8 +117,8 @@ export function creneauxDuJoueur(
             role: r.cle,
             libelle,
             debut,
-            fin: heure ? debut : minuit + JOUR_MS - 1,
-            heureConnue: Boolean(heure),
+            fin: serveur !== null || heure ? debut : minuit + JOUR_MS - 1,
+            heureConnue: serveur !== null || Boolean(heure),
           })
         }
   return out.sort((a, b) => a.debut - b.debut || a.horaire - b.horaire)
@@ -154,7 +165,7 @@ export function trainsDuJour(
       return { role: r.cle, case: c, attribution: c ? attribue(c, classements) : null }
     })
     if (postes.every((x) => x.case === null)) continue
-    out.push({ horaire: h, libelle: p.horaires[h] ?? '', postes })
+    out.push({ horaire: h, libelle: horaireLocal(p.horaires[h] ?? ''), postes })
   }
   return out
 }
@@ -321,23 +332,21 @@ export function duelParJour(semaine: SemaineVs | undefined): DuelDuJour[] {
   })
 }
 
-export interface TopDuJour {
-  /** Le jour montré (1..6) : aujourd'hui, ou le dernier jour relevé (le dimanche, samedi). */
-  jour: number
-  aujourdhui: boolean
-  joueurs: { uid: string; nom: string; score: number }[]
+export interface TopSemaine {
+  joueurs: { uid: string; nom: string; /** Points comptés (règles de Train). */ compte: number; /** Points du jeu. */ exact: number }[]
 }
 
-/** Les `n` premiers de NOTRE alliance sur le jour `jour` (0 = lundi … 6 = dimanche). */
-export function topDuJour(semaine: SemaineVs | undefined, jour: number, n = 5): TopDuJour | null {
+/**
+ * Les `n` premiers de NOTRE alliance sur la semaine, classés sur les points COMPTÉS (blocage
+ * Éco des jours, économie de la semaine), le réel départageant — même classement que la
+ * page VS (`data/compte.ts`).
+ */
+export function topSemaine(semaine: SemaineVs | undefined, reglage: ReglageSemaine, n = 5): TopSemaine | null {
   if (!semaine) return null
-  for (let d = Math.min(jour, VS_JOURS - 1); d >= 0; d--) {
-    const r = semaine.jours[String(d + 1)]
-    if (releveVide(r)) continue
-    const joueurs = classement(r, semaine.allianceId)
-      .slice(0, n)
-      .map((j) => ({ uid: j.uid, nom: j.nom, score: j.score }))
-    return { jour: d + 1, aujourdhui: d === jour, joueurs }
-  }
-  return null
+  const { releve } = releveDe(semaine, VS_TOTAL)
+  if (releveVide(releve)) return null
+  const joueurs = classementCompte(releve, semaine.allianceId, semaine.allianceId, VS_TOTAL, semaine, reglage)
+    .slice(0, n)
+    .map((j) => ({ uid: j.uid, nom: j.nom, compte: j.compte, exact: j.score || 0 }))
+  return { joueurs }
 }

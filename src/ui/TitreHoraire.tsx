@@ -1,10 +1,14 @@
 /**
- * LE TITRE D'UN HORAIRE DE LA FLOTTE, MODIFIABLE EN PLACE (demande d'Anthony, 2026-12-20).
+ * L'HEURE D'UN HORAIRE DE LA FLOTTE, MODIFIABLE EN PLACE (demandes d'Anthony, 2026-12-20).
  *
- * Un petit crayon à côté du titre ; on touche, le titre devient un champ, Entrée (ou un
- * clic ailleurs) valide, Échap annule. Le libellé appartient à l'ALLIANCE, pas à la semaine
- * ni à la ligue (`reglages/train.ts`, `fixeHoraire`) : le changer ici le change sur toutes
- * les ligues de l'alliance, et il part en base avec le prochain « Enregistrer ».
+ * Un petit crayon à côté de l'heure ; on touche, un champ d'heure s'ouvre — le même que
+ * celui des événements : on tape l'heure de SON appareil, la base garde l'heure SERVEUR
+ * (« HH:MM », UTC−2), et chacun la relit à son heure (`horaireLocal`). Entrée (ou un clic
+ * ailleurs) valide, Échap annule. L'horaire appartient à l'ALLIANCE (`fixeHoraire`) : il
+ * vaut pour toutes ses ligues et part en base avec le prochain « Enregistrer ».
+ *
+ * Un ancien libellé libre (« Matin », « 21h ») s'affiche tel quel jusqu'à ce qu'on le
+ * remplace par une heure.
  *
  * Le crayon n'apparaît qu'à qui peut enregistrer (R4/R5, dérogation, mot de passe) : un
  * crayon qui mène à un refus d'écriture serait une promesse fausse.
@@ -13,9 +17,11 @@
  * définies dans les deux feuilles.
  */
 
-import { useEffect, useRef, useState } from 'react'
-import { fixeHoraire } from '../reglages/train'
+import { useEffect, useState } from 'react'
+import { heureValide, horaireLocal, horaireServeur, memeHeureQueServeur } from '../data/evenements'
 import { t } from '../i18n'
+import { fixeHoraire } from '../reglages/train'
+import { ChampHeure } from './ChampHeure'
 
 export function TitreHoraire({
   alliance,
@@ -29,62 +35,61 @@ export function TitreHoraire({
   alliance: string
   ligue: number
   horaire: number
-  /** Le libellé enregistré, vide s'il n'y en a pas. */
+  /** Le libellé enregistré (« HH:MM » serveur, ou ancien texte libre), vide sinon. */
   libelle: string
   /** Ce qui s'affiche quand le libellé est vide (« Horaire 1 »). */
   defaut: string
   modifiable: boolean
   className?: string
 }) {
+  const local = horaireLocal(libelle)
   const [edition, setEdition] = useState(false)
-  const [saisie, setSaisie] = useState(libelle)
-  const champ = useRef<HTMLInputElement>(null)
+  const [saisie, setSaisie] = useState(heureValide(local) ? local : '')
 
   useEffect(() => {
-    if (!edition) setSaisie(libelle)
-  }, [libelle, edition])
-  useEffect(() => {
-    if (edition) champ.current?.select()
-  }, [edition])
+    if (!edition) setSaisie(heureValide(local) ? local : '')
+  }, [local, edition])
 
   const valide = () => {
-    const v = saisie.trim().slice(0, 20)
-    if (v !== libelle) fixeHoraire(alliance, ligue, horaire, v)
+    const v = horaireServeur(saisie)
+    // Un champ vidé efface l'horaire ; une heure inchangée n'écrit rien.
+    if (v !== libelle && (v || saisie === '')) fixeHoraire(alliance, ligue, horaire, v)
     setEdition(false)
   }
 
-  if (edition)
+  if (edition) {
+    const serveur = horaireServeur(saisie)
     return (
-      <span className={`th ${className ?? ''}`}>
-        <input
-          ref={champ}
-          className="th-champ"
-          value={saisie}
-          maxLength={20}
-          placeholder={defaut}
-          aria-label={t('horaire.titre-de', { n: horaire + 1 })}
-          onChange={(e) => setSaisie(e.target.value)}
-          onBlur={valide}
-          onKeyDown={(e) => {
+      <span className={`th th-edition ${className ?? ''}`}>
+        <ChampHeure
+          valeur={saisie}
+          surChange={setSaisie}
+          libelle={t('heure.locale')}
+          className="th-heure"
+          autoFocus
+          surSortie={valide}
+          surTouche={(e) => {
             if (e.key === 'Enter') valide()
             if (e.key === 'Escape') {
-              setSaisie(libelle)
+              setSaisie(heureValide(local) ? local : '')
               setEdition(false)
             }
           }}
         />
+        {serveur && !memeHeureQueServeur(Date.now()) && <span className="th-serveur">{t('heure.soit-serveur', { heure: serveur })}</span>}
       </span>
     )
+  }
 
   return (
     <span className={`th ${className ?? ''}`}>
-      <span className="th-nom">{libelle || defaut}</span>
+      <span className="th-nom">{local || defaut}</span>
       {modifiable && (
         <button
           type="button"
           className="th-crayon"
-          aria-label={t('horaire.renommer', { nom: libelle || defaut })}
-          title={t('horaire.renommer-titre')}
+          aria-label={`${t('heure.locale')} — ${local || defaut}`}
+          title={t('heure.locale')}
           onClick={() => setEdition(true)}
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

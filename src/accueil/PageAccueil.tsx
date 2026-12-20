@@ -7,8 +7,8 @@
  *     joueur (plafonnés s'il le faut) et l'objectif du jour ; « Détails → » ouvre le VS ;
  *   • **Train** — le prochain train du joueur, un bouton de rappel pour le téléphone, et
  *     les trains programmés du jour ;
- *   • **Événements du jour** — en construction : un aperçu, l'administration viendra
- *     plus tard (R4/R5).
+ *   • **Événements du jour** — l'agenda de l'alliance, posé par les R4/R5 sur la page
+ *     Événements ; « Détails → » y mène.
  *
  * Montée DANS les deux consoles (téléphone et ordinateur), sous leur `Ctx` : elle partage
  * l'alliance choisie avec le reste du site. Les calculs sont dans `accueil.ts`.
@@ -24,7 +24,7 @@ import { libelleLigue, ligueDe } from '../data/ligue'
 import { jourDeJeu } from '../data/membres'
 import { reglageVide, type ReglageSemaine } from '../data/train'
 import type { SemaineVs } from '../data/types'
-import { cleAlliance, nomJour, libelleJour } from '../data/vs'
+import { cleAlliance, libelleJour } from '../data/vs'
 import { formatDate, majuscule, t, type Cle } from '../i18n'
 import { useCtx } from '../mobile/selection'
 import { useDossierLu, useHorairesAlliance } from '../reglages/train'
@@ -34,7 +34,7 @@ import { useClassements } from '../vues/OngletFlotte'
 import {
   creneauxDuJoueur,
   duelParJour,
-  topDuJour,
+  topSemaine,
   icsDuTrain,
   lienReveilAndroid,
   prochainTrain,
@@ -43,6 +43,9 @@ import {
   type CreneauTrain,
 } from './accueil'
 import { useGlisserVertical, useMoletteVersBas } from './geste'
+import { duJour, heureLocale } from '../data/evenements'
+import { useAgenda } from '../data/evenementsFirestore'
+import { nomEvenement } from '../evenements/PageEvenements'
 import './accueil.css'
 
 export function PageAccueil() {
@@ -143,11 +146,11 @@ function Accueil() {
           uid={uid}
           maintenant={ctx.maintenant}
         />
-        <CarteEvenements />
+        <CarteEvenements allianceId={ctx.alliance?.allianceId ?? ''} maintenant={ctx.maintenant} />
         {semaine && (
           <>
             <CarteDuelJours semaine={semaine} jour={jour} />
-            <CarteTop semaine={semaine} jour={jour} uid={uid} />
+            <CarteTop semaine={semaine} reglage={reglage} uid={uid} />
           </>
         )}
       </div>
@@ -168,7 +171,7 @@ const REGLAGE_VIDE = reglageVide()
 let dejaVu = false
 
 /** Les sections de détail que l'accueil ouvre. */
-const DETAILS = new Set(['vs', 'dons', 'puissance', 'train'])
+const DETAILS = new Set(['vs', 'dons', 'puissance', 'train', 'evenements'])
 
 /**
  * LA SORTIE VERS LES DÉTAILS : l'accueil glisse vers le haut et s'efface, comme si l'on
@@ -554,13 +557,13 @@ function CarteDuelJours({ semaine, jour }: { semaine: SemaineVs; jour: number })
   )
 }
 
-function CarteTop({ semaine, jour, uid }: { semaine: SemaineVs; jour: number; uid: string }) {
-  const top = topDuJour(semaine, jour)
+function CarteTop({ semaine, reglage, uid }: { semaine: SemaineVs; reglage: ReglageSemaine; uid: string }) {
+  const top = topSemaine(semaine, reglage)
   return (
     <Carte
       classe="acc-semaine"
       vers="vs"
-      titre={!top || top.aujourdhui ? t('accueil.top-jour') : t('accueil.top-de', { jour: nomJour(String(top.jour)) })}
+      titre={t('accueil.top-semaine')}
       icone={<Svg d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" />}
       pied={
         <a className="acc-lien acc-lien-fleche" href="#vs">
@@ -578,7 +581,7 @@ function CarteTop({ semaine, jour, uid }: { semaine: SemaineVs; jour: number; ui
               <span className="acc-top-nom" dir="auto">
                 {j.nom}
               </span>
-              <span className="mono acc-top-score">{nombre(j.score)}</span>
+              <ValeurPlafonnee className="mono acc-top-score" exact={j.exact} affiche={j.compte} />
             </li>
           ))}
         </ol>
@@ -590,33 +593,40 @@ function CarteTop({ semaine, jour, uid }: { semaine: SemaineVs; jour: number; ui
 // ──────────────────────────────────────────────────────────────── Événements
 
 /**
- * EN CONSTRUCTION : aucune donnée réelle encore. L'aperçu montre la forme (une mini-carte
- * par événement, l'heure en gras, le nom dessous) ; les événements de l'alliance se
- * saisiront sur une page d'administration réservée aux R4/R5.
+ * LES ÉVÉNEMENTS DU JOUR — lus dans l'agenda de l'alliance (`evenements/{allianceId}`), posés
+ * par les R4/R5 sur la page Événements. Une mini-carte par événement, dans l'ordre : l'heure
+ * LOCALE en gras en haut à gauche, le nom dessous. Un événement annulé reste, barré.
  */
-const APERCU: { heure: string; nom: Cle }[] = [
-  { heure: '12:00', nom: 'accueil.ev-marechal' },
-  { heure: '20:00', nom: 'accueil.ev-tempete' },
-  { heure: '22:00', nom: 'accueil.ev-zombie' },
-]
-
-function CarteEvenements() {
+function CarteEvenements({ allianceId, maintenant }: { allianceId: string; maintenant: number }) {
+  const agenda = useAgenda(allianceId)
+  const jour = duJour(agenda.liste, maintenant)
   return (
     <Carte
       classe="acc-carte-evs"
+      vers="evenements"
       titre={t('accueil.evenements')}
       icone={<Svg d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />}
-      coin={<span className="chip acc-chantier">{t('accueil.en-construction')}</span>}
+      pied={
+        <a className="acc-lien acc-lien-fleche" href="#evenements">
+          {t('accueil.details')} <span aria-hidden="true">→</span>
+        </a>
+      }
     >
-      <div className="acc-evs" aria-label={t('accueil.apercu')}>
-        {APERCU.map((e) => (
-          <div key={e.nom} className="acc-ev">
-            <div className="mono acc-ev-heure">{e.heure}</div>
-            <div className="acc-ev-nom">{t(e.nom)}</div>
-          </div>
-        ))}
-      </div>
-      <p className="acc-muet">{t('accueil.ev-bientot')}</p>
+      {agenda.statut === 'chargement' ? (
+        <p className="acc-muet">{t('accueil.lecture')}</p>
+      ) : jour.length === 0 ? (
+        <p className="acc-muet">{t('accueil.ev-aucun')}</p>
+      ) : (
+        <div className="acc-evs">
+          {jour.map((o) => (
+            <div key={`${o.ev.id}|${o.dateServeur}`} className={`acc-ev${o.annulee ? ' annule' : ''}${o.debut < maintenant ? ' passe' : ''}`}>
+              <div className="mono acc-ev-heure">{heureLocale(o.debut)}</div>
+              <div className="acc-ev-nom" dir="auto">{nomEvenement(o.ev)}</div>
+              {o.annulee && <span className="chip acc-ev-annule">{t('evenements.annule')}</span>}
+            </div>
+          ))}
+        </div>
+      )}
     </Carte>
   )
 }
