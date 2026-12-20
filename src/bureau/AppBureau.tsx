@@ -86,7 +86,7 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
         </div>
 
         <header className="hdr">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="h-marque">
             <a href="#accueil" className="disp" title={t('page.accueil')} style={{ fontWeight: 700, fontSize: 21, letterSpacing: '.01em' }}>
               LW<span style={{ color: 'var(--ac)' }}>SCOUT</span>
             </a>
@@ -108,16 +108,16 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
               </a>
             ))}
           </nav>
-          <div style={{ flex: 1 }} />
+          <div className="h-vide" />
+          {/* L'alliance garde TOUJOURS la même largeur : nom au-dessus (coupé par « … »), tag dessous. */}
+          <div className="h-alliance">
           {alliances.length > 0 && (
             <div style={{ position: 'relative' }}>
               <button type="button" className="al-btn" onClick={() => setMenu(!menu)} aria-haspopup="listbox" aria-expanded={menu}>
                 <span style={{ width: 6, height: 22, borderRadius: 3, background: 'var(--ac)' }} />
-                <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.15 }}>
-                  <span className="al-sub" style={{ fontSize: 11, color: 'var(--mu)', fontWeight: 500 }}>
-                    {t('bureau.votre-alliance')}
-                  </span>
-                  {alliance ? libelleAllianceSuivie(alliance) : '—'}
+                <span className="al-texte" title={alliance ? libelleAllianceSuivie(alliance) : undefined}>
+                  <span className="al-nom">{alliance ? alliance.nom || alliance.tag || '—' : '—'}</span>
+                  <span className="al-tag">{alliance?.tag ? `[${alliance.tag}]` : t('bureau.votre-alliance')}</span>
                 </span>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ color: 'var(--mu)', transition: 'transform .4s cubic-bezier(.34,1.6,.64,1)', transform: `rotate(${menu ? 180 : 0}deg)` }}>
                   <path d="m6 9 6 6 6-6" />
@@ -156,7 +156,8 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
               )}
             </div>
           )}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+          </div>
+          <div className="h-icones">
             <BoutonDrapeau />
             <BoutonBot actif={page === 'bot'} />
             <a className={`ib${page === 'reglages' ? ' ib-on' : ''}`} href="#reglages" aria-current={page === 'reglages' ? 'page' : undefined} aria-label={t('page.reglages')} title={t('app.reglages-titre')}>
