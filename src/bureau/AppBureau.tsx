@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { PorteAlliance } from '../acces/Acces'
+import { PorteAlliance, useAcces } from '../acces/Acces'
 import { PageAccueil } from '../accueil/PageAccueil'
 import { battementFrais, SEUIL_MUET_MS } from '../data/format'
 import { useBots, useHorloge } from '../data/hooks'
@@ -17,6 +17,7 @@ import { t } from '../i18n'
 import { BoutonDrapeau } from '../i18n/Drapeau'
 import { Ctx, useSelection, type Contexte, type PageConsole } from '../mobile/selection'
 import { choisisSemaine } from '../reglages/semaineLigue'
+import { fixeApercu, ligueApercu, useApercu } from '../reglages/apercuLigue'
 import { PageDonsB } from './PageDonsB'
 import { PagePuissanceB } from './PagePuissanceB'
 import { PageTrainB } from './PageTrainB'
@@ -62,9 +63,18 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
   const totalLigue = totalChoisi && page === 'vs'
   const annexe = page === 'bot' || page === 'reglages'
   const principal = useRef<HTMLElement>(null)
+  // Train : l'onglet de la ligue suivante (prévisualisation, R4/R5).
+  const { admin } = useAcces()
+  const apercu = useApercu()
+  const avecApercu = page === 'train' && admin
+  const ligueSuiv = ligueApercu(ligues, courante)
+  const enApercu = avecApercu && apercu !== null
+  const ligueVue = enApercu ? ligueSuiv : ici.ligue
+  const semaineVue = enApercu ? apercu : ici.semaine
+  const ouverteVue = enApercu ? isoDeLigue(ligueSuiv, apercu) : ouverte
 
   // L'entrée des lignes se rejoue quand la page ou la sélection change.
-  const cleEp = `${demandee}|${cle}|${ouverte}|${totalLigue}`
+  const cleEp = `${demandee}|${cle}|${ouverteVue}|${totalLigue}`
   const dernierEp = useRef(cleEp)
   useEffect(() => {
     if (dernierEp.current !== cleEp) {
@@ -81,7 +91,7 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
     return () => document.removeEventListener('keydown', k)
   }, [menu])
 
-  const ctx: Contexte = { alliance, cle, ouverte, courante, ligue: ici.ligue, semaine: ici.semaine, maintenant, page: annexe ? 'vs' : page, ep, totalLigue }
+  const ctx: Contexte = { alliance, cle, ouverte: ouverteVue, courante, ligue: ligueVue, semaine: semaineVue, maintenant, page: annexe ? 'vs' : page, ep, totalLigue }
   const [titre, sous] = TITRES[page]()
   const i = annexe ? -1 : PAGES.indexOf(page as PageConsole)
 
@@ -195,7 +205,9 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
                   <p style={{ margin: '6px 0 0', fontSize: 13, color: 'var(--mu)' }}>
                     {totalLigue
                       ? `${datesLigue(ici.ligue)} · ${t('bureau.toute-la-ligue', { l: ici.ligue })}`
-                      : `${datesDe(ouverte)}${ouverte === courante ? ` · ${t('bureau.semaine-en-cours')}` : ''}`}
+                      : enApercu
+                        ? `${datesDe(ouverteVue)} · prévisualisation de la ligue S${ligueSuiv}`
+                        : `${datesDe(ouverte)}${ouverte === courante ? ` · ${t('bureau.semaine-en-cours')}` : ''}`}
                   </p>
                 )}
               </div>
@@ -205,10 +217,17 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
                     <SegB<number>
                       label={t('ligue.ligue')}
                       mono
-                      largeur={64 * ligues.length}
-                      options={ligues.map((l): [number, string] => [l, `S${l}`])}
-                      valeur={ici.ligue}
-                      surChoix={ouvreLigue}
+                      largeur={64 * (ligues.length + (avecApercu ? 1 : 0))}
+                      options={[
+                        ...(avecApercu ? [[ligueSuiv, `S${ligueSuiv}`] as [number, string]] : []),
+                        ...ligues.map((l): [number, string] => [l, `S${l}`]),
+                      ]}
+                      valeur={ligueVue}
+                      surChoix={(l) => {
+                        if (avecApercu && l === ligueSuiv) return fixeApercu(1)
+                        fixeApercu(null)
+                        ouvreLigue(l)
+                      }}
                     />
                   )}
                   <SegB<number>
@@ -218,8 +237,9 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
                       ...Array.from({ length: SEMAINES_PAR_LIGUE }, (_, k): [number, string] => [k + 1, t('contexte.sem', { n: k + 1 })]),
                       ...(page === 'vs' ? [[0, t('commun.total')] as [number, string]] : []),
                     ]}
-                    valeur={totalLigue ? 0 : ici.semaine}
+                    valeur={totalLigue ? 0 : semaineVue}
                     surChoix={(s) => {
+                      if (enApercu) return fixeApercu(s)
                       setTotalChoisi(s === 0)
                       if (s > 0) choisisSemaine(isoDeLigue(ici.ligue, s))
                     }}

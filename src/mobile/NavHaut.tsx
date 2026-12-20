@@ -26,6 +26,7 @@ import { Drapeau, useLangueAuto } from '../i18n/Drapeau'
 import { useLangue } from '../i18n/Langue'
 import { useDossierLu } from '../reglages/train'
 import { choisisSemaine } from '../reglages/semaineLigue'
+import { fixeApercu } from '../reglages/apercuLigue'
 import { PleinEcran, Roue, type OptionRoue } from './Roue'
 import type { PageConsole } from './selection'
 
@@ -49,6 +50,7 @@ export function NavHaut({
   semainesDe,
   surTotal,
   memorise,
+  apercu,
 }: {
   page: PageConsole
   alliances: AllianceSuivie[]
@@ -60,6 +62,8 @@ export function NavHaut({
   semainesDe: (cle: string) => string[]
   surTotal: (oui: boolean) => void
   memorise: (cle: string) => void
+  /** Train, R4/R5 : la ligue de prévisualisation proposée en tête des ligues. */
+  apercu?: number
 }) {
   const [choix, setChoix] = useState(false)
   const [langues, setLangues] = useState(false)
@@ -120,13 +124,19 @@ export function NavHaut({
           page={page}
           alliances={alliances}
           alliance={alliance}
-          ligues={ligues}
+          ligues={apercu ? [apercu, ...ligues] : ligues}
           ligue={ligue}
           semaine={total ? 0 : semaine}
           semainesDe={semainesDe}
           surFermer={() => setChoix(false)}
           surValider={(c, l, s) => {
             if (c && c !== cle) memorise(c)
+            if (apercu && l === apercu) {
+              fixeApercu(s === 0 ? 1 : s)
+              setChoix(false)
+              return
+            }
+            fixeApercu(null)
             surTotal(s === 0)
             choisisSemaine(isoDeLigue(l, s === 0 ? 1 : s))
             setChoix(false)

@@ -76,12 +76,9 @@ export function PageTrain() {
   const ctx = useCtx()
   const { admin } = useAcces()
   const vsFlux = useSemainesVs()
-  // « Ligue suivante » (R4/R5, 2026-12-20) : 0 = la ligue choisie, semaine en cours (défaut) ;
-  // 1 à 4 = la semaine N de la ligue suivante.
-  const [vue, setVue] = useState(0)
-  const suivante = admin && vue > 0
-  const ligueR = suivante ? ctx.ligue : ctx.ligue - 1
-  const semaineF = suivante ? vue : ctx.semaine
+  // Toute la page lit la ligue PRÉCÉDENTE de celle choisie (2026-12-20), Vs compris.
+  const ligueR = ctx.ligue - 1
+  const semaineF = ctx.semaine
   const semainesVs = useMemo(
     () => vsFlux.donnees.filter((s) => cleAlliance(s) === ctx.cle),
     [vsFlux.donnees, ctx.cle],
@@ -124,20 +121,7 @@ export function PageTrain() {
               valeur={sous}
               surChoix={va}
             />
-            {admin && sous !== 'vs' && (
-              <Seg<number>
-                label="Ligue affichée"
-                taille={12}
-                mono
-                options={[
-                  [0, `S${ctx.ligue}·${ctx.semaine}`],
-                  ...[1, 2, 3, 4].map((n): [number, string] => [n, `S${ctx.ligue + 1}·${n}`]),
-                ]}
-                valeur={suivante ? vue : 0}
-                surChoix={setVue}
-              />
-            )}
-            {admin ? <Sauvegarde alliance={ctx.cle} ligue={sous === 'vs' ? ctx.ligue : ligueR} semaines={semainesVs} /> : <div style={{ height: 10 }} />}
+            {admin ? <Sauvegarde alliance={ctx.cle} ligue={ligueR} semaines={semainesVs} /> : <div style={{ height: 10 }} />}
           </div>
         )}
       </div>
@@ -304,7 +288,7 @@ function Corps({
       {/* Vs : objectifs et semaines de la ligue choisie */}
       <div className="tps">
         <div className="train-page">
-          <TrainVs alliance={alliance} semainesVs={semainesVs} actif={actifTrain && sous === 'vs'} />
+          <TrainVs alliance={alliance} ligue={ligue} iso={isoDeLigue(ligue, s)} semainesVs={semainesVs} actif={actifTrain && sous === 'vs'} />
         </div>
       </div>
     </div>
