@@ -4,6 +4,8 @@ import {
   sansIneligibles,
   attribue,
   caseJeu,
+  changeCase,
+  forceCase,
   casesVsSansPersonne,
   classementDons,
   classementT1,
@@ -91,6 +93,33 @@ describe('l’attribution', () => {
     })
     expect(attribue({ type: 'dons', rang: null }, classements)).toEqual({ etat: 'sans-rang' })
     expect(attribue({ type: 'jeu', rang: 1 }, classements)).toEqual({ etat: 'jeu' })
+  })
+
+  it('un joueur forcé par un R4 passe devant le rang, qui reste noté', () => {
+    const c = forceCase({ type: 'vs', rang: 1 }, { uid: 'b', nom: 'B' })
+    expect(c).toEqual({ type: 'vs', rang: 1, uid: 'b', nom: 'B' })
+    expect(attribue(c, classements)).toEqual({ etat: 'joueur', uid: 'b', nom: 'B', valeur: 2, force: true })
+    // Un joueur hors du classement : forcé quand même, valeur 0.
+    expect(attribue(forceCase({ type: 't1', rang: 4 }, { uid: 'z', nom: 'Zoé' }), classements)).toMatchObject({ nom: 'Zoé', valeur: 0, force: true })
+    // Retirer le forçage rend la case à son rang ; aucun champ `undefined` (Firestore).
+    const rendue = forceCase(c, null)
+    expect(rendue).toEqual({ type: 'vs', rang: 1 })
+    expect(Object.values(rendue)).not.toContain(undefined)
+    expect(attribue(rendue, classements)).toMatchObject({ uid: 'a' })
+    // Sur une case « Jeu », c'est le joueur choisi, pas un forçage.
+    expect(forceCase({ type: 'jeu', rang: null }, { uid: 'a', nom: 'A' })).toEqual(caseJeu({ uid: 'a', nom: 'A' }))
+    expect(attribue(caseJeu({ uid: 'a', nom: 'A' }), classements)).not.toHaveProperty('force')
+  })
+
+  it('retoucher le rang en Personnalisation garde le forçage', () => {
+    expect(changeCase({ type: 'vs', rang: 1, uid: 'b', nom: 'B' }, 'dons', 3)).toEqual({ type: 'dons', rang: 3, uid: 'b', nom: 'B' })
+    expect(changeCase({ type: 'vs', rang: 1 }, 'vs', 2)).toEqual({ type: 'vs', rang: 2 })
+    expect(changeCase(undefined, 'thp', null)).toEqual({ type: 'thp', rang: null })
+  })
+
+  it('le forçage survit à la relecture du document', () => {
+    const p = enParametrage({ horaires: ['', ''], cases: { '1-0-0-c': { type: 'vs', rang: 2, uid: 'a', nom: 'A' } } })
+    expect(p.cases['1-0-0-c']).toEqual({ type: 'vs', rang: 2, uid: 'a', nom: 'A' })
   })
 
   it('récapitule par joueur, conducteur et VIP', () => {
@@ -421,7 +450,7 @@ describe('les cases Jeu attribuées à la main et l’alerte Vs (2026-12-20)', (
     expect(attribue(caseJeu(null), cl(0))).toEqual({ etat: 'jeu' })
     expect(Object.keys(caseJeu(null))).toEqual(['type', 'rang'])
   })
-  it('la lecture garde le joueur d’une case Jeu, et seulement d’une case Jeu', () => {
+  it('la lecture garde le joueur d’une case Jeu, et le forçage d’une autre case (2026-12-21)', () => {
     const p = enParametrage({
       cases: {
         '1-6-0-c': { type: 'jeu', rang: null, uid: 'u9', nom: 'Zoé' },
@@ -429,7 +458,7 @@ describe('les cases Jeu attribuées à la main et l’alerte Vs (2026-12-20)', (
       },
     })
     expect(p.cases['1-6-0-c']).toEqual({ type: 'jeu', rang: null, uid: 'u9', nom: 'Zoé' })
-    expect(p.cases['1-0-0-c']).toEqual({ type: 'vs', rang: 2 })
+    expect(p.cases['1-0-0-c']).toEqual({ type: 'vs', rang: 2, uid: 'u9', nom: 'Zoé' })
   })
   it('liste les cases Vs dont le rang dépasse le classement Vs', () => {
     const p = { horaires: ['', ''], cases: modeleVs() }
