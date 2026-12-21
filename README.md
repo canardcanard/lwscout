@@ -2,6 +2,18 @@
 
 Console web de LWScout — **VS**, **Dons** et **Puissance** de l'alliance, lus dans Firestore.
 
+## Train : image à copier et forçage des R4 (2026-12-21)
+
+- **Copier l'image** (Attribution, téléphone et ordinateur, pour tous) : un PNG de la semaine
+  affichée, redessiné dans un canevas (`ui/captureTrains.ts`) et recadré sur les jours qui
+  portent une case. Il part dans le presse-papier ; sinon la feuille de partage ; sinon un
+  téléchargement.
+- **Forçage** (R4/R5) : toucher une case de l'Attribution ouvre le sélecteur de joueur avec
+  recherche. Le joueur choisi passe devant le rang (`uid`/`nom` sur la case, étiquette
+  « choisi ») ; « Revenir au classement » le retire. Brouillon jusqu'à « Enregistrer ».
+  Retoucher le rang en Personnalisation garde le forçage. Aucune règle Firestore à changer :
+  le bloc `train` ne fige pas le contenu des cases.
+
 ## Accueil : la page d'arrivée (2026-12-20)
 
 Le site s'ouvre sur `#accueil` (`src/accueil/`), sur la **semaine en cours** :

@@ -16,6 +16,7 @@ import {
   ROLES,
   attribue,
   caseJeu,
+  changeCase,
   cleCase,
   parametrageVide,
   type CaseTrain,
@@ -37,6 +38,8 @@ import { VideSemaineB } from './VideSemaineB'
 import { TrainVsB } from './TrainVsB'
 import { TitreHoraire } from '../ui/TitreHoraire'
 import { ChoixJoueur } from '../ui/ChoixJoueur'
+import { ForceJoueur } from '../ui/ForceJoueur'
+import { BoutonCaptureTrains } from '../ui/BoutonCaptureTrains'
 import { CONTOUR_ALERTE, PastilleAlerte, useAlerteVs } from '../ui/PastilleAlerte'
 import { horaireLocal } from '../data/evenements'
 
@@ -170,10 +173,17 @@ function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: s
   const { admin } = useAcces()
   const dossier = useDossier(alliance, ligue)
   const p = dossier.trains ?? parametrageVide()
-  const { classements } = useClassements(alliance, ligue, semainesVs)
+  const { classements, membres } = useClassements(alliance, ligue, semainesVs)
+  const joueurs = useMemo(() => {
+    const dehors = new Set(dossier.ineligibles ?? [])
+    return membres.filter((m) => !dehors.has(m.uid))
+  }, [membres, dossier.ineligibles])
+  const [choix, setChoix] = useState<{ cle: string; quoi: string } | null>(null)
+  const fermeChoix = useCallback(() => setChoix(null), [])
   const s = semaine
   const iso = isoDeLigue(ligue + 1, s)
   const aujourdhui = jourDeJeu(ctx.maintenant)
+  const nomAlliance = ctx.alliance ? `[${ctx.alliance.tag}] ${ctx.alliance.nom}` : alliance
 
   if (Object.keys(p.cases).length === 0)
     return (
@@ -206,7 +216,10 @@ function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: s
           </span>
         ))}
         <span style={{ fontSize: 13, color: 'var(--mu)' }}>{t('bureau.flotte-de', { l: ligue + 1, r: ligue })}</span>
+        <span style={{ flex: 1 }} />
+        <BoutonCaptureTrains alliance={nomAlliance} iso={iso} semaine={s} p={p} classements={classements} />
       </div>
+      {admin && <div className="force-aide" style={{ marginTop: -6 }}>{t('force.aide')}</div>}
       <div className="jrs">
         <div className="jrh">
           <span className="jrh-vide" />
@@ -243,20 +256,36 @@ function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: s
                 <div key={h} className="hg">
                   <span className="hg-titre-court">{nomHoraire(h)}</span>
                   {ROLES.map((r) => {
-                    const c = p.cases[cleCase(s, j, h, r.cle)]
+                    const cle = cleCase(s, j, h, r.cle)
+                    const c = p.cases[cle]
                     const a = c ? attribue(c, classements) : null
-                    return (
-                      <div key={r.cle} className="slot" style={{ background: c ? fond(c.type) : 'rgba(255,255,255,.04)' }}>
+                    const force = a?.etat === 'joueur' && a.force === true
+                    const contenu = (
+                      <>
                         <span className="role" style={{ fontSize: 11, color: 'var(--mu)', fontWeight: 600, letterSpacing: '.04em' }}>
                           {t(`role.${r.cle}` as Cle)}
                         </span>
                         <span className="mono" style={{ fontSize: 11, fontWeight: 600, color: c ? info(c.type).couleur : 'var(--mu)', letterSpacing: '.04em' }}>
                           {c ? `${libType(c.type).toUpperCase()}${c.rang !== null ? ` #${c.rang}` : ''}` : '—'}
+                          {force && <span className="force-tag">{t('force.choisi')}</span>}
                         </span>
                         <span dir="auto" style={{ fontWeight: 600, fontSize: 15, ...(a && a.etat !== 'joueur' ? { color: 'var(--mu)' } : {}) }}>
                           {c && a ? dit(a, c) : t('mobile.non-attribue')}
                         </span>
-                      </div>
+                      </>
+                    )
+                    const style = { background: c ? fond(c.type) : 'rgba(255,255,255,.04)', ...(force ? { boxShadow: 'inset 0 0 0 1.5px var(--ac)' } : {}) }
+                    if (!admin)
+                      return (
+                        <div key={r.cle} className="slot" style={style}>
+                          {contenu}
+                        </div>
+                      )
+                    const quoi = `${majuscule(nomDuJour(j))} · ${nomHoraire(h)} · ${t(`role.${r.cle}` as Cle)}`
+                    return (
+                      <button key={r.cle} type="button" className="slot slot-force" style={style} title={t('force.toucher')} aria-label={t('force.choisir-de', { quoi })} onClick={() => setChoix({ cle, quoi })}>
+                        {contenu}
+                      </button>
                     )
                   })}
                 </div>
@@ -265,6 +294,7 @@ function Attribution({ alliance, ligue, semaine, semainesVs, ep }: { alliance: s
           )
         })}
       </div>
+      {choix && <ForceJoueur alliance={alliance} ligue={ligue} cle={choix.cle} quoi={choix.quoi} c={p.cases[choix.cle]} joueurs={joueurs} surFerme={fermeChoix} />}
     </div>
   )
 }
@@ -475,7 +505,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
                         className="lblb"
                         title={t('trainadm.poser')}
                         style={{ color: x.couleur }}
-                        onClick={() => c.type !== pinceau && fixeCase(alliance, ligue, cle, pinceau === 'jeu' ? caseJeu(null) : { type: pinceau, rang: c.rang })}
+                        onClick={() => c.type !== pinceau && fixeCase(alliance, ligue, cle, pinceau === 'jeu' ? caseJeu(null) : changeCase(c, pinceau, c.rang))}
                       >
                         {c.type === 'jeu' ? x.lib : `${x.lib} #`}
                       </button>
@@ -493,7 +523,7 @@ function Perso({ alliance, ligue, semaine, semainesVs, ep }: { alliance: string;
                           onChange={(e) => {
                             const v = e.target.value.replace(/\D/g, '').slice(0, 3)
                             const n = Number(v)
-                            fixeCase(alliance, ligue, cle, { type: c.type, rang: v && n > 0 ? n : null })
+                            fixeCase(alliance, ligue, cle, changeCase(c, c.type as Exclude<TypeClassement, 'jeu'>, v && n > 0 ? n : null))
                           }}
                         />
                       )}

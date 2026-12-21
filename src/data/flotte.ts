@@ -88,12 +88,37 @@ export interface CaseTrain {
   /** 1 = le premier du classement ; `null` = pas encore saisi. */
   rang: number | null
   /**
-   * Case « Jeu » seulement : le joueur de l'alliance choisi à la main (demande d'Anthony du
-   * 2026-12-20, sélecteur avec recherche). Absent = « désigné dans le jeu ». Jamais
-   * `undefined` écrit : Firestore le refuserait.
+   * Le joueur choisi À LA MAIN pour cette case. Jamais `undefined` écrit : Firestore le
+   * refuserait.
+   *   • case « Jeu » : le joueur de l'alliance choisi (2026-12-20). Absent = « désigné dans
+   *     le jeu » ;
+   *   • toute autre case : un FORÇAGE posé par un R4 depuis l'Attribution (demande d'Anthony
+   *     du 2026-12-21). Il passe devant le classement, qui reste noté (« Vs #3 ») : retirer le
+   *     forçage rend la case à son rang.
    */
   uid?: string
   nom?: string
+}
+
+/** Le joueur forcé d'une case (`null` : aucun), sans champ `undefined`. */
+export function forceCase(c: CaseTrain, joueur: { uid: string; nom: string } | null): CaseTrain {
+  if (c.type === 'jeu') return caseJeu(joueur)
+  return joueur
+    ? { type: c.type, rang: c.rang, uid: joueur.uid, nom: joueur.nom.slice(0, 40) }
+    : { type: c.type, rang: c.rang }
+}
+
+/**
+ * Change le classement ou le rang d'une case (Personnalisation) en GARDANT son forçage : un
+ * R4 qui a forcé un joueur ne le perd pas parce qu'un autre retouche le rang.
+ */
+export function changeCase(c: CaseTrain | undefined, type: Exclude<TypeClassement, 'jeu'>, rang: number | null): CaseTrain {
+  const x: CaseTrain = { type, rang }
+  if (c?.uid) {
+    x.uid = c.uid
+    x.nom = c.nom || c.uid
+  }
+  return x
 }
 
 /** Une case « Jeu » attribuée à un joueur choisi (sans champ `undefined`). */
@@ -132,7 +157,7 @@ export function enParametrage(v: unknown): ParametrageTrains {
         type: type as TypeClassement,
         rang: typeof rang === 'number' && Number.isInteger(rang) && rang > 0 ? rang : null,
       }
-      if (type === 'jeu' && typeof uid === 'string' && uid && uid.length <= 32) {
+      if (typeof uid === 'string' && uid && uid.length <= 32) {
         lue.uid = uid
         lue.nom = typeof nom === 'string' && nom ? nom.slice(0, 40) : uid
       }
@@ -361,7 +386,8 @@ export function classementThp(releves: PuissanceAlliance[]): Classe[] {
 // ──────────────────────────────────────────────────────────────── l'attribution
 
 export type Attribution =
-  | { etat: 'joueur'; uid: string; nom: string; valeur: number }
+  /** `force` : joueur choisi à la main par un R4 à la place du rang (jamais sur « Jeu »). */
+  | { etat: 'joueur'; uid: string; nom: string; valeur: number; force?: true }
   | { etat: 'jeu' }
   | { etat: 'sans-rang' }
   | { etat: 'hors-classement'; taille: number }
@@ -369,6 +395,11 @@ export type Attribution =
 export function attribue(c: CaseTrain, classements: Classements): Attribution {
   if (c.type === 'jeu')
     return c.uid ? { etat: 'joueur', uid: c.uid, nom: c.nom || c.uid, valeur: 0 } : { etat: 'jeu' }
+  if (c.uid) {
+    // Le forçage d'un R4 passe devant le rang ; la valeur reste celle du classement, s'il y est.
+    const x = classements[c.type].find((y) => y.uid === c.uid)
+    return { etat: 'joueur', uid: c.uid, nom: x?.nom || c.nom || c.uid, valeur: x?.valeur ?? 0, force: true }
+  }
   if (c.rang === null) return { etat: 'sans-rang' }
   const liste = classements[c.type]
   const x = liste[c.rang - 1]

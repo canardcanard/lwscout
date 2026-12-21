@@ -1,0 +1,11 @@
+/* Le bouton « Copier l'image » des trains et les cases forçables de l'Attribution (2026-12-21). */
+.capt-btn,.lw .capt-btn,.lwd .capt-btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-weight:600;font-size:14px;cursor:pointer;transition:background .2s,transform .15s}
+.capt-btn:hover:not(:disabled){background:rgba(255,255,255,.09)}
+.capt-btn:active:not(:disabled){transform:scale(.97)}
+.capt-btn:disabled{opacity:.45;cursor:default}
+.capt-btn>svg{flex:none}
+.slot-force,.poste-force,.lw .poste-force,.lwd .slot-force{border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;width:100%;display:flex;flex-direction:column}
+.poste-force{display:block}
+.slot-force:focus-visible,.poste-force:focus-visible{outline:2px solid #34f5a4;outline-offset:2px}
+.force-tag{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;background:color-mix(in srgb,#34f5a4 18%,transparent);color:#34f5a4;font-size:10px;letter-spacing:.06em;text-transform:uppercase;vertical-align:1px}
+.force-aide{font-size:13px;color:#9aa6b8;line-height:1.45}

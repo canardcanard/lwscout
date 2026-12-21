@@ -26,6 +26,7 @@ export function ChoixJoueur({
   choisi,
   surChoix,
   surFerme,
+  aucun,
 }: {
   titre: string
   sous?: string
@@ -35,6 +36,11 @@ export function ChoixJoueur({
   /** `null` = revenir à « désigné dans le jeu ». */
   surChoix: (j: Joueur | null) => void
   surFerme: () => void
+  /**
+   * Le libellé du choix « aucun joueur » (par défaut : « Désigné dans le jeu »). Le forçage
+   * de l'Attribution y met « Revenir au classement · Vs #3 ».
+   */
+  aucun?: { nom: string; note: string }
 }) {
   const [q, setQ] = useState('')
   const champ = useRef<HTMLInputElement>(null)
@@ -95,8 +101,8 @@ export function ChoixJoueur({
         <div className="cj-liste" role="listbox" aria-label={t('choix.joueurs-alliance')}>
           {!f && (
             <button type="button" role="option" aria-selected={!choisi} className={`cj-opt cj-jeu${!choisi ? ' on' : ''}`} onClick={() => choisis(null)}>
-              <span className="cj-nom">{t('choix.designe-jeu')}</span>
-              <span className="cj-note">{t('choix.aucun-choisi')}</span>
+              <span className="cj-nom">{aucun?.nom ?? t('choix.designe-jeu')}</span>
+              <span className="cj-note">{aucun?.note ?? t('choix.aucun-choisi')}</span>
             </button>
           )}
           {vus.map((m) => (
