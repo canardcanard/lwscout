@@ -3,6 +3,7 @@ import {
   avecEvenement,
   basculeAnnulation,
   dateServeurDe,
+  aVenir,
   duJour,
   erreurEvenement,
   evenementVide,
@@ -97,6 +98,30 @@ describe('les occurrences', () => {
   it('du jour : dans l’ordre des heures', () => {
     const l = [ev({ id: 'b', heure: '18:00', jours: [0] }), ev({ id: 'a', heure: '08:00', jours: [0] })]
     expect(duJour(l, new Date(2026, 11, 21, 15).getTime()).map((o) => o.ev.id)).toEqual(['a', 'b'])
+  })
+  it('à venir : aujourd’hui et les 6 jours suivants, jours vides omis', () => {
+    const l = [
+      ev({ id: 'quotidien', heure: '12:00', jours: [0, 1, 2, 3, 4, 5, 6] }),
+      ev({ id: 'jeudi', heure: '18:00', jours: [3] }),
+      ev({ id: 'loin', date: '2026-12-29', heure: '12:00' }),
+      ev({ id: 'hier', date: '2026-12-20', heure: '12:00' }),
+    ]
+    // Lundi 21 décembre, 15 h locales : du lundi 21 au dimanche 27 compris.
+    const jours = aVenir(l, new Date(2026, 11, 21, 15).getTime())
+    expect(jours).toHaveLength(7)
+    expect(jours[0].minuit).toBe(new Date(2026, 11, 21).getTime())
+    expect(jours[6].minuit).toBe(new Date(2026, 11, 27).getTime())
+    expect(jours.map((j) => j.jour)).toEqual([0, 1, 2, 3, 4, 5, 6])
+    expect(jours[3].occurrences.map((o) => o.ev.id)).toEqual(['quotidien', 'jeudi'])
+    const ids = jours.flatMap((j) => j.occurrences.map((o) => o.ev.id))
+    expect(ids).not.toContain('loin')
+    expect(ids).not.toContain('hier')
+    // L'événement de midi aujourd'hui est passé, mais reste : la carte le grise.
+    expect(jours[0].occurrences.map((o) => o.ev.id)).toEqual(['quotidien'])
+  })
+  it('à venir : un jour sans événement n’est pas rendu', () => {
+    const jours = aVenir([ev({ id: 'jeudi', heure: '18:00', jours: [3] })], new Date(2026, 11, 21, 15).getTime())
+    expect(jours.map((j) => j.jour)).toEqual([3])
   })
 })
 

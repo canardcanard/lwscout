@@ -302,6 +302,26 @@ export function duJour(liste: Evenement[], maintenant: number): Occurrence[] {
   return occurrences(liste, minuit, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime())
 }
 
+/** Combien de jours la carte de l'accueil regarde devant elle, aujourd'hui compris. */
+export const JOURS_A_VENIR = 7
+
+/**
+ * Les `nb` jours LOCAUX qui commencent aujourd'hui (aujourd'hui compris), et leurs
+ * occurrences. Seuls les jours qui en ont une sont rendus : la carte de l'accueil n'affiche
+ * pas une colonne de jours vides.
+ */
+export function aVenir(liste: Evenement[], maintenant: number, nb: number = JOURS_A_VENIR): JourAgenda[] {
+  const d = new Date(minuitLocalDe(maintenant))
+  const out: JourAgenda[] = []
+  for (let k = 0; k < nb; k++) {
+    const minuit = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k).getTime()
+    const lendemain = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k + 1).getTime()
+    const occ = occurrences(liste, minuit, lendemain)
+    if (occ.length) out.push({ jour: (new Date(minuit).getDay() + 6) % 7, minuit, occurrences: occ })
+  }
+  return out
+}
+
 // ──────────────────────────────────────────────────────────────── les modifications
 
 /** Ajoute ou remplace (même `id`). */
