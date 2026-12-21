@@ -110,7 +110,7 @@ intact.
 ### Le T1, sur la page Puissance
 
 La page **Puissance** a deux onglets : **THP** (les relevés) et **T1**. « Exporter le
-gabarit » télécharge un CSV `Joueur;T1` prérempli ; « Importer » relit ce fichier rempli et
+gabarit » télécharge un CSV `Pseudo;Puissance T1` prérempli (un ancien `Joueur;T1` se réimporte toujours) ; « Importer » relit ce fichier rempli et
 l'**enregistre tout de suite** dans `t1/<alliance>_S<ligue>` (`data/t1Firestore.ts`,
 `reglages/t1.ts`) : une écriture par fichier, fusionnée avec ce qui était enregistré (un
 joueur laissé vide garde sa valeur ; un nom inconnu est signalé, jamais deviné). Les T1

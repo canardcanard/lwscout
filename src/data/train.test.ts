@@ -166,9 +166,9 @@ describe('le gabarit T1', () => {
     { uid: 'u2', nom: 'Le "Duc"; 2' },
   ]
 
-  it('exporte Joueur / T1, prérempli, lisible par Excel', () => {
+  it('exporte Pseudo / Puissance T1, prérempli, lisible par Excel', () => {
     const csv = gabaritT1(membres, { u1: 42 })
-    expect(csv.startsWith('﻿Joueur;T1\r\n')).toBe(true)
+    expect(csv.startsWith('﻿Pseudo;Puissance T1\r\n')).toBe(true)
     expect(csv).toContain('Zoé;42\r\n')
     expect(csv).toContain('"Le ""Duc""; 2";\r\n')
   })
@@ -188,6 +188,11 @@ describe('le gabarit T1', () => {
     expect(r.inconnus).toEqual(['Inconnu'])
     expect(r.illisibles).toEqual(['Zoé'])
     expect(r.vides).toBe(1)
+  })
+
+  it('relit encore un ancien gabarit Joueur / T1, et les colonnes dans l’autre ordre', () => {
+    expect(lisImportT1('Joueur;T1\nZoé;7\n', membres).valeurs).toEqual({ u1: 7 })
+    expect(lisImportT1('Puissance T1;Pseudo\n8;Zoé\n', membres).valeurs).toEqual({ u1: 8 })
   })
 
   it('lit un collage tabulé depuis un tableur', () => {

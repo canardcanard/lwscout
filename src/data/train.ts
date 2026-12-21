@@ -219,7 +219,7 @@ const SEP = ';'
 const champCsv = (v: string): string => (/[";\n\r,]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)
 
 /**
- * LE GABARIT À REMPLIR : deux colonnes, `Joueur` (prérempli) et `T1` (la valeur connue,
+ * LE GABARIT À REMPLIR : deux colonnes, `Pseudo` (prérempli) et `Puissance T1` (la valeur connue,
  * sinon vide). Séparateur `;` et BOM UTF-8 : Excel en français l'ouvre en colonnes, avec
  * les accents.
  */
@@ -228,7 +228,7 @@ export function gabaritT1(
   valeurs: Record<string, number>,
 ): string {
   const lignes = [
-    ['Joueur', 'T1'],
+    ['Pseudo', 'Puissance T1'],
     ...membres.map((m) => [m.nom, valeurs[m.uid] !== undefined ? String(valeurs[m.uid]) : '']),
   ]
   return '﻿' + lignes.map((l) => l.map(champCsv).join(SEP)).join('\r\n') + '\r\n'
@@ -292,9 +292,14 @@ export function lisImportT1(texte: string, membres: { uid: string; nom: string }
   const parNom = new Map(membres.map((m) => [normeNom(m.nom), m.uid]))
   const lignes = lisCsv(texte)
   const entete = lignes[0]?.map(normeNom) ?? []
-  const aEntete = entete.includes('joueur') || entete.includes('t1')
-  const iNom = aEntete && entete.indexOf('joueur') >= 0 ? entete.indexOf('joueur') : 0
-  const iT1 = aEntete && entete.indexOf('t1') >= 0 ? entete.indexOf('t1') : 1
+  // En-têtes reconnus : « Pseudo / Puissance T1 » (le gabarit actuel) et « Joueur / T1 »
+  // (les gabarits exportés avant, qui circulent encore).
+  const colonne = (noms: string[]) => entete.findIndex((e) => noms.includes(e))
+  const cNom = colonne(['pseudo', 'joueur'])
+  const cT1 = colonne(['puissance t1', 't1'])
+  const aEntete = cNom >= 0 || cT1 >= 0
+  const iNom = cNom >= 0 ? cNom : 0
+  const iT1 = cT1 >= 0 ? cT1 : 1
   const out: ImportT1 = { valeurs: {}, inconnus: [], illisibles: [], vides: 0 }
   for (const l of aEntete ? lignes.slice(1) : lignes) {
     const nom = (l[iNom] ?? '').trim()

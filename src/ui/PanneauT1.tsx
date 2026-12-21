@@ -200,8 +200,8 @@ export function PanneauT1({
               </button>
             )}
             <span className="tertiaire" style={{ fontSize: 11.5 }}>
-              Le gabarit a deux colonnes, <strong>Joueur</strong> (prérempli) et <strong>T1</strong>
-              . Remplis-le, puis importe-le : la valeur vaut pour toute la ligue S{ligue} et elle
+              Le gabarit a deux colonnes, <strong>Pseudo</strong> (prérempli) et{' '}
+              <strong>Puissance T1</strong>. Remplis-le, puis importe-le : la valeur vaut pour toute la ligue S{ligue} et elle
               est enregistrée dans Firestore tout de suite. Un joueur laissé vide garde sa valeur.
               {dossier.importeAt !== null &&
                 ` Dernier import il y a ${duree(maintenant - dossier.importeAt)}.`}
@@ -267,7 +267,7 @@ export function PanneauT1({
           >
             <BoutonCopier
               quoi="joueur"
-              entetes={['joueur', 't1']}
+              entetes={['pseudo', 'puissance_t1']}
               lignes={lignes.map((l) => [l.nom, l.t1])}
             />
           </TeteTableau>
@@ -276,7 +276,7 @@ export function PanneauT1({
               <thead>
                 <tr>
                   <th>{t('col.joueur')}</th>
-                  <th className="num">T1</th>
+                  <th className="num">Puissance T1</th>
                 </tr>
               </thead>
               <tbody>
