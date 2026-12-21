@@ -11,6 +11,7 @@ import { PorteAlliance, useAcces } from '../acces/Acces'
 import { t } from '../i18n'
 import { PageBots } from '../refonte/PageBots'
 import { PageReglages } from '../refonte/PageReglages'
+import { PageNotes } from '../notes/PageNotes'
 import { ICONE_EVENEMENTS, ICONE_TRAIN, PAGES_MOBILE } from './AppMobile'
 import './mobile.css'
 
@@ -22,18 +23,20 @@ const ICONES: Record<(typeof PAGES_MOBILE)[number], string> = {
   evenements: ICONE_EVENEMENTS,
 }
 
-export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
+export function PageAnnexe({ page }: { page: 'bot' | 'reglages' | 'notes' }) {
   const { ouvert } = useAcces()
   const corps = useRef<HTMLDivElement>(null)
   useEffect(() => {
     corps.current?.scrollTo({ top: 0 })
   }, [page])
 
-  const titre = page === 'bot' ? t('annexe.bots-titre') : t('page.reglages')
+  const titre = page === 'bot' ? t('annexe.bots-titre') : page === 'notes' ? t('page.notes') : t('page.reglages')
   const sous =
     page === 'bot'
       ? t('annexe.bots-sous-court')
-      : t('annexe.reglages-sous')
+      : page === 'notes'
+        ? t('notes.sous')
+        : t('annexe.reglages-sous')
 
   const retour = () => {
     if (window.history.length > 1) window.history.back()
@@ -74,6 +77,8 @@ export function PageAnnexe({ page }: { page: 'bot' | 'reglages' }) {
             </div>
             {page === 'reglages' ? (
               <PageReglages />
+            ) : page === 'notes' ? (
+              <PageNotes />
             ) : ouvert ? (
               <PageBots />
             ) : (

@@ -23,6 +23,7 @@ import { type AllianceSuivie } from '../data/membres'
 import { typeSemaine, type TypeSemaine } from '../data/train'
 import { LANGUES, estLangue, infoLangue, t, type Cle, type Langue } from '../i18n'
 import { Drapeau, useLangueAuto } from '../i18n/Drapeau'
+import { useAcces } from '../acces/Acces'
 import { useLangue } from '../i18n/Langue'
 import { useDossierLu } from '../reglages/train'
 import { choisisSemaine } from '../reglages/semaineLigue'
@@ -68,6 +69,7 @@ export function NavHaut({
   const [choix, setChoix] = useState(false)
   const [langues, setLangues] = useState(false)
   const { langue } = useLangue()
+  const { admin } = useAcces()
   const cle = alliance?.cle ?? ''
   const total = totalLigue && page === 'vs'
 
@@ -112,6 +114,14 @@ export function NavHaut({
       >
         <Drapeau langue={langue} hauteur={20} />
       </button>
+      {admin && (
+        <a className="nav-rond" href="#notes" aria-label={t('notes.icone')}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+            <path d="M14 3v6h6M8 13h8M8 17h5" />
+          </svg>
+        </a>
+      )}
       <a className="nav-rond" href="#reglages" aria-label={t('page.reglages')}>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />

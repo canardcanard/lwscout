@@ -1,8 +1,10 @@
 import type { Cle } from './fr'
 import { pages_zh } from './pages/zh'
+import { notes_zh } from './notes'
 
 export const zh: Record<Cle, string> = {
   ...pages_zh,
+  ...notes_zh,
   'page.bot': '機器人狀態',
   'page.joueurs': '玩家',
   'page.boucliers': '護盾',

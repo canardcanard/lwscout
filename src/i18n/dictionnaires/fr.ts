@@ -10,9 +10,11 @@
  * tâches, file, journal) et le texte du planning copié pour le chat du jeu.
  */
 import { pages_fr } from './pages/fr'
+import { notes_fr } from './notes'
 
 export const fr = {
   ...pages_fr,
+  ...notes_fr,
   // ── pages
   'page.bot': 'État du bot',
   'page.joueurs': 'Joueurs',

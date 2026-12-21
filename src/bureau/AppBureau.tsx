@@ -26,13 +26,14 @@ import { PageEvenements } from '../evenements/PageEvenements'
 import { SegB } from './briques'
 import { PageBots } from '../refonte/PageBots'
 import { PageReglages } from '../refonte/PageReglages'
+import { PageNotes } from '../notes/PageNotes'
 import '../mobile/polices.css'
 import './bureau.css'
 
 const PAGES: PageConsole[] = ['vs', 'dons', 'puissance', 'train', 'evenements']
 
 /** Bot et Réglages vivent dans la même console depuis la refonte (2026-12-20). */
-export type PageBureau = PageConsole | 'bot' | 'reglages'
+export type PageBureau = PageConsole | 'bot' | 'reglages' | 'notes'
 
 const TITRES: Record<PageBureau, () => [string, string]> = {
   vs: () => [t('mobile.vs-titre'), t('bureau.vs-sous')],
@@ -42,6 +43,7 @@ const TITRES: Record<PageBureau, () => [string, string]> = {
   evenements: () => [t('page.evenements'), t('evenements.sous')],
   bot: () => [t('annexe.bots-titre'), t('annexe.bots-sous')],
   reglages: () => [t('page.reglages'), t('annexe.reglages-sous')],
+  notes: () => [t('page.notes'), t('notes.sous')],
 }
 
 export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) {
@@ -63,7 +65,7 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
   const [ep, setEp] = useState(0)
   const [totalChoisi, setTotalChoisi] = useState(false)
   const totalLigue = totalChoisi && page === 'vs'
-  const annexe = page === 'bot' || page === 'reglages'
+  const annexe = page === 'bot' || page === 'reglages' || page === 'notes'
   const principal = useRef<HTMLElement>(null)
   // Train : l'onglet de la ligue suivante (prévisualisation, R4/R5).
   const { admin } = useAcces()
@@ -180,6 +182,7 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
           </div>
           <div className="h-icones">
             <BoutonDrapeau />
+            {admin && <BoutonNotes actif={page === 'notes'} />}
             <BoutonBot actif={page === 'bot'} />
             <a className={`ib${page === 'reglages' ? ' ib-on' : ''}`} href="#reglages" aria-current={page === 'reglages' ? 'page' : undefined} aria-label={t('page.reglages')} title={t('app.reglages-titre')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -252,6 +255,8 @@ export function AppBureau({ page: demandee }: { page: PageBureau | 'accueil' }) 
 
             {page === 'reglages' ? (
               <PageReglages />
+            ) : page === 'notes' ? (
+              <PageNotes />
             ) : !ouvert ? (
               <div className="porte-bureau">
                 <PorteAlliance>{null}</PorteAlliance>
@@ -305,6 +310,18 @@ function BoutonBot({ actif }: { actif?: boolean }) {
       {alerte && (
         <span style={{ position: 'absolute', top: 8, right: 8, width: 9, height: 9, borderRadius: '50%', background: 'var(--am)', border: '2px solid #0b0f16', animation: 'lwd-breathe 2.4s ease-in-out infinite' }} />
       )}
+    </a>
+  )
+}
+
+/** L'outil de notes : une icône, seulement pour qui administre l'alliance (R4/R5). */
+function BoutonNotes({ actif }: { actif?: boolean }) {
+  return (
+    <a className={`ib${actif ? ' ib-on' : ''}`} href="#notes" aria-current={actif ? 'page' : undefined} aria-label={t('notes.icone')} title={t('notes.icone')}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+        <path d="M14 3v6h6M8 13h8M8 17h5" />
+      </svg>
     </a>
   )
 }

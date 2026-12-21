@@ -1,8 +1,10 @@
 import type { Cle } from './fr'
 import { pages_vi } from './pages/vi'
+import { notes_vi } from './notes'
 
 export const vi: Record<Cle, string> = {
   ...pages_vi,
+  ...notes_vi,
   'page.bot': 'Trạng thái bot',
   'page.joueurs': 'Người chơi',
   'page.boucliers': 'Khiên',
