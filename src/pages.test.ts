@@ -63,9 +63,9 @@ describe('les routes éteintes ne mènent plus nulle part', () => {
 })
 
 describe('le code des pages éteintes est GARDÉ, pas effacé', () => {
-  it('garde les douze vues dans la table, drapeau ou pas', () => {
+  it('garde les treize vues dans la table, drapeau ou pas', () => {
     expect(VUES.map((v) => v.cle).sort()).toEqual(
-      ['accueil', 'bot', 'boucliers', 'chasse', 'dons', 'evenements', 'joueurs', 'puissance', 'reglages', 'taches', 'train', 'vs'].sort(),
+      ['accueil', 'bot', 'boucliers', 'chasse', 'dons', 'evenements', 'joueurs', 'notes', 'puissance', 'reglages', 'taches', 'train', 'vs'].sort(),
     )
   })
 

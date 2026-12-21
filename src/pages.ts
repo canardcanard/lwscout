@@ -38,6 +38,7 @@ import { VueSuiviVs } from './vues/VueSuiviVs'
 import { VueTachesSecretes } from './vues/VueTachesSecretes'
 import { VueTrain } from './vues/VueTrain'
 import { PageEvenements } from './evenements/PageEvenements'
+import { PageNotes } from './notes/PageNotes'
 
 export const VUES = [
   { cle: 'accueil', titre: 'Accueil', rendu: PageAccueil },
@@ -51,6 +52,7 @@ export const VUES = [
   { cle: 'puissance', titre: 'Puissance', rendu: VuePuissance },
   { cle: 'train', titre: 'Train', rendu: VueTrain },
   { cle: 'evenements', titre: 'Événements', rendu: PageEvenements },
+  { cle: 'notes', titre: 'Notes', rendu: PageNotes },
   { cle: 'reglages', titre: 'Réglages', rendu: VueReglages },
 ] as const
 
@@ -81,6 +83,9 @@ export const PAGES_ACTIVES: Record<CleVue, boolean> = {
   train: true,
   // L'agenda de l'alliance (demande d'Anthony du 2026-12-20) : lu par tous, écrit par les R4/R5.
   evenements: true,
+  // L'outil de notes R4/R5 (demande d'Anthony du 2026-12-21) : une page annexe, hors de la
+  // barre, ouverte par une icône réservée à l'administration.
+  notes: true,
   reglages: true,
 }
 

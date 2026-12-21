@@ -1,0 +1,42 @@
+/* L'outil de notes R4/R5 — s'appuie sur les briques `.rf` (cartes, libellés, boutons). */
+.nt{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start;margin-top:24px}
+@media (max-width:980px){.nt{grid-template-columns:minmax(0,1fr)}}
+.nt .card{display:flex;flex-direction:column;gap:18px}
+.nt-puces{display:flex;flex-wrap:wrap;gap:8px}
+.nt .nt-puce{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--ln);background:rgba(255,255,255,.045);color:var(--mu);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.nt .nt-puce.on{background:color-mix(in srgb,var(--ac) 16%,transparent);border-color:color-mix(in srgb,var(--ac) 55%,transparent);color:var(--tx)}
+.nt-puce-max{font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.07);color:var(--mu);font-family:'LW Mono',ui-monospace,monospace}
+.nt-zone{display:block}
+.nt .nt-texte{display:block;width:100%;min-height:260px;resize:vertical;padding:14px 16px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.05);color:var(--tx);font:inherit;font-size:15px;line-height:1.55;white-space:pre-wrap;transition:border-color .2s,background .2s}
+.nt .nt-texte:focus{outline:none;border-color:color-mix(in srgb,var(--ac) 60%,transparent);background:rgba(255,255,255,.08)}
+.nt .nt-texte.depasse,.nt .nt-texte.depasse:focus{border-color:rgba(255,107,107,.7)}
+.nt-compteur{display:flex;flex-direction:column;gap:8px}
+.nt-jauge{height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.nt-jauge span{display:block;height:100%;border-radius:3px;background:var(--ac);transition:width .2s,background .2s}
+.nt-compteur.proche .nt-jauge span{background:#ffc857}
+.nt-compteur.depasse .nt-jauge span{background:#ff6b6b}
+.nt-compteur-ligne{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--mu)}
+.nt-compteur-ligne strong{font-size:18px;color:var(--tx)}
+.nt-compteur.proche .nt-compteur-ligne strong,.nt-compteur.proche .nt-compteur-ligne span{color:#ffc857}
+.nt-compteur.depasse .nt-compteur-ligne strong,.nt-compteur.depasse .nt-compteur-ligne span{color:#ff8a8a}
+.nt-aide{margin:0;font-size:12.5px;color:var(--mu);line-height:1.5}
+.nt-actions{display:flex;flex-wrap:wrap;gap:10px}
+.nt .nt-suppr.confirme{border-color:rgba(255,107,107,.6);color:#ffc4c4;background:rgba(255,107,107,.12)}
+.nt-titre{margin:0;font-size:15px;font-weight:700;display:flex;gap:8px;align-items:baseline}
+.nt-titre .mono{font-size:12px;color:var(--mu)}
+.nt-liste ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;max-height:520px;overflow-y:auto}
+.nt .nt-item{width:100%;display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--ln);background:rgba(255,255,255,.03);color:var(--tx);font:inherit;cursor:pointer;transition:background .2s,border-color .2s}
+.nt .nt-item:hover{background:rgba(255,255,255,.06)}
+.nt .nt-item.on{border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.nt-item-haut{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nt-chip{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:7px;background:rgba(255,255,255,.07);color:var(--mu)}
+.nt-chip.notification{background:color-mix(in srgb,var(--ac) 14%,transparent);color:var(--ac)}
+.nt-chip.email{background:color-mix(in srgb,var(--rv,#a98bff) 16%,transparent);color:var(--rv,#a98bff)}
+.nt-item-n{font-size:12px;color:var(--mu)}
+.nt-item-n.proche{color:#ffc857}.nt-item-n.depasse{color:#ff8a8a}
+.nt-item-texte{font-size:14px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-item-date{font-size:11.5px;color:var(--mu)}
+.nt-locales{padding-top:4px}
+.lw .nt{margin-top:8px;gap:14px}
+.lw .nt .card{padding:18px}
+.lw .nt-texte{min-height:220px}

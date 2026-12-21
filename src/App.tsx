@@ -114,7 +114,7 @@ export function App() {
   // Sur ordinateur et tablette, la console `bureau/AppBureau.tsx` pour les mêmes quatre pages.
   const telephone = useTelephone()
   // Bot et Réglages ont rejoint la refonte (2026-12-20) : même console, mêmes cartes.
-  if (cle === 'bot' || cle === 'reglages')
+  if (cle === 'bot' || cle === 'reglages' || cle === 'notes')
     return (
       <FournisseurAcces>
         {telephone ? <PageAnnexe page={cle} /> : <AppBureau page={cle} />}
