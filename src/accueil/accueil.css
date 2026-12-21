@@ -81,8 +81,12 @@
 
 /* Événements */
 .acc-chantier{ background: color-mix(in srgb, var(--jaune) 16%, transparent); color: var(--jaune); }
-.acc-evs{ display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
+.acc-evs{ display: flex; flex-direction: column; gap: 8px; max-height: 380px; overflow-y: auto; }
 @media (min-width: 760px){ .acc-carte-evs .acc-carte-corps{ flex: 1; min-height: 0; } .acc-carte-evs .acc-evs{ flex: 1; } }
+.acc-ev-jour{ display: flex; flex-direction: column; gap: 6px; flex: none; }
+.acc-ev-jour + .acc-ev-jour{ margin-top: 6px; }
+.acc-ev-jour-titre{ margin: 0; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mu); }
+.acc-ev-jour-titre.auj{ color: var(--ac); }
 .acc-ev{ position: relative; flex: none; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--ln); background: rgba(255,255,255,.045); }
 .acc-ev.passe{ opacity: .55; }
 .acc-ev.annule .acc-ev-heure, .acc-ev.annule .acc-ev-nom{ text-decoration: line-through; color: var(--mu); }

@@ -30,7 +30,7 @@ export const fr = {
   'accueil.titre': "Accueil",
   'accueil.vs': "Duel VS",
   'accueil.train': "Train",
-  'accueil.evenements': "Événements du jour",
+  'accueil.evenements': "Événements · 7 prochains jours",
   'accueil.details': "Détails",
   'accueil.voir-details': "Détails de la semaine",
   'accueil.lecture': "Lecture…",
@@ -484,7 +484,8 @@ export const fr = {
   'mobile.total-court': "Tot.",
   'mobile.perso-court': "Perso.",
   // ── l’agenda de l’alliance (page Événements, 2026-12-20)
-  'accueil.ev-aucun': "Aucun événement aujourd’hui.",
+  'accueil.ev-aucun': "Aucun événement dans les 7 prochains jours.",
+  'accueil.demain': "Demain",
   'evenements.sous': "Les rendez-vous de l’alliance, jour par jour, pour s’organiser sur la ligue.",
   'evenements.heure-locale': "Heures affichées à ton heure locale ({fuseau}). L’heure du serveur est indiquée en petit.",
   'evenements.aujourdhui': "Aujourd’hui",

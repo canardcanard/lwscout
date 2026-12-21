@@ -43,7 +43,7 @@ import {
   type CreneauTrain,
 } from './accueil'
 import { useGlisserVertical, useMoletteVersBas } from './geste'
-import { duJour, heureLocale } from '../data/evenements'
+import { aVenir, heureLocale, minuitLocalDe } from '../data/evenements'
 import { useAgenda } from '../data/evenementsFirestore'
 import { nomEvenement } from '../evenements/PageEvenements'
 import './accueil.css'
@@ -599,13 +599,21 @@ function CarteTop({ semaine, reglage, uid }: { semaine: SemaineVs; reglage: Regl
 // ──────────────────────────────────────────────────────────────── Événements
 
 /**
- * LES ÉVÉNEMENTS DU JOUR — lus dans l'agenda de l'alliance (`evenements/{allianceId}`), posés
- * par les R4/R5 sur la page Événements. Une mini-carte par événement, dans l'ordre : l'heure
- * LOCALE en gras en haut à gauche, le nom dessous. Un événement annulé reste, barré.
+ * LES ÉVÉNEMENTS DES 7 PROCHAINS JOURS — lus dans l'agenda de l'alliance
+ * (`evenements/{allianceId}`), posés par les R4/R5 sur la page Événements. Aujourd'hui
+ * compris, groupés par jour LOCAL (« Aujourd'hui », « Demain », puis « Mer. 23 déc. ») ;
+ * un jour sans événement n'est pas affiché. Une mini-carte par événement : l'heure LOCALE en
+ * gras, le nom dessous. Un événement annulé reste, barré ; un événement passé est grisé.
  */
 function CarteEvenements({ allianceId, maintenant }: { allianceId: string; maintenant: number }) {
   const agenda = useAgenda(allianceId)
-  const jour = duJour(agenda.liste, maintenant)
+  const jours = aVenir(agenda.liste, maintenant)
+  const aujourdhui = minuitLocalDe(maintenant)
+  const titreJour = (minuit: number): string => {
+    if (minuit === aujourdhui) return t('evenements.aujourdhui')
+    if (estDemain(aujourdhui, minuit)) return t('accueil.demain')
+    return majuscule(formatDate(minuit, { weekday: 'short', day: 'numeric', month: 'short' }))
+  }
   return (
     <Carte
       classe="acc-carte-evs"
@@ -620,19 +628,30 @@ function CarteEvenements({ allianceId, maintenant }: { allianceId: string; maint
     >
       {agenda.statut === 'chargement' ? (
         <p className="acc-muet">{t('accueil.lecture')}</p>
-      ) : jour.length === 0 ? (
+      ) : jours.length === 0 ? (
         <p className="acc-muet">{t('accueil.ev-aucun')}</p>
       ) : (
         <div className="acc-evs">
-          {jour.map((o) => (
-            <div key={`${o.ev.id}|${o.dateServeur}`} className={`acc-ev${o.annulee ? ' annule' : ''}${o.debut < maintenant ? ' passe' : ''}`}>
-              <div className="mono acc-ev-heure">{heureLocale(o.debut)}</div>
-              <div className="acc-ev-nom" dir="auto">{nomEvenement(o.ev)}</div>
-              {o.annulee && <span className="chip acc-ev-annule">{t('evenements.annule')}</span>}
-            </div>
+          {jours.map((j) => (
+            <section key={j.minuit} className="acc-ev-jour" aria-label={formatDate(j.minuit, { weekday: 'long', day: 'numeric', month: 'long' })}>
+              <h4 className={`acc-ev-jour-titre${j.minuit === aujourdhui ? ' auj' : ''}`}>{titreJour(j.minuit)}</h4>
+              {j.occurrences.map((o) => (
+                <div key={`${o.ev.id}|${o.dateServeur}`} className={`acc-ev${o.annulee ? ' annule' : ''}${o.debut < maintenant ? ' passe' : ''}`}>
+                  <div className="mono acc-ev-heure">{heureLocale(o.debut)}</div>
+                  <div className="acc-ev-nom" dir="auto">{nomEvenement(o.ev)}</div>
+                  {o.annulee && <span className="chip acc-ev-annule">{t('evenements.annule')}</span>}
+                </div>
+              ))}
+            </section>
           ))}
         </div>
       )}
     </Carte>
   )
+}
+
+/** `minuit` est-il le lendemain local de `aujourdhui` ? (Robuste au changement d'heure.) */
+function estDemain(aujourdhui: number, minuit: number): boolean {
+  const d = new Date(aujourdhui)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() === minuit
 }
