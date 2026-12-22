@@ -203,7 +203,6 @@ export const pages_es = {
   "capture.titre": "Copiar la imagen de los trenes de la semana (PNG recortado)",
   "capture.rien": "No hay trenes esta semana",
   "capture.ok": "Imagen de los trenes copiada: pégala en el chat",
-  "capture.telecharge": "Imagen de los trenes descargada",
   "capture.refus": "No se pudo copiar la imagen",
   "capture.vide": "No hay trenes esta semana.",
   "force.titre": "Elegir jugador",
@@ -214,4 +213,7 @@ export const pages_es = {
   "force.revenir": "Volver a la clasificación",
   "force.laisser-vide": "Dejar la casilla vacía",
   "force.case-vide": "ningún jugador en esta casilla",
+  "capture.telecharger": "Descargar",
+  "capture.titre-telecharger": "Descargar la imagen ({nom}) para importarla en el chat del juego",
+  "capture.telecharge": "Imagen guardada: {nom}",
 }

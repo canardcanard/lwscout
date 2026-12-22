@@ -203,7 +203,6 @@ export const pages_de = {
   "capture.titre": "Bild der Züge dieser Woche kopieren (zugeschnittenes PNG)",
   "capture.rien": "Diese Woche keine Züge",
   "capture.ok": "Zugbild kopiert: im Chat einfügen",
-  "capture.telecharge": "Zugbild heruntergeladen",
   "capture.refus": "Bild konnte nicht kopiert werden",
   "capture.vide": "Diese Woche keine Züge.",
   "force.titre": "Spieler wählen",
@@ -214,4 +213,7 @@ export const pages_de = {
   "force.revenir": "Zurück zur Rangliste",
   "force.laisser-vide": "Feld leer lassen",
   "force.case-vide": "kein Spieler in diesem Feld",
+  "capture.telecharger": "Herunterladen",
+  "capture.titre-telecharger": "Bild ({nom}) herunterladen, um es im Spielchat zu importieren",
+  "capture.telecharge": "Bild gespeichert: {nom}",
 }

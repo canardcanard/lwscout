@@ -203,7 +203,6 @@ export const pages_tr = {
   "capture.titre": "Bu haftanın trenlerinin görselini kopyala (kırpılmış PNG)",
   "capture.rien": "Bu hafta tren yok",
   "capture.ok": "Tren görseli kopyalandı: sohbete yapıştırın",
-  "capture.telecharge": "Tren görseli indirildi",
   "capture.refus": "Görsel kopyalanamadı",
   "capture.vide": "Bu hafta tren yok.",
   "force.titre": "Oyuncu seç",
@@ -214,4 +213,7 @@ export const pages_tr = {
   "force.revenir": "Sıralamaya dön",
   "force.laisser-vide": "Kutuyu boş bırak",
   "force.case-vide": "bu kutuda oyuncu yok",
+  "capture.telecharger": "İndir",
+  "capture.titre-telecharger": "Oyun sohbetine eklemek için görseli ({nom}) indir",
+  "capture.telecharge": "Görsel kaydedildi: {nom}",
 }

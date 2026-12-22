@@ -203,7 +203,6 @@ export const pages_ja = {
   "capture.titre": "今週の列車の画像をコピー（切り抜きPNG）",
   "capture.rien": "今週の列車はありません",
   "capture.ok": "列車の画像をコピーしました：チャットに貼り付けてください",
-  "capture.telecharge": "列車の画像をダウンロードしました",
   "capture.refus": "画像をコピーできませんでした",
   "capture.vide": "今週の列車はありません。",
   "force.titre": "プレイヤーを選択",
@@ -214,4 +213,7 @@ export const pages_ja = {
   "force.revenir": "ランキングに戻す",
   "force.laisser-vide": "枠を空にする",
   "force.case-vide": "この枠にプレイヤーはいません",
+  "capture.telecharger": "ダウンロード",
+  "capture.titre-telecharger": "ゲームのチャットに取り込むため画像（{nom}）をダウンロード",
+  "capture.telecharge": "画像を保存しました：{nom}",
 }
