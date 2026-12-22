@@ -30,6 +30,14 @@ export const notes_fr = {
   'notes.aucune': "Aucune note enregistrée pour l'instant.",
   'notes.locales': 'Gardées dans ce navigateur seulement : elles ne sont ni partagées, ni envoyées.',
   'notes.vide': '(vide)',
+  'notes.sans-alliance': "Choisis d'abord une alliance (en haut de la console) : les notes sont rangées par alliance.",
+  'notes.refus': "Lecture ou enregistrement refusés : les notes sont réservées aux R4/R5 de l'alliance (ou à une dérogation).",
+  'notes.erreur': "Impossible de lire les notes pour l'instant. Réessaie dans un moment.",
+  'notes.lecture': "Lecture des notes…",
+  'notes.locales-trouvees': "{n} note(s) écrite(s) avant le partage sont restées dans ce navigateur.",
+  'notes.locales-partager': "Les partager avec l'alliance",
+  'notes.locales-partagees': "Notes partagées avec les R4/R5 de l'alliance",
+  'notes.partagees': "Partagées avec les R4/R5 de {alliance} : chacun les voit et peut les modifier.",
 } as const
 
 type CleNotes = keyof typeof notes_fr
@@ -62,6 +70,14 @@ export const notes_en: Record<CleNotes, string> = {
   'notes.aucune': 'No saved notes yet.',
   'notes.locales': 'Kept in this browser only: they are neither shared nor sent.',
   'notes.vide': '(empty)',
+  'notes.sans-alliance': "Pick an alliance first (top of the console): notes are stored per alliance.",
+  'notes.refus': "Reading or saving refused: notes are reserved for the alliance’s R4/R5 (or an exemption).",
+  'notes.erreur': "Notes can’t be read right now. Try again in a moment.",
+  'notes.lecture': "Loading notes…",
+  'notes.locales-trouvees': "{n} note(s) written before sharing stayed in this browser.",
+  'notes.locales-partager': "Share them with the alliance",
+  'notes.locales-partagees': "Notes shared with the alliance’s R4/R5",
+  'notes.partagees': "Shared with the R4/R5 of {alliance}: everyone sees them and can edit them.",
 }
 
 export const notes_es: Record<CleNotes, string> = {
@@ -92,6 +108,14 @@ export const notes_es: Record<CleNotes, string> = {
   'notes.aucune': 'Aún no hay notas guardadas.',
   'notes.locales': 'Guardadas solo en este navegador: no se comparten ni se envían.',
   'notes.vide': '(vacía)',
+  'notes.sans-alliance': "Elige primero una alianza (arriba en la consola): las notas se guardan por alianza.",
+  'notes.refus': "Lectura o guardado rechazados: las notas están reservadas a los R4/R5 de la alianza (o a una excepción).",
+  'notes.erreur': "No se pueden leer las notas ahora. Inténtalo en un momento.",
+  'notes.lecture': "Cargando notas…",
+  'notes.locales-trouvees': "{n} nota(s) escrita(s) antes de compartir quedaron en este navegador.",
+  'notes.locales-partager': "Compartirlas con la alianza",
+  'notes.locales-partagees': "Notas compartidas con los R4/R5 de la alianza",
+  'notes.partagees': "Compartidas con los R4/R5 de {alliance}: todos las ven y pueden editarlas.",
 }
 
 export const notes_pt: Record<CleNotes, string> = {
@@ -122,6 +146,14 @@ export const notes_pt: Record<CleNotes, string> = {
   'notes.aucune': 'Nenhuma nota salva ainda.',
   'notes.locales': 'Guardadas apenas neste navegador: não são compartilhadas nem enviadas.',
   'notes.vide': '(vazia)',
+  'notes.sans-alliance': "Escolha primeiro uma aliança (no topo do console): as notas são guardadas por aliança.",
+  'notes.refus': "Leitura ou gravação recusadas: as notas são reservadas aos R4/R5 da aliança (ou a uma exceção).",
+  'notes.erreur': "Não é possível ler as notas agora. Tente novamente em instantes.",
+  'notes.lecture': "Carregando notas…",
+  'notes.locales-trouvees': "{n} nota(s) escrita(s) antes do compartilhamento ficaram neste navegador.",
+  'notes.locales-partager': "Compartilhar com a aliança",
+  'notes.locales-partagees': "Notas compartilhadas com os R4/R5 da aliança",
+  'notes.partagees': "Compartilhadas com os R4/R5 de {alliance}: todos veem e podem editar.",
 }
 
 export const notes_de: Record<CleNotes, string> = {
@@ -152,6 +184,14 @@ export const notes_de: Record<CleNotes, string> = {
   'notes.aucune': 'Noch keine gespeicherten Notizen.',
   'notes.locales': 'Nur in diesem Browser gespeichert: weder geteilt noch gesendet.',
   'notes.vide': '(leer)',
+  'notes.sans-alliance': "Wähle zuerst eine Allianz (oben in der Konsole): Notizen werden pro Allianz gespeichert.",
+  'notes.refus': "Lesen oder Speichern verweigert: Notizen sind den R4/R5 der Allianz (oder einer Ausnahme) vorbehalten.",
+  'notes.erreur': "Die Notizen können gerade nicht gelesen werden. Versuche es gleich noch einmal.",
+  'notes.lecture': "Notizen werden geladen…",
+  'notes.locales-trouvees': "{n} Notiz(en), die vor dem Teilen geschrieben wurden, sind in diesem Browser geblieben.",
+  'notes.locales-partager': "Mit der Allianz teilen",
+  'notes.locales-partagees': "Notizen mit den R4/R5 der Allianz geteilt",
+  'notes.partagees': "Geteilt mit den R4/R5 von {alliance}: alle sehen sie und können sie bearbeiten.",
 }
 
 export const notes_it: Record<CleNotes, string> = {
@@ -182,6 +222,14 @@ export const notes_it: Record<CleNotes, string> = {
   'notes.aucune': 'Ancora nessuna nota salvata.',
   'notes.locales': 'Salvate solo in questo browser: non vengono condivise né inviate.',
   'notes.vide': '(vuota)',
+  'notes.sans-alliance': "Scegli prima un'alleanza (in alto nella console): le note sono salvate per alleanza.",
+  'notes.refus': "Lettura o salvataggio rifiutati: le note sono riservate agli R4/R5 dell'alleanza (o a una deroga).",
+  'notes.erreur': "Impossibile leggere le note ora. Riprova tra poco.",
+  'notes.lecture': "Caricamento note…",
+  'notes.locales-trouvees': "{n} nota/e scritta/e prima della condivisione sono rimaste in questo browser.",
+  'notes.locales-partager': "Condividile con l'alleanza",
+  'notes.locales-partagees': "Note condivise con gli R4/R5 dell'alleanza",
+  'notes.partagees': "Condivise con gli R4/R5 di {alliance}: tutti le vedono e possono modificarle.",
 }
 
 export const notes_ru: Record<CleNotes, string> = {
@@ -212,6 +260,14 @@ export const notes_ru: Record<CleNotes, string> = {
   'notes.aucune': 'Сохранённых заметок пока нет.',
   'notes.locales': 'Хранятся только в этом браузере: никуда не отправляются.',
   'notes.vide': '(пусто)',
+  'notes.sans-alliance': "Сначала выберите альянс (вверху консоли): заметки хранятся по альянсам.",
+  'notes.refus': "Чтение или сохранение запрещено: заметки доступны только R4/R5 альянса (или по исключению).",
+  'notes.erreur': "Сейчас не удаётся прочитать заметки. Попробуйте чуть позже.",
+  'notes.lecture': "Загрузка заметок…",
+  'notes.locales-trouvees': "Заметок, написанных до общего доступа, осталось в этом браузере: {n}.",
+  'notes.locales-partager': "Поделиться с альянсом",
+  'notes.locales-partagees': "Заметки доступны R4/R5 альянса",
+  'notes.partagees': "Общие для R4/R5 {alliance}: все видят и могут их редактировать.",
 }
 
 export const notes_tr: Record<CleNotes, string> = {
@@ -242,6 +298,14 @@ export const notes_tr: Record<CleNotes, string> = {
   'notes.aucune': 'Henüz kayıtlı not yok.',
   'notes.locales': 'Yalnızca bu tarayıcıda saklanır: paylaşılmaz, gönderilmez.',
   'notes.vide': '(boş)',
+  'notes.sans-alliance': "Önce bir ittifak seç (konsolun üstünde): notlar ittifaka göre saklanır.",
+  'notes.refus': "Okuma veya kaydetme reddedildi: notlar ittifakın R4/R5'lerine (veya bir istisnaya) özeldir.",
+  'notes.erreur': "Notlar şu anda okunamıyor. Birazdan tekrar dene.",
+  'notes.lecture': "Notlar yükleniyor…",
+  'notes.locales-trouvees': "Paylaşımdan önce yazılan {n} not bu tarayıcıda kaldı.",
+  'notes.locales-partager': "İttifakla paylaş",
+  'notes.locales-partagees': "Notlar ittifakın R4/R5'leriyle paylaşıldı",
+  'notes.partagees': "{alliance} R4/R5'leriyle paylaşılır: herkes görür ve düzenleyebilir.",
 }
 
 export const notes_ja: Record<CleNotes, string> = {
@@ -272,6 +336,14 @@ export const notes_ja: Record<CleNotes, string> = {
   'notes.aucune': '保存されたメモはまだありません。',
   'notes.locales': 'このブラウザにのみ保存され、共有も送信もされません。',
   'notes.vide': '（空）',
+  'notes.sans-alliance': "まず同盟を選んでください（コンソール上部）。メモは同盟ごとに保存されます。",
+  'notes.refus': "読み込みまたは保存が拒否されました。メモは同盟の R4/R5（または特例）専用です。",
+  'notes.erreur': "現在メモを読み込めません。少し後でもう一度お試しください。",
+  'notes.lecture': "メモを読み込み中…",
+  'notes.locales-trouvees': "共有前に書いたメモ {n} 件がこのブラウザに残っています。",
+  'notes.locales-partager': "同盟と共有する",
+  'notes.locales-partagees': "メモを同盟の R4/R5 と共有しました",
+  'notes.partagees': "{alliance} の R4/R5 と共有：全員が閲覧・編集できます。",
 }
 
 export const notes_ko: Record<CleNotes, string> = {
@@ -302,6 +374,14 @@ export const notes_ko: Record<CleNotes, string> = {
   'notes.aucune': '저장된 메모가 아직 없습니다.',
   'notes.locales': '이 브라우저에만 저장되며 공유되거나 전송되지 않습니다.',
   'notes.vide': '(비어 있음)',
+  'notes.sans-alliance': "먼저 연맹을 선택하세요(콘솔 상단). 메모는 연맹별로 저장됩니다.",
+  'notes.refus': "읽기 또는 저장이 거부되었습니다. 메모는 연맹 R4/R5(또는 예외)만 이용할 수 있습니다.",
+  'notes.erreur': "지금은 메모를 읽을 수 없습니다. 잠시 후 다시 시도하세요.",
+  'notes.lecture': "메모 불러오는 중…",
+  'notes.locales-trouvees': "공유 전에 작성한 메모 {n}개가 이 브라우저에 남아 있습니다.",
+  'notes.locales-partager': "연맹과 공유하기",
+  'notes.locales-partagees': "메모를 연맹 R4/R5와 공유했습니다",
+  'notes.partagees': "{alliance} R4/R5와 공유됨: 모두 보고 수정할 수 있습니다.",
 }
 
 export const notes_zh: Record<CleNotes, string> = {
@@ -332,6 +412,14 @@ export const notes_zh: Record<CleNotes, string> = {
   'notes.aucune': '还没有保存的笔记。',
   'notes.locales': '仅保存在此浏览器中：不会共享或发送。',
   'notes.vide': '（空）',
+  'notes.sans-alliance': "请先选择联盟（控制台顶部）：笔记按联盟保存。",
+  'notes.refus': "读取或保存被拒绝：笔记仅限联盟的 R4/R5（或特许）使用。",
+  'notes.erreur': "暂时无法读取笔记，请稍后再试。",
+  'notes.lecture': "正在加载笔记…",
+  'notes.locales-trouvees': "共享之前写的 {n} 条笔记仍保存在此浏览器中。",
+  'notes.locales-partager': "与联盟共享",
+  'notes.locales-partagees': "笔记已与联盟 R4/R5 共享",
+  'notes.partagees': "与 {alliance} 的 R4/R5 共享：所有人都能查看和编辑。",
 }
 
 export const notes_vi: Record<CleNotes, string> = {
@@ -362,4 +450,12 @@ export const notes_vi: Record<CleNotes, string> = {
   'notes.aucune': 'Chưa có ghi chú nào được lưu.',
   'notes.locales': 'Chỉ lưu trong trình duyệt này: không chia sẻ, không gửi đi.',
   'notes.vide': '(trống)',
+  'notes.sans-alliance': "Hãy chọn liên minh trước (phía trên bảng điều khiển): ghi chú được lưu theo liên minh.",
+  'notes.refus': "Không được phép đọc hoặc lưu: ghi chú chỉ dành cho R4/R5 của liên minh (hoặc ngoại lệ).",
+  'notes.erreur': "Hiện không đọc được ghi chú. Hãy thử lại sau giây lát.",
+  'notes.lecture': "Đang tải ghi chú…",
+  'notes.locales-trouvees': "{n} ghi chú viết trước khi chia sẻ vẫn còn trong trình duyệt này.",
+  'notes.locales-partager': "Chia sẻ với liên minh",
+  'notes.locales-partagees': "Đã chia sẻ ghi chú với R4/R5 của liên minh",
+  'notes.partagees': "Chia sẻ với R4/R5 của {alliance}: mọi người đều xem và sửa được.",
 }

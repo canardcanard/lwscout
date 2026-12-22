@@ -40,3 +40,4 @@
 .lw .nt{margin-top:8px;gap:14px}
 .lw .nt .card{padding:18px}
 .lw .nt-texte{min-height:220px}
+.nt .nt-locales-alerte,.nt .nt-pleine{grid-column:1/-1;align-items:center;justify-content:space-between;flex-wrap:wrap}

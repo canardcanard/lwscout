@@ -102,3 +102,37 @@ describe('enregistreNote', () => {
     expect(n.type).toBe('notification')
   })
 })
+
+import { fusionneNotes, normaliseNotes, TEXTE_MAX } from './notes'
+
+describe('normaliseNotes (lecture en base)', () => {
+  it('ignore les entrées illisibles et les doublons, coupe les textes trop longs', () => {
+    const l = normaliseNotes([
+      { id: 'a', type: 'email', texte: 'x'.repeat(TEXTE_MAX + 5), maj: 2, par: 'u' },
+      { id: 'a', type: 'email', texte: 'doublon', maj: 9 },
+      { id: 'b', type: 'tweet', texte: 'x', maj: 1 },
+      null,
+      { id: 'c', type: 'libre', texte: 'ok' },
+    ])
+    expect(l.map((n) => n.id)).toEqual(['a', 'c'])
+    expect(l[0].texte).toHaveLength(TEXTE_MAX)
+    expect(l[1]).toEqual({ id: 'c', type: 'libre', texte: 'ok', maj: 0, par: '' })
+    expect(normaliseNotes(undefined)).toEqual([])
+  })
+})
+
+describe('fusionneNotes', () => {
+  const a: Note = { id: 'a', type: 'email', texte: 'A', maj: 5 }
+  const b: Note = { id: 'b', type: 'email', texte: 'B', maj: 3 }
+  it('deux R4 sur deux notes différentes ne s\'écrasent pas', () => {
+    const base = [a, b]
+    const r = fusionneNotes(base, [{ ...b, texte: 'B2', maj: 7 }])
+    expect(r.map((n) => `${n.id}:${n.texte}`)).toEqual(['b:B2', 'a:A'])
+  })
+  it('une version plus ancienne ne remplace pas une plus récente', () => {
+    expect(fusionneNotes([a], [{ ...a, texte: 'vieux', maj: 1 }])[0].texte).toBe('A')
+  })
+  it('une note vidée disparaît', () => {
+    expect(fusionneNotes([a], [{ ...a, texte: ' ', maj: 9 }])).toEqual([])
+  })
+})

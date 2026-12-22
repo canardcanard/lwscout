@@ -16,8 +16,9 @@
  *
  * ── OÙ VIVENT LES NOTES ─────────────────────────────────────────────────────────────
  *
- * Dans CE navigateur (`localStorage`), et nulle part ailleurs : c'est un brouillon de
- * rédaction, pas un document de l'alliance. Rien n'est écrit dans Firestore.
+ * Depuis le 2026-12-22 (demande d'Anthony) : dans Firestore, `notes/{allianceId}`, partagées
+ * entre les R4/R5 de l'alliance (`notesFirestore.ts`, contrat SCHEMA.md §4 undecies). Le
+ * `localStorage` ne sert plus qu'à retrouver les notes écrites avant, pour les partager.
  *
  * Ce module est PUR (le stockage est passé en paramètre) : il se teste sans navigateur.
  */
@@ -38,7 +39,12 @@ export interface Note {
   texte: string
   /** Dernière modification, en ms. */
   maj: number
+  /** UID de joueur de la dernière personne qui l'a modifiée (`''` si inconnu). */
+  par?: string
 }
+
+/** Au-delà, le texte est coupé : une note libre ne doit pas remplir le document. */
+export const TEXTE_MAX = 10_000
 
 /** Le nombre de caractères, sauts de ligne et espaces compris (voir l'en-tête). */
 export const longueur = (texte: string): number => texte.replace(/\r\n/g, '\n').length
@@ -59,7 +65,44 @@ export function apercuNote(texte: string, max = 60): string {
   return ligne.length > max ? `${ligne.slice(0, max - 1)}…` : ligne
 }
 
-// ─────────────────────────────────────────────────────────────────────── stockage
+/** Ce qu'on lit en base : une entrée illisible est ignorée, jamais une erreur. */
+export function normaliseNotes(brut: unknown): Note[] {
+  if (!Array.isArray(brut)) return []
+  const vus = new Set<string>()
+  const sortie: Note[] = []
+  for (const n of brut) {
+    if (!n || typeof n !== 'object') continue
+    const o = n as Record<string, unknown>
+    if (typeof o.id !== 'string' || !o.id || vus.has(o.id) || !estType(o.type) || typeof o.texte !== 'string') continue
+    vus.add(o.id)
+    sortie.push({
+      id: o.id,
+      type: o.type,
+      texte: o.texte.slice(0, TEXTE_MAX),
+      maj: typeof o.maj === 'number' ? o.maj : 0,
+      par: typeof o.par === 'string' ? o.par : '',
+    })
+  }
+  return sortie.sort((a, b) => b.maj - a.maj).slice(0, NOTES_MAX)
+}
+
+/**
+ * Fusionne des notes dans une liste : pour un même id, la plus RÉCENTE (`maj`) gagne. Sert
+ * à rejouer une modification sur la dernière version lue (deux R4 qui écrivent deux notes
+ * différentes ne s'écrasent pas) et à verser les notes locales dans la base.
+ */
+export function fusionneNotes(base: Note[], ajouts: Note[]): Note[] {
+  const m = new Map(base.map((n) => [n.id, n]))
+  for (const n of ajouts) {
+    const avant = m.get(n.id)
+    if (!avant || n.maj >= avant.maj) m.set(n.id, n)
+  }
+  return [...m.values()].filter((n) => n.texte.trim() !== '').sort((a, b) => b.maj - a.maj).slice(0, NOTES_MAX)
+}
+
+// ─────────────────────────────────────────────────────────────────────── stockage local
+
+const estType = (x: unknown): x is TypeNote => typeof x === 'string' && (TYPES_NOTE as readonly string[]).includes(x)
 
 export const CLE_STOCKAGE = 'lwscout.notes.v1'
 /** Au-delà, les plus anciennes tombent : un brouillon de rédaction, pas une archive. */
@@ -69,8 +112,6 @@ interface Stockage {
   getItem(k: string): string | null
   setItem(k: string, v: string): void
 }
-
-const estType = (x: unknown): x is TypeNote => typeof x === 'string' && (TYPES_NOTE as readonly string[]).includes(x)
 
 /** Lit les notes ; un contenu illisible ou étranger rend une liste vide, jamais une erreur. */
 export function lisNotes(s: Stockage | null | undefined): Note[] {
@@ -115,3 +156,12 @@ export const nouvelleNote = (type: TypeNote, maintenant: number): Note => ({
   texte: '',
   maj: maintenant,
 })
+
+/** Oublie les notes locales (une fois versées dans la base). */
+export function videNotesLocales(s: { removeItem(k: string): void } | null | undefined): void {
+  try {
+    s?.removeItem(CLE_STOCKAGE)
+  } catch {
+    /* rien */
+  }
+}
