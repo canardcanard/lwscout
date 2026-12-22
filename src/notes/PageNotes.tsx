@@ -5,22 +5,25 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PorteAdmin } from '../acces/Acces'
+import { PorteAdmin, useAcces } from '../acces/Acces'
+import { useSelection } from '../mobile/selection'
 import { formatDate, formatNombre, t, type Cle } from '../i18n'
 import { toast } from '../ui/Toast'
 import {
   LIMITES,
+  TEXTE_MAX,
   TYPES_NOTE,
   apercuNote,
-  ecrisNotes,
-  enregistreNote,
   etatCompteur,
+  fusionneNotes,
   lisNotes,
   longueur,
   nouvelleNote,
+  videNotesLocales,
   type Note,
   type TypeNote,
 } from './notes'
+import { modifieNotes, useNotesAlliance } from './notesFirestore'
 import '../refonte/refonte.css'
 import './notes.css'
 
@@ -64,21 +67,69 @@ export function PageNotes() {
 }
 
 export function OutilNotes() {
-  const [notes, setNotes] = useState<Note[]>(() => lisNotes(stockage()))
-  const [courante, setCourante] = useState<Note>(() => notes[0] ?? nouvelleNote('notification', Date.now()))
-  const [confirme, setConfirme] = useState(false)
-  const champ = useRef<HTMLTextAreaElement>(null)
+  const { alliance } = useSelection()
+  const { acces } = useAcces()
+  const allianceId = alliance?.allianceId ?? ''
+  const base = useNotesAlliance(allianceId)
+  const moi = acces.etat === 'membre' ? acces.uid : ''
 
+  const [courante, setCourante] = useState<Note>(() => nouvelleNote('notification', Date.now()))
+  const [confirme, setConfirme] = useState(false)
+  const [erreur, setErreur] = useState('')
+  const [locales, setLocales] = useState<Note[]>(() => lisNotes(stockage()))
+  const champ = useRef<HTMLTextAreaElement>(null)
+  // La note en cours de frappe n'est pas encore enregistrée : la base ne doit pas l'écraser.
+  const enAttente = useRef<Note | null>(null)
+  const minuterie = useRef(0)
+  const premiere = useRef(true)
+
+  // À la première lecture, on ouvre la note la plus récente.
   useEffect(() => {
-    ecrisNotes(stockage(), notes)
-  }, [notes])
+    if (base.statut !== 'pret' || !premiere.current) return
+    premiere.current = false
+    if (base.liste[0]) setCourante(base.liste[0])
+  }, [base.statut, base.liste])
+
+  // Une modification venue d'un autre R4 sur la note ouverte s'affiche, sauf pendant la frappe.
+  useEffect(() => {
+    if (enAttente.current) return
+    const la = base.liste.find((n) => n.id === courante.id)
+    if (la && la.maj > courante.maj) setCourante(la)
+  }, [base.liste, courante.id, courante.maj])
 
   useEffect(() => setConfirme(false), [courante.id])
 
+  const enregistre = async () => {
+    window.clearTimeout(minuterie.current)
+    const n = enAttente.current
+    if (!n) return
+    const err = await modifieNotes(allianceId, (l) => fusionneNotes(l, [n]))
+    if (enAttente.current === n) enAttente.current = null
+    setErreur(err ?? '')
+  }
+
+  // On enregistre une seconde après la dernière frappe, et en quittant la page.
+  useEffect(
+    () => () => {
+      if (enAttente.current) void enregistre()
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allianceId],
+  )
+
+  if (!allianceId) return <div className="rf-alerte ambre">{t('notes.sans-alliance')}</div>
+
   const maj = (m: Partial<Pick<Note, 'type' | 'texte'>>) => {
-    const n = { ...courante, ...m, maj: Date.now() }
+    const n: Note = { ...courante, ...m, texte: (m.texte ?? courante.texte).slice(0, TEXTE_MAX), maj: Date.now(), par: moi }
     setCourante(n)
-    setNotes((l) => enregistreNote(l, n))
+    enAttente.current = n
+    window.clearTimeout(minuterie.current)
+    minuterie.current = window.setTimeout(() => void enregistre(), 1000)
+  }
+
+  const ouvre = (n: Note) => {
+    if (enAttente.current) void enregistre()
+    setCourante(n)
   }
 
   const limite = LIMITES[courante.type]
@@ -94,21 +145,47 @@ export function OutilNotes() {
   }
 
   const nouvelle = () => {
+    if (enAttente.current) void enregistre()
     setCourante(nouvelleNote(courante.type, Date.now()))
     window.setTimeout(() => champ.current?.focus(), 0)
   }
 
-  const supprime = () => {
+  const supprime = async () => {
     if (!confirme) return setConfirme(true)
-    const reste = notes.filter((x) => x.id !== courante.id)
-    setNotes(reste)
+    window.clearTimeout(minuterie.current)
+    enAttente.current = null
+    const id = courante.id
+    const reste = liste.filter((x) => x.id !== id)
     setCourante(reste[0] ?? nouvelleNote(courante.type, Date.now()))
+    setErreur((await modifieNotes(allianceId, (l) => l.filter((x) => x.id !== id))) ?? '')
   }
 
-  const enregistree = notes.some((x) => x.id === courante.id)
+  const partageLocales = async () => {
+    const err = await modifieNotes(allianceId, (l) => fusionneNotes(l, locales.map((x) => ({ ...x, par: x.par ?? moi }))))
+    if (err) return setErreur(err)
+    videNotesLocales(stockage())
+    setLocales([])
+    toast(t('notes.locales-partagees'))
+  }
+
+  // La liste affichée : la base, plus la note en cours de frappe (pas encore revenue).
+  const liste = fusionneNotes(base.liste, courante.texte.trim() ? [courante] : [])
+  const enregistree = liste.some((x) => x.id === courante.id)
+
+  if (base.statut === 'refus') return <div className="rf-alerte rouge">{t('notes.refus')}</div>
+  if (base.statut === 'erreur') return <div className="rf-alerte ambre">{t('notes.erreur')}</div>
 
   return (
     <div className="rf nt">
+      {locales.length > 0 && (
+        <div className="rf-alerte ambre nt-locales-alerte">
+          <span>{t('notes.locales-trouvees', { n: locales.length })}</span>
+          <button type="button" className="rf-bouton" onClick={partageLocales}>
+            {t('notes.locales-partager')}
+          </button>
+        </div>
+      )}
+      {erreur && <div className="rf-alerte rouge nt-pleine">{erreur}</div>}
       <section className="card nt-editeur">
         <div>
           <span className="rf-label">{t('notes.type')}</span>
@@ -135,8 +212,11 @@ export function OutilNotes() {
             ref={champ}
             className={`nt-texte ${etat}`}
             value={courante.texte}
+            maxLength={TEXTE_MAX}
             onChange={(e) => maj({ texte: e.target.value })}
-            placeholder={t('notes.placeholder')}
+            onBlur={() => void enregistre()}
+            placeholder={base.statut === 'chargement' ? t('notes.lecture') : t('notes.placeholder')}
+            disabled={base.statut === 'chargement'}
             spellCheck
           />
         </label>
@@ -183,12 +263,12 @@ export function OutilNotes() {
         </div>
       </section>
 
-      <ListeNotes notes={notes} active={courante.id} ouvre={setCourante} />
+      <ListeNotes notes={liste} active={courante.id} ouvre={ouvre} alliance={alliance ? alliance.tag || alliance.nom : ''} />
     </div>
   )
 }
 
-function ListeNotes({ notes, active, ouvre }: { notes: Note[]; active: string; ouvre: (n: Note) => void }) {
+function ListeNotes({ notes, active, ouvre, alliance }: { notes: Note[]; active: string; ouvre: (n: Note) => void; alliance: string }) {
   const fmt = useMemo(() => ({ day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) as const, [])
   return (
     <section className="card nt-liste">
@@ -219,7 +299,7 @@ function ListeNotes({ notes, active, ouvre }: { notes: Note[]; active: string; o
           })}
         </ul>
       )}
-      <p className="nt-aide nt-locales">{t('notes.locales')}</p>
+      <p className="nt-aide nt-locales">{t('notes.partagees', { alliance: alliance || '—' })}</p>
     </section>
   )
 }
