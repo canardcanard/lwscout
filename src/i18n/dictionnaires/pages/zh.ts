@@ -203,7 +203,6 @@ export const pages_zh = {
   "capture.titre": "複製本週列車的圖片（已裁切 PNG）",
   "capture.rien": "本週沒有列車",
   "capture.ok": "列車圖片已複製：貼到聊天中",
-  "capture.telecharge": "列車圖片已下載",
   "capture.refus": "無法複製圖片",
   "capture.vide": "本週沒有列車。",
   "force.titre": "選擇玩家",
@@ -214,4 +213,7 @@ export const pages_zh = {
   "force.revenir": "回到排名",
   "force.laisser-vide": "保持空白",
   "force.case-vide": "此格沒有玩家",
+  "capture.telecharger": "下載",
+  "capture.titre-telecharger": "下載圖片（{nom}），以便匯入遊戲聊天",
+  "capture.telecharge": "圖片已儲存：{nom}",
 }

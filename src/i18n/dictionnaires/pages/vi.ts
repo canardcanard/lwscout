@@ -203,7 +203,6 @@ export const pages_vi = {
   "capture.titre": "Sao chép ảnh tàu của tuần (PNG đã cắt)",
   "capture.rien": "Tuần này chưa có tàu",
   "capture.ok": "Đã sao chép ảnh tàu: dán vào kênh chat",
-  "capture.telecharge": "Đã tải ảnh tàu",
   "capture.refus": "Không sao chép được ảnh",
   "capture.vide": "Tuần này không có tàu.",
   "force.titre": "Chọn người chơi",
@@ -214,4 +213,7 @@ export const pages_vi = {
   "force.revenir": "Quay lại bảng xếp hạng",
   "force.laisser-vide": "Để trống ô",
   "force.case-vide": "không có người chơi trong ô này",
+  "capture.telecharger": "Tải xuống",
+  "capture.titre-telecharger": "Tải ảnh ({nom}) để đưa vào kênh chat trong game",
+  "capture.telecharge": "Đã lưu ảnh: {nom}",
 }

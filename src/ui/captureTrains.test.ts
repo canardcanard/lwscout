@@ -48,3 +48,12 @@ describe('la capture des trains', () => {
     expect(d.roles).toHaveLength(2)
   })
 })
+
+describe('le nom du fichier téléchargé', () => {
+  it('dit l’alliance, la ligue et la semaine, sans caractère gênant', async () => {
+    const { nomFichierTrains } = await import('./captureTrains')
+    expect(nomFichierTrains('[Wrgs] WarRogues', '2026-W51')).toBe('Trains_Wrgs-WarRogues_S40_Semaine1.png')
+    expect(nomFichierTrains('[EPAD] Ehpad Wrgs', '2027-W01')).toMatch(/^Trains_EPAD-Ehpad-Wrgs_S4\d_Semaine\d\.png$/)
+    expect(nomFichierTrains('[Été] Âme/forte', '2026-W51')).toBe('Trains_Ete-Ame-forte_S40_Semaine1.png')
+  })
+})

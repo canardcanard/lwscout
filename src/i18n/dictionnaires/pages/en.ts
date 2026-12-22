@@ -203,7 +203,6 @@ export const pages_en = {
   "capture.titre": "Copy the image of this week's trains (cropped PNG)",
   "capture.rien": "No trains set this week",
   "capture.ok": "Train image copied: paste it in the chat",
-  "capture.telecharge": "Train image downloaded",
   "capture.refus": "Couldn't copy the image",
   "capture.vide": "No trains this week.",
   "force.titre": "Pick the player",
@@ -214,4 +213,7 @@ export const pages_en = {
   "force.revenir": "Back to the ranking",
   "force.laisser-vide": "Leave the slot empty",
   "force.case-vide": "no player in this slot",
+  "capture.telecharger": "Download",
+  "capture.titre-telecharger": "Download the image ({nom}) to import it in the game chat",
+  "capture.telecharge": "Image saved: {nom}",
 }

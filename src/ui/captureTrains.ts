@@ -20,6 +20,7 @@
 import { attribue, cleCase, HORAIRES_FLOTTE, JOURS_FLOTTE, ROLES, type Classements, type ParametrageTrains } from '../data/flotte'
 import { horaireLocal } from '../data/evenements'
 import { majuscule, nomDuJour, t, type Cle } from '../i18n'
+import { ligueDe } from '../data/ligue'
 import { dit, info, libType } from '../mobile/PageTrain'
 
 export interface CelluleCapture {
@@ -279,6 +280,23 @@ export async function copieImage(png: Promise<Blob>, nomFichier: string): Promis
       if (e instanceof DOMException && e.name === 'AbortError') return 'annule'
     }
   }
+  return telecharge(blob, nomFichier)
+}
+
+/**
+ * TÉLÉCHARGE LE PNG (demande d'Anthony du 2026-12-22) : le chat du jeu ne sait pas coller une
+ * image, il faut l'importer depuis les fichiers du téléphone. Le fichier part donc dans les
+ * téléchargements, sous un nom qui dit l'alliance, la ligue et la semaine.
+ */
+export async function telechargeImage(png: Promise<Blob>, nomFichier: string): Promise<IssueCapture> {
+  try {
+    return telecharge(await png, nomFichier)
+  } catch {
+    return 'echec'
+  }
+}
+
+function telecharge(blob: Blob, nomFichier: string): IssueCapture {
   try {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -292,4 +310,22 @@ export async function copieImage(png: Promise<Blob>, nomFichier: string): Promis
   } catch {
     return 'echec'
   }
+}
+
+/** Un morceau de nom de fichier sûr partout : sans accents, sans espaces ni crochets. */
+const propre = (x: string) =>
+  x
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+
+/**
+ * Le nom du fichier : `Trains_Wrgs-WarRogues_S40_Semaine1.png` (alliance, ligue, semaine de
+ * la ligue). Sans ligue connue, la semaine ISO.
+ */
+export function nomFichierTrains(alliance: string, iso: string): string {
+  const l = ligueDe(iso)
+  const quand = l ? `S${l.ligue}_Semaine${l.semaine}` : propre(iso)
+  return ['Trains', propre(alliance), quand].filter(Boolean).join('_') + '.png'
 }

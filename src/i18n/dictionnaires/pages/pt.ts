@@ -203,7 +203,6 @@ export const pages_pt = {
   "capture.titre": "Copiar a imagem dos trens da semana (PNG recortado)",
   "capture.rien": "Nenhum trem nesta semana",
   "capture.ok": "Imagem dos trens copiada: cole no chat",
-  "capture.telecharge": "Imagem dos trens baixada",
   "capture.refus": "Não foi possível copiar a imagem",
   "capture.vide": "Nenhum trem nesta semana.",
   "force.titre": "Escolher jogador",
@@ -214,4 +213,7 @@ export const pages_pt = {
   "force.revenir": "Voltar ao ranking",
   "force.laisser-vide": "Deixar a casa vazia",
   "force.case-vide": "nenhum jogador nesta casa",
+  "capture.telecharger": "Baixar",
+  "capture.titre-telecharger": "Baixar a imagem ({nom}) para importar no chat do jogo",
+  "capture.telecharge": "Imagem salva: {nom}",
 }

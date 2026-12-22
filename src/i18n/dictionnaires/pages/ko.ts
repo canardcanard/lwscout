@@ -203,7 +203,6 @@ export const pages_ko = {
   "capture.titre": "이번 주 기차 이미지 복사 (잘라낸 PNG)",
   "capture.rien": "이번 주 기차 없음",
   "capture.ok": "기차 이미지를 복사했습니다: 채팅에 붙여넣으세요",
-  "capture.telecharge": "기차 이미지를 다운로드했습니다",
   "capture.refus": "이미지를 복사할 수 없습니다",
   "capture.vide": "이번 주 기차가 없습니다.",
   "force.titre": "플레이어 선택",
@@ -214,4 +213,7 @@ export const pages_ko = {
   "force.revenir": "순위로 되돌리기",
   "force.laisser-vide": "칸 비워 두기",
   "force.case-vide": "이 칸에 플레이어 없음",
+  "capture.telecharger": "다운로드",
+  "capture.titre-telecharger": "게임 채팅에 올리기 위해 이미지({nom}) 다운로드",
+  "capture.telecharge": "이미지 저장됨: {nom}",
 }

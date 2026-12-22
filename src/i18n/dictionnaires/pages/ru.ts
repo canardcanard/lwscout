@@ -203,7 +203,6 @@ export const pages_ru = {
   "capture.titre": "Скопировать картинку поездов недели (обрезанный PNG)",
   "capture.rien": "На этой неделе поездов нет",
   "capture.ok": "Картинка поездов скопирована: вставьте в чат",
-  "capture.telecharge": "Картинка поездов скачана",
   "capture.refus": "Не удалось скопировать картинку",
   "capture.vide": "На этой неделе поездов нет.",
   "force.titre": "Выбрать игрока",
@@ -214,4 +213,7 @@ export const pages_ru = {
   "force.revenir": "Вернуть по рейтингу",
   "force.laisser-vide": "Оставить ячейку пустой",
   "force.case-vide": "в этой ячейке нет игрока",
+  "capture.telecharger": "Скачать",
+  "capture.titre-telecharger": "Скачать картинку ({nom}), чтобы загрузить её в чат игры",
+  "capture.telecharge": "Картинка сохранена: {nom}",
 }

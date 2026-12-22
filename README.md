@@ -7,7 +7,8 @@ Console web de LWScout — **VS**, **Dons** et **Puissance** de l'alliance, lus 
 - **Copier l'image** (Attribution, téléphone et ordinateur, pour tous) : un PNG de la semaine
   affichée, redessiné dans un canevas (`ui/captureTrains.ts`) et recadré sur les jours qui
   portent une case. Il part dans le presse-papier ; sinon la feuille de partage ; sinon un
-  téléchargement.
+  téléchargement. **Télécharger** (2026-12-22) l'enregistre directement, pour l'importer dans
+  le chat du jeu qui ne sait pas coller : `Trains_Wrgs-WarRogues_S40_Semaine1.png`.
 - **Forçage** (R4/R5) : toucher une case de l'Attribution ouvre le sélecteur de joueur avec
   recherche. Le joueur choisi passe devant le rang (`uid`/`nom` sur la case, étiquette
   « choisi ») ; « Revenir au classement » le retire. Brouillon jusqu'à « Enregistrer ».
